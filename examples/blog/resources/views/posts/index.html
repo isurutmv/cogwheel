@@ -5,7 +5,7 @@
 {{define "content"}}
 <div class="heading">
   <h1>{{.lang.T "nav.posts"}}</h1>
-  <a class="button" href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>
+  {{if .auth.Can "create" .newPost}}<a class="button" href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>{{end}}
 </div>
 
 <form class="search" method="GET" action="{{route "posts.index"}}">

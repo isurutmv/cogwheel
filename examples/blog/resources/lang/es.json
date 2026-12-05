@@ -15,5 +15,8 @@
     "name": "Tu nombre", "body": "Comentario", "add": "Comentar", "added": "¡Gracias por tu comentario!"
   },
   "pagination": {"previous": "Anterior", "next": "Siguiente", "page": "Página :current de :last"},
-  "errors": {"not_found": "Esa página no existe."}
+  "errors": {"not_found": "Esa página no existe."},
+  "Log in": "Iniciar sesión",
+  "Log out": "Cerrar sesión",
+  "Register": "Registrarse"
 }
