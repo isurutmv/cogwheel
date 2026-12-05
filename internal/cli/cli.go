@@ -38,6 +38,8 @@ func newApp() *console.Application {
 		&makeProviderCommand{},
 		&makeCommandCommand{},
 		&makeJobCommand{},
+		&makeEventCommand{},
+		&makeListenerCommand{},
 		&makeModelCommand{},
 		&makeMigrationCommand{},
 		&makeSeederCommand{},

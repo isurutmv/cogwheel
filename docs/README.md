@@ -38,6 +38,7 @@
 
 - [Cache](cache.md): file, memory, database and Redis stores; Remember, tags, atomic locks
 - [Queues](queues.md): jobs, workers, retries, chains, batches, failed jobs
+- [Events](events.md): events, listeners, queued listeners
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

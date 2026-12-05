@@ -467,3 +467,51 @@ func (*makeJobCommand) Handle(c *console.Context) error {
 		register: &registration{file: "app/jobs/jobs.go", marker: "// torque:jobs", line: "&%s{},"},
 	})
 }
+
+type makeEventCommand struct{}
+
+func (*makeEventCommand) Signature() string {
+	return `make:event
+		{name : Event name, e.g. UserRegistered}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeEventCommand) Description() string { return "Create a new event" }
+func (*makeEventCommand) Handle(c *console.Context) error {
+	return generate(c, genSpec{kind: "Event", dir: "app/events", stub: "event"})
+}
+
+type makeListenerCommand struct{}
+
+func (*makeListenerCommand) Signature() string {
+	return `make:listener
+		{name : Listener name, e.g. SendWelcomeEmail}
+		{--e|event= : The event it listens to, e.g. UserRegistered}
+		{--queued : Run it on a queue worker}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeListenerCommand) Description() string { return "Create a new event listener" }
+func (*makeListenerCommand) Handle(c *console.Context) error {
+	ev := studly(c.Option("event"))
+	if ev == "" {
+		return fmt.Errorf("name the event: --event=UserRegistered")
+	}
+	queued := c.Flag("queued")
+	imports := []string{"github.com/isurutmv/torque/event", "MODULE/app/listeners"}
+	if queued {
+		imports = append(imports, "MODULE/app/events") // named in the registration line
+	}
+	return generate(c, genSpec{
+		kind: "Listener", dir: "app/listeners", stub: "listener",
+		extra: func(string) map[string]any { return map[string]any{"Event": ev, "Queued": queued} },
+		register: &registration{
+			file: "app/providers/event_service_provider.go", marker: "// torque:listeners",
+			lineFn: func(name, _ string) string {
+				if queued {
+					return fmt.Sprintf("event.ListenQueued[events.%s](&listeners.%s{})", ev, name)
+				}
+				return fmt.Sprintf("event.Listen((&listeners.%s{}).Handle)", name)
+			},
+			imports: imports,
+		},
+	})
+}
