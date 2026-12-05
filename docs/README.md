@@ -34,5 +34,9 @@
 - [ORM](orm.md): typed models, relations, eager loading, scopes, soft deletes, pagination
 - [Redis](redis.md): the Redis client, commands, Lua scripts
 
+**Infrastructure**
+
+- [Cache](cache.md): file, memory, database and Redis stores; Remember, tags, atomic locks
+
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

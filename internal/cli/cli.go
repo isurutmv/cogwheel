@@ -42,6 +42,7 @@ func newApp() *console.Application {
 		&makeSeederCommand{},
 		&makeFactoryCommand{},
 		&makeSessionTableCommand{},
+		&makeCacheTableCommand{},
 		&makeViewCommand{},
 		&generateCommand{},
 	)
