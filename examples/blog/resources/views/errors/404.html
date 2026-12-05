@@ -1,0 +1,11 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}404{{end}}
+
+{{define "content"}}
+<div class="empty">
+  <h1>404</h1>
+  <p>{{.lang.T "errors.not_found"}}</p>
+  <p><a href="{{route "posts.index"}}">{{.lang.T "nav.posts"}}</a></p>
+</div>
+{{end}}

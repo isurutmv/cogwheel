@@ -52,7 +52,7 @@ func app(t *testing.T, m *session.Manager, csrf ...session.CSRFConfig) *httptest
 	})
 	r.Get("/form", func(c *http.Context) error {
 		s := session.From(c)
-		return c.String(200, s.Errors().First("title")+"|"+s.Old("title")+"|"+s.Old("password", "none")+"|"+s.Token())
+		return c.HTML(200, s.Errors().First("title")+"|"+s.Old("title")+"|"+s.Old("password", "none")+"|"+s.Token())
 	})
 	r.Post("/form", func(c *http.Context) error {
 		var f form
@@ -73,6 +73,7 @@ func app(t *testing.T, m *session.Manager, csrf ...session.CSRFConfig) *httptest
 		return nil
 	})
 	r.Post("/webhooks/stripe", func(c *http.Context) error { return c.String(200, "hook") })
+	r.Get("/app.css", func(c *http.Context) error { return c.Blob(200, "text/css", []byte("body{}")) })
 	r.Build()
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
@@ -193,7 +194,8 @@ func TestValidationRedirectsBack(t *testing.T) {
 	for name, m := range managers(t) {
 		t.Run(name, func(t *testing.T) {
 			b := newBrowser(t, app(t, m))
-			b.do("GET", "/form", nil) // remembered as the page to go back to
+			b.do("GET", "/form", nil)    // remembered as the page to go back to
+			b.do("GET", "/app.css", nil) // not a page: must not replace it
 			code, _, h := b.do("POST", "/form", url.Values{"title": {"ab"}, "password": {"hunter2"}})
 			if code != 303 || h.Get("Location") != "/form" {
 				t.Fatalf("POST = %d to %q", code, h.Get("Location"))

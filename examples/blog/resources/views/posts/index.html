@@ -1,0 +1,29 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}{{.lang.T "nav.posts"}}{{end}}
+
+{{define "content"}}
+<div class="heading">
+  <h1>{{.lang.T "nav.posts"}}</h1>
+  <a class="button" href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>
+</div>
+
+<form class="search" method="GET" action="{{route "posts.index"}}">
+  <input type="search" name="q" value="{{.search}}" placeholder="{{.lang.T "posts.search"}}">
+  {{if .tag}}<input type="hidden" name="tag" value="{{.tag}}">{{end}}
+  <button>{{.lang.T "posts.search_button"}}</button>
+</form>
+
+<p class="tags">
+  {{range .tags}}<a class="tag {{if eq .Name $.tag}}active{{end}}" href="{{route "posts.index"}}?tag={{.Name}}">#{{.Name}}</a>{{end}}
+  {{if or .tag .search}}<a href="{{route "posts.index"}}">{{.lang.T "posts.clear"}}</a>{{end}}
+</p>
+
+{{range .posts.Items}}
+  {{template "components/post-card" dict "post" . "lang" $.lang}}
+{{else}}
+  <p class="empty">{{.lang.T "posts.empty"}}</p>
+{{end}}
+
+{{template "components/pagination" .}}
+{{end}}

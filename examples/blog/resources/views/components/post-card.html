@@ -1,0 +1,6 @@
+<article class="card">
+  <h2><a href="{{route "posts.show" .post.ID}}">{{.post.Title}}</a>{{if not .post.Published}} <span class="badge">{{.lang.T "posts.draft"}}</span>{{end}}</h2>
+  <p class="meta">{{with .post.Author}}{{.Name}} · {{end}}{{ago .post.CreatedAt}}</p>
+  <p>{{.post.Body | truncate 160}}</p>
+  <p class="tags">{{range .post.Tags}}<span class="tag">#{{.Name}}</span>{{end}}</p>
+</article>

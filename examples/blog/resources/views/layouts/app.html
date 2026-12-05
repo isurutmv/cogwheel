@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="{{.locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{.csrf_token}}">
+  <title>{{block "title" .}}{{.appName}}{{end}} · {{.appName}}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{asset "assets/app.css"}}">
+</head>
+<body class="app">
+  <header class="topbar">
+    <a class="brand" href="{{route "home"}}">{{.appName}}</a>
+    <nav>
+      <a href="{{route "posts.index"}}" {{if .request.RouteIs "posts.*"}}class="active"{{end}}>{{.lang.T "nav.posts"}}</a>
+      <a href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>
+    </nav>
+    <span class="langs">
+      <a href="?lang=en" {{if eq .locale "en"}}class="active"{{end}}>EN</a>
+      <a href="?lang=es" {{if eq .locale "es"}}class="active"{{end}}>ES</a>
+    </span>
+  </header>
+  <div class="page">
+    {{with .flash.status}}<div class="flash" role="status">{{.}}</div>{{end}}
+    {{block "content" .}}{{end}}
+  </div>
+</body>
+</html>

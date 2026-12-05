@@ -206,11 +206,8 @@ func (m *Manager) save(c *http.Context, s *Session) {
 		return
 	}
 	s.saved = true
-	req := c.Request()
-	if req.Method == nethttp.MethodGet && !c.WantsJSON() &&
-		req.Header.Get("X-Requested-With") != "XMLHttpRequest" &&
-		req.Header.Get("Sec-Purpose") == "" && req.Header.Get("Purpose") == "" {
-		s.SetPreviousURL(req.URL.RequestURI())
+	if isPageLoad(c) {
+		s.SetPreviousURL(c.Request().URL.RequestURI())
 	}
 	s.ageFlash()
 	payload, err := json.Marshal(s.values)
@@ -292,4 +289,20 @@ func sameHostReferer(c *http.Context) string {
 		return ""
 	}
 	return u.RequestURI()
+}
+
+// isPageLoad reports whether the request loads a page the visitor could be sent
+// back to: a GET answered with HTML that isn't a background fetch (XHR, prefetch,
+// or a browser loading an image, script or stylesheet).
+func isPageLoad(c *http.Context) bool {
+	req := c.Request()
+	if req.Method != nethttp.MethodGet || c.WantsJSON() ||
+		req.Header.Get("X-Requested-With") == "XMLHttpRequest" ||
+		req.Header.Get("Sec-Purpose") != "" || req.Header.Get("Purpose") != "" {
+		return false
+	}
+	if dest := req.Header.Get("Sec-Fetch-Dest"); dest != "" && dest != "document" {
+		return false
+	}
+	return strings.HasPrefix(c.Response().Header().Get("Content-Type"), "text/html")
 }

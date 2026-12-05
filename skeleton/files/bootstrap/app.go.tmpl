@@ -5,6 +5,7 @@ import (
 	"github.com/isurutmv/torque/foundation"
 	"github.com/isurutmv/torque/http/middleware"
 
+	[[.Package]] "[[.Module]]"
 	"[[.Module]]/config"
 	"[[.Module]]/routes"
 )
@@ -19,7 +20,8 @@ func App() *foundation.Application {
 			middleware.Gzip(),
 		).
 		WithRouting(foundation.Routing{
-			Web: routes.Web,
-			API: routes.API,
+			Web:    routes.Web,
+			API:    routes.API,
+			Public: [[.Package]].Public(), // public/ files, served when no route matches
 		})
 }

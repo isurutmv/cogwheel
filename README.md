@@ -2,10 +2,11 @@
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
-> Status: **Phase 3 of 9.** The core runtime, the CLI and the database layer are
-> done: query builder, migrations, seeders, factories and a code-generated typed ORM
-> on PostgreSQL, MySQL and SQLite. Not yet ready for production; see
-> [PLAN.md](PLAN.md) for the roadmap.
+> Status: **Phase 4 of 9, the MVP.** The core runtime, the CLI, the database layer
+> and the web essentials are done: you can build a server-rendered app with forms,
+> validation, sessions, CSRF protection and translations, or a JSON API, on
+> PostgreSQL, MySQL or SQLite. Not yet ready for production; see [PLAN.md](PLAN.md)
+> for the roadmap.
 
 ```bash
 go install github.com/isurutmv/torque/cmd/torque@latest
@@ -17,6 +18,29 @@ torque dev                       # http://localhost:8000, reloads on save
 torque make:model Post --all     # model, migration, factory, seeder, controller
 torque route:list
 torque build                     # one static binary with views and assets embedded
+```
+
+A form, validated Laravel-style (browsers go back with errors and input, JSON
+clients get a 422):
+
+```go
+type StorePostRequest struct {
+	Title string `form:"title" validate:"required|max:255"`
+	Email string `form:"email" validate:"required|email|unique:users,email"`
+}
+
+func (ctl *PostController) Store(c *http.Context) error {
+	var req requests.StorePostRequest
+	if err := c.Validate(&req); err != nil {
+		return err
+	}
+	post, err := models.Posts.Create(c, models.Post{Title: req.Title})
+	if err != nil {
+		return err
+	}
+	session.From(c).Flash("status", "Post created!")
+	return c.RedirectRoute("posts.show", post.ID)
+}
 ```
 
 Typed queries, checked by the compiler:
@@ -75,6 +99,10 @@ func main() {
 | **Database** | PostgreSQL, MySQL/MariaDB and SQLite (pure Go); fluent query builder with joins, subqueries, aggregates, upserts, chunking and streaming cursors; transactions carried in the context with automatic savepoints; read replicas; query logging |
 | **Migrations** | Go migrations compiled into the binary; Laravel-style schema builder; `migrate`, `rollback`, `fresh`, `refresh`, `status`, `--pretend`; transactional where the database allows; a lock so concurrent deploys are safe; seeders and factories with fake data |
 | **ORM** | Code-generated typed tables and columns from plain structs; belongsTo, hasOne, hasMany, manyToMany and polymorphic relations with eager loading and `Has` filters; scopes, soft deletes, timestamps, hooks, JSON columns, UUID keys; offset and cursor pagination |
+| **Validation** | Laravel rule syntax in struct tags (`required\|email\|max:255`), ~60 rules including `unique`/`exists`, nested structs, form-request hooks, custom rules, translated messages, Laravel's 422 JSON |
+| **Sessions** | File, encrypted cookie, database and memory drivers; flash messages; old input and errors after failed forms; CSRF protection (419); method override for PUT/DELETE forms; AES-256-GCM encryption with key rotation |
+| **Views** | `html/template` with layouts, partials and components; form helpers (`.csrf_field`, `.old`, `.errors`); `route`, `asset` (cache busting) and `vite` helpers; custom error pages; templ components with no templ dependency |
+| **Translations** | JSON files per locale or group, `:placeholders`, plurals with per-language rules, locale from `?lang=`, session or `Accept-Language`, translated validation messages |
 | **Console** | Laravel-style command signatures (`mail:send {user} {--queue=default}`), help and listing, colored output, tables, prompts; built-in `serve`, `route:list`, `about`, `key:generate` |
 | **Router** | Radix tree + static-route map, zero allocations, `{param}` and `{path...}` segments, groups, named routes and URL generation, resource controllers, trailing-slash redirects, automatic `OPTIONS`/`405` with `Allow`, static files, mounting any `http.Handler` |
 | **Context** | Pooled; implements `context.Context`; params, query, form, cookies, headers, client IP (proxy-aware, spoof-safe); `Bind` from JSON/form/multipart/query/headers/params; JSON, text, HTML, files, streams, redirects |
@@ -118,8 +146,10 @@ curl localhost:8000/api/posts
 open http://localhost:8000/boom   # the debug error page
 ```
 
-[examples/blog](examples/blog) is a CRUD blog API generated with `torque new` and
-the generators, tested on all three databases.
+[examples/blog](examples/blog) is a blog generated with `torque new` and the
+generators: server-rendered pages with forms, validation, flash messages and
+English/Spanish translations, plus a JSON API, tested end to end on all three
+databases.
 
 ## Development
 
