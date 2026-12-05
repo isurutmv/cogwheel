@@ -92,6 +92,7 @@ type core struct {
 	notFound         HandlerFunc
 	methodNotAllowed HandlerFunc
 	errorHandler     ErrorHandler
+	renderer         Renderer
 	logger           *slog.Logger
 	debug            bool
 	redirectSlash    bool

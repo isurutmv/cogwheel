@@ -89,6 +89,9 @@ type headerView struct{ Name, Value string }
 var errorPageCache sync.Map // int -> []byte
 
 func renderErrorPage(c *Context, code int, message string) {
+	if renderCustomErrorPage(c, code, message) {
+		return
+	}
 	cacheable := message == StatusText(code)
 	if cacheable {
 		if page, ok := errorPageCache.Load(code); ok {

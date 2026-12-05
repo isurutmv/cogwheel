@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -18,6 +20,7 @@ import (
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/env"
 	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/internal/ormgen"
 )
 
 type devCommand struct{}
@@ -84,6 +87,8 @@ type devServer struct {
 	proxy        bool
 	interval     time.Duration
 	assetsOnDisk bool // APP_ENV=local: views and public files are read from disk
+	vite         bool // the Vite dev server runs alongside and owns JS/CSS changes
+	templWarned  bool
 
 	busy atomic.Bool // a build or restart is in progress
 
@@ -133,6 +138,18 @@ func (s *devServer) run(ctx context.Context) error {
 	if s.proxy {
 		c.Println("  %s Reload:    %s", c.Green("➜"), c.Dim("browser refreshes on save"))
 	}
+	if cfg := s.p.viteConfig(); cfg != "" {
+		if _, err := exec.LookPath("npm"); err == nil {
+			sc, err := startSidecar(s.p.root, c.Magenta("vite"), os.Stdout, "npm", "run", "dev")
+			if err != nil {
+				c.Warn("Could not start Vite: %v", err)
+			} else {
+				s.vite = true
+				defer sc.stop()
+				c.Println("  %s Vite:      %s", c.Green("➜"), c.Dim("npm run dev ("+cfg+")"))
+			}
+		}
+	}
 	c.Println("  %s Stop:      %s", c.Green("➜"), c.Dim("Ctrl+C"))
 	c.Println("")
 
@@ -158,6 +175,9 @@ func (s *devServer) run(ctx context.Context) error {
 		cur = snapshot(s.p.root)
 		changed := diffSnapshots(snap, cur)
 		snap = cur
+		if s.vite {
+			changed = slices.DeleteFunc(changed, viteOwned)
+		}
 
 		switch classify(changed, s.assetsOnDisk) {
 		case actionRestart:
@@ -197,13 +217,28 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 		c.Println("  %s %s, %s", c.Yellow("↻"), reason, c.Dim("rebuilding..."))
 	}
 	start := time.Now()
-	res, err := s.p.generateModels()
-	if res != nil {
-		generated = append(append(generated, res.Written...), res.Removed...)
-	}
 	var out []byte
+	templFiles, err := s.p.generateTempl(ctx)
+	generated = append(generated, templFiles...)
+	if errors.Is(err, errNoTempl) {
+		if !s.templWarned {
+			c.Warn("%v", err)
+			s.templWarned = true
+		}
+		err = nil
+	}
+	if err == nil {
+		var res *ormgen.Result
+		res, err = s.p.generateModels()
+		if res != nil {
+			generated = append(append(generated, res.Written...), res.Removed...)
+		}
+		if err != nil {
+			err = fmt.Errorf("torque generate: %w", err)
+		}
+	}
 	if err != nil {
-		out = []byte("torque generate: " + err.Error())
+		out = []byte(err.Error())
 	} else {
 		out, err = s.p.goBuild(ctx, next)
 	}
@@ -446,7 +481,7 @@ func classify(changed []string, assetsOnDisk bool) action {
 	result := actionNone
 	for _, p := range changed {
 		switch {
-		case strings.HasSuffix(p, ".go"), p == "go.mod", p == "go.sum", p == ".env":
+		case strings.HasSuffix(p, ".go"), strings.HasSuffix(p, ".templ"), p == "go.mod", p == "go.sum", p == ".env":
 			return actionRestart
 		case strings.HasPrefix(p, "public/"), strings.HasPrefix(p, "resources/"):
 			if !assetsOnDisk {
