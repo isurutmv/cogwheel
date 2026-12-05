@@ -1,0 +1,29 @@
+{{.csrf_field}}
+<label>{{.lang.T "posts.author"}}
+  <select name="user_id">
+    <option value="">—</option>
+    {{$selected := .old.Get "user_id" .post.UserID}}
+    {{range .users}}<option value="{{.ID}}" {{if eq (print .ID) $selected}}selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+</label>
+{{if .errors.Has "user_id"}}<p class="error">{{.errors.First "user_id"}}</p>{{end}}
+
+<label>{{.lang.T "posts.title_label"}}
+  <input name="title" value="{{.old.Get "title" .post.Title}}" autofocus>
+</label>
+{{if .errors.Has "title"}}<p class="error">{{.errors.First "title"}}</p>{{end}}
+
+<label>{{.lang.T "posts.body_label"}}
+  <textarea name="body" rows="8">{{.old.Get "body" .post.Body}}</textarea>
+</label>
+{{if .errors.Has "body"}}<p class="error">{{.errors.First "body"}}</p>{{end}}
+
+<label>{{.lang.T "posts.tags_label"}}
+  <input name="tags" value="{{.old.Get "tags" .tags}}" placeholder="go, web">
+</label>
+{{if .errors.Has "tags"}}<p class="error">{{.errors.First "tags"}}</p>{{end}}
+
+<label class="check">
+  <input type="checkbox" name="published" value="1" {{if .old.Any}}{{if .old.Is "published" "1"}}checked{{end}}{{else if .post.Published}}checked{{end}}>
+  {{.lang.T "posts.published_label"}}
+</label>

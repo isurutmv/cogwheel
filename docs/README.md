@@ -10,6 +10,10 @@
 - [Configuration](configuration.md): `.env` files, typed config, environments
 - [Routing](routing.md): routes, parameters, groups, named routes, resources, static files
 - [Requests and responses](requests-and-responses.md): the `Context`, binding input, writing responses
+- [Validation](validation.md): rules in struct tags, form requests, custom rules, messages
+- [Sessions, flash messages and CSRF](sessions.md): drivers, flash data, old input, CSRF tokens, encryption
+- [Views](views.md): templates, layouts, components, form helpers, assets, Vite, templ
+- [Translations](i18n.md): JSON translation files, plurals, locale detection, translated validation
 - [Middleware](middleware.md): built-in middleware and writing your own
 - [Error handling](errors.md): returning errors, debug pages, custom handlers
 - [Service container](container.md): dependency injection

@@ -83,7 +83,7 @@ func (ctl *PostController) Store(c *http.Context) error {
 		if err := models.Posts.Insert(ctx, post); err != nil {
 			return err
 		}
-		return syncTags(ctx, post, in.Tags)
+		return models.SyncTags(ctx, post, in.Tags)
 	})
 	if err != nil {
 		return err
@@ -120,7 +120,7 @@ func (ctl *PostController) Update(c *http.Context) error {
 		return err
 	}
 	if in.Tags != nil {
-		if err := syncTags(c, post, in.Tags); err != nil {
+		if err := models.SyncTags(c, post, in.Tags); err != nil {
 			return err
 		}
 	}
@@ -148,21 +148,4 @@ func findPost(c *http.Context, rels ...orm.Eager[models.Post]) (*models.Post, er
 		return nil, err
 	}
 	return models.Posts.With(rels...).Find(c, id)
-}
-
-// syncTags links post to the named tags, creating missing ones.
-func syncTags(ctx context.Context, post *models.Post, names []string) error {
-	var ids []int64
-	for _, name := range names {
-		name = strings.ToLower(strings.TrimSpace(name))
-		if name == "" {
-			continue
-		}
-		tag, err := models.Tags.FirstOrCreate(ctx, models.Tag{Name: name}, models.Tags.Name)
-		if err != nil {
-			return err
-		}
-		ids = append(ids, tag.ID)
-	}
-	return models.Posts.Tags.Sync(ctx, post, ids)
 }

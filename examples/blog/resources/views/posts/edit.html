@@ -1,0 +1,13 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}{{.lang.T "posts.edit"}}{{end}}
+
+{{define "content"}}
+<h1>{{.lang.T "posts.edit"}}: {{.post.Title}}</h1>
+<form class="form" method="POST" action="{{route "posts.update" .post.ID}}">
+  {{method_field "PUT"}}
+  {{template "partials/post-form" .}}
+  <button>{{.lang.T "posts.save"}}</button>
+  <a href="{{route "posts.show" .post.ID}}">{{.lang.T "posts.cancel"}}</a>
+</form>
+{{end}}

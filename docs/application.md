@@ -37,8 +37,13 @@ func main() {
    middleware: `RequestID`, `Logger` and `Recover`, then yours.
 4. Call `Register` on every provider, in order.
 5. Call `Boot` on every provider that has one, in order.
-6. Register web routes at `/` and API routes under `/api` (`Routing.APIPrefix`).
-   Anything under the API prefix renders errors as JSON, including 404s.
+6. Register web routes at `/`, with the middleware providers added with
+   `app.UseWeb` and then `Routing.WebMiddleware`, and API routes under `/api`
+   (`Routing.APIPrefix`). With `Routing.Public` set, files in it are served for
+   requests no route matches (skipping the web middleware).
+   Anything under the API prefix renders errors as JSON, including 404s, and API
+   route names get an `api.` prefix (`api.posts.index`), so they don't collide
+   with web routes of the same name.
 7. Compile the router.
 
 Errors stop the sequence and are returned, wrapped with the provider's type.
@@ -69,6 +74,28 @@ func (BillingProvider) Shutdown(ctx context.Context) error {
 	return nil
 }
 ```
+
+### Providers that add middleware or commands
+
+A provider can add middleware to the web routes and commands to the console:
+
+```go
+func (p *WebServiceProvider) Register(app *foundation.Application) error {
+	app.UseWeb(sessions.Middleware(), session.CSRF())  // web routes only
+	app.Router().Pre(middleware.MethodOverride())       // before routing
+	return nil
+}
+
+// Commands implements foundation.CommandProvider.
+func (p *DatabaseServiceProvider) Commands(app *foundation.Application) []console.Command {
+	return migrate.Commands(...)
+}
+```
+
+New projects have three providers: `DatabaseServiceProvider` (connections, ORM,
+`migrate` and `db:*`), `WebServiceProvider` (views, translations, sessions, CSRF)
+and `AppServiceProvider` (yours). They live in `app/providers`, so you can read
+and change them.
 
 ## Serving and graceful shutdown
 

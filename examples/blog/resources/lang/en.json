@@ -1,0 +1,51 @@
+{
+  "welcome": {
+    "lead": "Your Torque application is up and running."
+  },
+  "nav": {
+    "posts": "Posts"
+  },
+  "posts": {
+    "new": "New post",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "search": "Search posts…",
+    "search_button": "Search",
+    "clear": "Clear filters",
+    "empty": "No posts yet.",
+    "draft": "draft",
+    "author": "Author",
+    "title_label": "Title",
+    "body_label": "Text",
+    "tags_label": "Tags (comma separated)",
+    "published_label": "Published",
+    "created": "Post created.",
+    "updated": "Post updated.",
+    "deleted": "Deleted “:title”.",
+    "confirm_delete": "Delete this post?"
+  },
+  "comments": {
+    "count": "{0} No comments yet|{1} One comment|[2,*] :count comments",
+    "name": "Your name",
+    "body": "Comment",
+    "add": "Add comment",
+    "added": "Thanks for your comment!"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page :current of :last"
+  },
+  "errors": {
+    "not_found": "That page doesn't exist."
+  },
+  "validation": {
+    "attributes": {
+      "user_id": "author",
+      "body": "text",
+      "author_name": "name"
+    }
+  }
+}

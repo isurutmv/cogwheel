@@ -1,0 +1,19 @@
+{
+  "welcome": {"lead": "Tu aplicación Torque está en marcha."},
+  "nav": {"posts": "Artículos"},
+  "posts": {
+    "new": "Nuevo artículo", "edit": "Editar", "delete": "Eliminar", "save": "Guardar", "cancel": "Cancelar",
+    "search": "Buscar artículos…", "search_button": "Buscar", "clear": "Quitar filtros",
+    "empty": "Todavía no hay artículos.", "draft": "borrador",
+    "author": "Autor", "title_label": "Título", "body_label": "Texto", "tags_label": "Etiquetas (separadas por comas)",
+    "published_label": "Publicado",
+    "created": "Artículo creado.", "updated": "Artículo actualizado.", "deleted": "Se eliminó «:title».",
+    "confirm_delete": "¿Eliminar este artículo?"
+  },
+  "comments": {
+    "count": "{0} Todavía no hay comentarios|{1} Un comentario|[2,*] :count comentarios",
+    "name": "Tu nombre", "body": "Comentario", "add": "Comentar", "added": "¡Gracias por tu comentario!"
+  },
+  "pagination": {"previous": "Anterior", "next": "Siguiente", "page": "Página :current de :last"},
+  "errors": {"not_found": "Esa página no existe."}
+}

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="{{.locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{.csrf_token}}">
+  <title>{{block "title" .}}{{.appName}}{{end}}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{asset "assets/app.css"}}">
+</head>
+<body>
+  {{with .flash.status}}<div class="flash">{{.}}</div>{{end}}
+  {{block "content" .}}{{end}}
+</body>
+</html>

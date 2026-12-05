@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 next (web essentials → MVP)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 next (auth and security)
 
 ## 1. Vision
 
@@ -89,7 +89,7 @@ torque/                         (github.com/isurutmv/torque)
 ├── integration/                # Separate module: database tests on SQLite, PostgreSQL, MySQL (keeps drivers out of go.mod)
 ├── auth/                       # Guards (session, token, JWT), users, password reset, email verification
 ├── authz/                      # Gates and policies
-├── session/                    # cookie, file, redis, database drivers
+├── session/                    # cookie, file, database, memory drivers (redis in Phase 6), CSRF
 ├── cache/                      # memory, redis, file, database; Remember, tags, atomic locks
 ├── queue/                      # redis, database, sync drivers; workers, retries, batches, chains, failed jobs
 ├── events/                     # Dispatcher, sync + queued listeners
@@ -335,15 +335,31 @@ Each phase ends with something usable and released (tagged `v0.x`).
     context.Context methods now read the request through an atomic pointer: still 0 allocations,
     about 3 ns per request (static route 16 → 19 ns).
 
-### Phase 4 — Web essentials  → **MVP / v0.5**
+### Phase 4 — Web essentials  → **MVP / v0.5** ✅
 - Validation (rules, custom rules, messages, form requests, error bags, old input)
 - Sessions (cookie, file, redis, database), flash messages, CSRF
 - Views: templ + html/template, layouts, components, Vite manifest helper, static files
 - i18n
 - **Done when:** a full server-rendered app with forms and validation can be built end-to-end
+  (result: `examples/blog` has server-rendered posts and comments with create/edit/delete forms,
+  validation errors with old input, flash messages, CSRF, PUT/DELETE through method override,
+  English/Spanish pages and validation messages, and a custom 404, tested end to end on SQLite,
+  PostgreSQL and MySQL)
+- Design notes:
+  - `html/template` is the default view layer, so new projects need no extra tooling; templ
+    components render through `c.Render` because Torque only needs their `Render(ctx, w)`
+    method, and `torque dev`/`build` run `templ generate` when `.templ` files exist.
+  - The Redis session driver moves to Phase 6, together with the Redis client that cache and
+    queues need. Custom stores plug in through `session.Store` today.
+  - Encryption (`crypt`, AES-256-GCM with APP_KEY and key rotation) moved here from Phase 5,
+    because cookie sessions need it.
+  - `foundation.Routing.Public` serves `public/` when no route matches, outside the session
+    middleware; API route names get an `api.` prefix so API and web resources can share names.
+  - The CI performance budget caught a validation check that added an allocation to every error
+    response (404 +32%); it was replaced with an allocation-free unwrap.
 
 ### Phase 5 — Auth and security
-- Hashing (bcrypt, argon2id), encryption (AES-GCM, APP_KEY)
+- Hashing (bcrypt, argon2id); encryption with APP_KEY already shipped in Phase 4
 - Auth guards: session, API tokens (Sanctum-style), JWT
 - Gates and policies (`authz.Allows(c, "update", post)`)
 - Rate limiting (memory/redis), signed URLs
@@ -415,4 +431,4 @@ Each phase ends with something usable and released (tagged `v0.x`).
 2. **MVP focus:** full-stack server-rendered apps first, or API-first? (plan assumes both, with web first)
 3. ~~**Databases in v1:** Postgres + MySQL + SQLite, or Postgres-only first to move faster?~~ Built: all three
 4. ~~**ORM approach:** build the codegen ORM (recommended), or wrap an existing one (GORM / ent / bob) to ship sooner?~~ Built: codegen ORM
-5. **Default view layer:** templ (recommended) or html/template?
+5. ~~**Default view layer:** templ (recommended) or html/template?~~ Built: html/template by default (no extra tooling), templ components supported

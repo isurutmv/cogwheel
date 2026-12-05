@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -18,6 +20,7 @@ import (
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/env"
 	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/internal/ormgen"
 )
 
 type devCommand struct{}
@@ -84,6 +87,8 @@ type devServer struct {
 	proxy        bool
 	interval     time.Duration
 	assetsOnDisk bool // APP_ENV=local: views and public files are read from disk
+	vite         bool // the Vite dev server runs alongside and owns JS/CSS changes
+	templWarned  bool
 
 	busy atomic.Bool // a build or restart is in progress
 
@@ -133,6 +138,18 @@ func (s *devServer) run(ctx context.Context) error {
 	if s.proxy {
 		c.Println("  %s Reload:    %s", c.Green("➜"), c.Dim("browser refreshes on save"))
 	}
+	if cfg := s.p.viteConfig(); cfg != "" {
+		if _, err := exec.LookPath("npm"); err == nil {
+			sc, err := startSidecar(s.p.root, c.Magenta("vite"), os.Stdout, "npm", "run", "dev")
+			if err != nil {
+				c.Warn("Could not start Vite: %v", err)
+			} else {
+				s.vite = true
+				defer sc.stop()
+				c.Println("  %s Vite:      %s", c.Green("➜"), c.Dim("npm run dev ("+cfg+")"))
+			}
+		}
+	}
 	c.Println("  %s Stop:      %s", c.Green("➜"), c.Dim("Ctrl+C"))
 	c.Println("")
 
@@ -158,6 +175,9 @@ func (s *devServer) run(ctx context.Context) error {
 		cur = snapshot(s.p.root)
 		changed := diffSnapshots(snap, cur)
 		snap = cur
+		if s.vite {
+			changed = slices.DeleteFunc(changed, viteOwned)
+		}
 
 		switch classify(changed, s.assetsOnDisk) {
 		case actionRestart:
@@ -197,13 +217,28 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 		c.Println("  %s %s, %s", c.Yellow("↻"), reason, c.Dim("rebuilding..."))
 	}
 	start := time.Now()
-	res, err := s.p.generateModels()
-	if res != nil {
-		generated = append(res.Written, res.Removed...)
-	}
 	var out []byte
+	templFiles, err := s.p.generateTempl(ctx)
+	generated = append(generated, templFiles...)
+	if errors.Is(err, errNoTempl) {
+		if !s.templWarned {
+			c.Warn("%v", err)
+			s.templWarned = true
+		}
+		err = nil
+	}
+	if err == nil {
+		var res *ormgen.Result
+		res, err = s.p.generateModels()
+		if res != nil {
+			generated = append(append(generated, res.Written...), res.Removed...)
+		}
+		if err != nil {
+			err = fmt.Errorf("torque generate: %w", err)
+		}
+	}
 	if err != nil {
-		out = []byte("torque generate: " + err.Error())
+		out = []byte(err.Error())
 	} else {
 		out, err = s.p.goBuild(ctx, next)
 	}
@@ -248,7 +283,8 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 }
 
 func (s *devServer) start(bin string) error {
-	cmd := exec.Command(bin, "serve")
+	// The dev server manages the app's lifetime itself (graceful stop, then kill).
+	cmd := exec.Command(bin, "serve") //nolint:noctx // see stop()
 	cmd.Dir = s.p.root
 	cmd.Env = append(os.Environ(), "APP_ADDR="+s.appAddr)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
@@ -304,8 +340,9 @@ func (s *devServer) waitReady(ctx context.Context, timeout time.Duration) bool {
 	s.mu.Lock()
 	p := s.proc
 	s.mu.Unlock()
+	dialer := net.Dialer{Timeout: 200 * time.Millisecond}
 	for time.Now().Before(deadline) {
-		conn, err := net.DialTimeout("tcp", addr, 200*time.Millisecond)
+		conn, err := dialer.DialContext(ctx, "tcp", addr)
 		if err == nil {
 			conn.Close()
 			return true
@@ -383,9 +420,10 @@ func ignoredFile(name string) bool {
 // snapshot records the modification time and size of every watched file.
 func snapshot(root string) map[string]fileState {
 	files := map[string]fileState{}
+	// Unreadable entries are skipped rather than aborting the walk.
 	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // skip it
 		}
 		name := d.Name()
 		if d.IsDir() {
@@ -399,11 +437,11 @@ func snapshot(root string) map[string]fileState {
 		}
 		info, err := d.Info()
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // the file vanished; skip it
 		}
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // outside root; skip it
 		}
 		files[filepath.ToSlash(rel)] = fileState{mod: info.ModTime(), size: info.Size()}
 		return nil
@@ -443,7 +481,7 @@ func classify(changed []string, assetsOnDisk bool) action {
 	result := actionNone
 	for _, p := range changed {
 		switch {
-		case strings.HasSuffix(p, ".go"), p == "go.mod", p == "go.sum", p == ".env":
+		case strings.HasSuffix(p, ".go"), strings.HasSuffix(p, ".templ"), p == "go.mod", p == "go.sum", p == ".env":
 			return actionRestart
 		case strings.HasPrefix(p, "public/"), strings.HasPrefix(p, "resources/"):
 			if !assetsOnDisk {

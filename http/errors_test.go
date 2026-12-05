@@ -124,7 +124,7 @@ func TestDebugJSONIncludesTrace(t *testing.T) {
 	r.Use(recoverMW)
 	r.Get("/boom", func(c *Context) error {
 		var m map[string]int
-		m["x"] = 1 // nil map write
+		m["x"] = 1 //nolint:staticcheck // deliberate nil map write
 		return nil
 	})
 	req := httptest.NewRequest("GET", "/boom", nil)

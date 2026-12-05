@@ -1,14 +1,28 @@
 package [[.Package]]
 
-// [[.Name]] describes the input of a request. Fill it in a controller:
+// [[.Name]] is the input of a request, with its validation rules. Use it in a
+// controller:
 //
 //	var req [[.Ref]]
-//	if err := c.Bind(&req); err != nil {
-//		return err
+//	if err := c.Validate(&req); err != nil {
+//		return err // JSON clients get a 422; browsers go back to the form with errors
 //	}
 //
-// Tags choose where each field comes from: json and form (the body), query,
-// header and param (a route parameter).
+// Tags choose where each field comes from (json and form for the body, query,
+// header, param) and how it is validated (validate, each for slice elements).
+// Rules use Laravel's names: required, email, min:3, max:255, in:a,b,
+// unique:users,email, confirmed, ...
 type [[.Name]] struct {
-	// Title string `json:"title" form:"title"`
+	// Title string `json:"title" form:"title" validate:"required|max:255"`
 }
+
+// Optional hooks; delete the ones you don't need.
+
+// Authorize reports whether the user may make this request (false answers 403).
+// func (r *[[.Name]]) Authorize(c *http.Context) bool { return true }
+
+// Messages customizes error messages, keyed by "field.rule" or "rule".
+// func (r *[[.Name]]) Messages() map[string]string { return map[string]string{} }
+
+// Attributes names fields in messages: {"email": "email address"}.
+// func (r *[[.Name]]) Attributes() map[string]string { return map[string]string{} }

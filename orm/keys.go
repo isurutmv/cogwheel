@@ -122,12 +122,24 @@ func setInt(p any, id int64) bool {
 	case *int:
 		*f = int(id)
 	case *int32:
+		if id < math.MinInt32 || id > math.MaxInt32 {
+			return false
+		}
 		*f = int32(id)
 	case *uint64:
+		if id < 0 {
+			return false
+		}
 		*f = uint64(id)
 	case *uint:
+		if id < 0 {
+			return false
+		}
 		*f = uint(id)
 	case *uint32:
+		if id < 0 || id > math.MaxUint32 {
+			return false
+		}
 		*f = uint32(id)
 	default:
 		rv := reflect.ValueOf(p)

@@ -293,3 +293,30 @@ func TestTimeoutRestoresRequest(t *testing.T) {
 		t.Fatal("outer middleware should see the original, uncancelled request context")
 	}
 }
+
+func TestMethodOverride(t *testing.T) {
+	r := http.NewRouter()
+	r.Pre(middleware.MethodOverride())
+	r.Delete("/posts/{id}", func(c *http.Context) error { return c.String(200, "deleted "+c.Param("id")) })
+	r.Post("/posts/{id}", func(c *http.Context) error { return c.String(200, "posted") })
+	r.Build()
+	send := func(body, header string) string {
+		req := httptest.NewRequest("POST", "/posts/7", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if header != "" {
+			req.Header.Set("X-HTTP-Method-Override", header)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Body.String()
+	}
+	if got := send("_method=DELETE", ""); got != "deleted 7" {
+		t.Errorf("form override = %q", got)
+	}
+	if got := send("", "delete"); got != "deleted 7" {
+		t.Errorf("header override = %q", got)
+	}
+	if got := send("_method=GET", ""); got != "posted" {
+		t.Errorf("GET must not be an override target, got %q", got)
+	}
+}

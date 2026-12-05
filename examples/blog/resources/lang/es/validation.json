@@ -1,0 +1,7 @@
+{
+  "required": "El campo :attribute es obligatorio.",
+  "exists": "El :attribute seleccionado no es válido.",
+  "min": {"string": "El campo :attribute debe tener al menos :min caracteres."},
+  "max": {"string": "El campo :attribute no puede superar :max caracteres."},
+  "attributes": {"title": "título", "body": "texto", "user_id": "autor", "author_name": "nombre", "tags": "etiquetas"}
+}

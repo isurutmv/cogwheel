@@ -130,6 +130,11 @@ r.SetMethodNotAllowed(func(c *http.Context) error { return http.ErrMethodNotAllo
 
 ## Static files and standard handlers
 
+New projects serve `public/` with `foundation.Routing{Public: ...}`: a file is
+served when no route matches the request, without running the web middleware,
+and asset URLs with a `?v=` version (from the view package's `asset` helper) are
+cached for a year. To serve a directory under a route explicitly:
+
 ```go
 r.Static("/assets", "public/assets")   // directory listings disabled
 r.StaticFS("/build", embeddedFS)        // any fs.FS, e.g. embed.FS

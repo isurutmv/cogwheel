@@ -21,7 +21,7 @@ import (
 )
 
 // Version is the Torque framework version.
-const Version = "0.3.0-dev"
+const Version = "0.4.0-dev"
 
 // WithCommands registers console commands, available as `./app <name>`.
 func (a *Application) WithCommands(cmds ...console.Command) *Application {
@@ -346,7 +346,7 @@ func (cmd *keyGenerateCommand) Handle(c *console.Context) error {
 			lines = append(lines, "APP_KEY="+key)
 		}
 	}
-	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o600); err != nil { //nolint:gosec // the app's own .env
 		return err
 	}
 	_ = os.Setenv("APP_KEY", key)

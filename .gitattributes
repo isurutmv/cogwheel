@@ -1,0 +1,10 @@
+# Keep LF line endings everywhere: skeleton templates and stubs are embedded into
+# the CLI byte for byte, and generated projects should not depend on the OS that
+# built the CLI.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.jpg binary
+*.gif binary
+*.woff binary
+*.woff2 binary

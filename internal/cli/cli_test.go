@@ -217,6 +217,9 @@ func TestEndToEnd(t *testing.T) {
 		{"make:command", "SendReports"},
 		{"make:model", "Product", "--migration", "--factory", "--seeder"},
 		{"make:migration", "add_sku_to_products_table"},
+		{"make:view", "products.index"},
+		{"make:view", "badge", "--component"},
+		{"make:session-table"},
 	} {
 		if code, out := runCLI(t, ctx, args...); code != 0 {
 			t.Fatalf("%v failed:\n%s", args, out)
@@ -228,7 +231,8 @@ func TestEndToEnd(t *testing.T) {
 	if code, _ := runCLI(t, ctx, "make:migration", "add_sku_to_products_table"); code == 0 {
 		t.Fatal("duplicate migration names must be rejected")
 	}
-	for _, f := range []string{"app/models/product_gen.go", "database/factories/product_factory.go", "database/seeders/product_seeder.go"} {
+	for _, f := range []string{"app/models/product_gen.go", "database/factories/product_factory.go", "database/seeders/product_seeder.go",
+		"resources/views/products/index.html", "resources/views/components/badge.html"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("make:model didn't create %s", f)
 		}
@@ -287,7 +291,7 @@ func TestEndToEnd(t *testing.T) {
 	if out := runBin("migrate", "--seed"); !strings.Contains(out, "create_users_table") || !strings.Contains(out, "DatabaseSeeder") {
 		t.Errorf("migrate --seed: %s", out)
 	}
-	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 3 {
+	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 4 {
 		t.Errorf("migrate:status: %s", out)
 	}
 	if out := runBin("db:show", "--counts"); !strings.Contains(out, "users") || !strings.Contains(out, "10") {
@@ -363,4 +367,42 @@ func waitFor(t *testing.T, url string, ok func(status int, body string) bool) st
 	}
 	t.Fatalf("timed out waiting for %s; last body:\n%s", url, last)
 	return ""
+}
+
+func TestFrontendHelpers(t *testing.T) {
+	for path, want := range map[string]bool{
+		"resources/js/app.js": true, "resources/css/app.css": true, "public/build/x.js": true, "public/hot": true,
+		"resources/views/home.html": false, "app/models/post.go": false,
+	} {
+		if viteOwned(path) != want {
+			t.Errorf("viteOwned(%q) = %v", path, !want)
+		}
+	}
+	var buf bytes.Buffer
+	w := &prefixWriter{w: &buf, prefix: "vite"}
+	w.Write([]byte("ready in 200ms\n\npartial"))
+	w.Write([]byte(" line\n"))
+	if buf.String() != "  vite ready in 200ms\n  vite partial line\n" {
+		t.Errorf("prefixWriter = %q", buf.String())
+	}
+
+	dir := t.TempDir()
+	p := &project{root: dir, module: "x"}
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ntool github.com/a-h/templ/cmd/templ\n"), 0o644)
+	if argv, err := p.templCommand(); err != nil || strings.Join(argv, " ") != "go tool templ" {
+		t.Errorf("templCommand = %v, %v", argv, err)
+	}
+	if p.hasTemplFiles() || p.viteConfig() != "" {
+		t.Error("empty project has no templ files or vite config")
+	}
+	os.MkdirAll(filepath.Join(dir, "views"), 0o755)
+	os.WriteFile(filepath.Join(dir, "views", "home.templ"), []byte("package views"), 0o644)
+	os.WriteFile(filepath.Join(dir, "package.json"), []byte("{}"), 0o644)
+	os.WriteFile(filepath.Join(dir, "vite.config.js"), []byte(""), 0o644)
+	if !p.hasTemplFiles() || p.viteConfig() != "vite.config.js" {
+		t.Error("templ files or vite config not detected")
+	}
+	if classify([]string{"views/home.templ"}, true) != actionRestart {
+		t.Error(".templ changes must rebuild")
+	}
 }

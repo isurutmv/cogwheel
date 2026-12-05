@@ -1,0 +1,11 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}{{.lang.T "posts.new"}}{{end}}
+
+{{define "content"}}
+<h1>{{.lang.T "posts.new"}}</h1>
+<form class="form" method="POST" action="{{route "posts.store"}}">
+  {{template "partials/post-form" .}}
+  <button>{{.lang.T "posts.save"}}</button>
+</form>
+{{end}}

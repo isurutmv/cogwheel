@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -290,7 +291,7 @@ func TestDSN(t *testing.T) {
 		t.Errorf("mysql dsn = %s", got)
 	}
 	got, _ = Connection{Database: "db/app.sqlite"}.dsn(SQLite, "", "/srv/app")
-	if !strings.HasPrefix(got, "/srv/app/db/app.sqlite?") || !strings.Contains(got, "foreign_keys") {
+	if !strings.HasPrefix(got, filepath.Join("/srv/app", "db/app.sqlite")+"?") || !strings.Contains(got, "foreign_keys") {
 		t.Errorf("sqlite dsn = %s", got)
 	}
 	got, _ = Connection{URL: "custom"}.dsn(SQLite, "", "")

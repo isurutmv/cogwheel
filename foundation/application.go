@@ -21,11 +21,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	nethttp "net/http"
 	"os"
 	"os/signal"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -68,7 +70,8 @@ type CommandProvider interface {
 }
 
 // Routing declares the application's route files. Web routes are mounted at the
-// root; API routes under APIPrefix (default "/api") and always render errors as JSON.
+// root; API routes under APIPrefix (default "/api"), with names prefixed "api.",
+// and always render errors as JSON.
 type Routing struct {
 	Web       func(r *http.Router)
 	API       func(r *http.Router)
@@ -76,15 +79,22 @@ type Routing struct {
 	// WebMiddleware and APIMiddleware apply to the respective group only.
 	WebMiddleware []http.Middleware
 	APIMiddleware []http.Middleware
+	// Public serves static files (the public/ directory) for GET and HEAD
+	// requests that match no route: /robots.txt, /assets/app.css, /build/....
+	// They skip the web middleware (no session work for every asset). URLs with a
+	// ?v= version, as made by the view package's asset helper, are cached for a
+	// year.
+	Public fs.FS
 }
 
 // Application is a Torque application.
 type Application struct {
-	config    Config
-	container *container.Container
-	router    *http.Router
-	logs      *logging.Manager
-	logger    *slog.Logger
+	webMiddleware []http.Middleware
+	config        Config
+	container     *container.Container
+	router        *http.Router
+	logs          *logging.Manager
+	logger        *slog.Logger
 
 	providers     []Provider
 	commands      []console.Command
@@ -152,6 +162,13 @@ func (a *Application) OnShutdown(fn func(ctx context.Context) error) {
 
 // Config returns the application configuration.
 func (a *Application) Config() Config { return a.config }
+
+// UseWeb adds middleware to the web route group. Providers call it from Register
+// or Boot; new projects add the session, CSRF and locale middleware this way.
+// It runs before Routing.WebMiddleware.
+func (a *Application) UseWeb(mw ...http.Middleware) {
+	a.webMiddleware = append(a.webMiddleware, mw...)
+}
 
 // Container returns the service container.
 func (a *Application) Container() *container.Container { return a.container }
@@ -241,11 +258,17 @@ func (a *Application) boot() error {
 		}
 	}
 
+	if a.routing.Public != nil {
+		r.SetNotFound(publicFiles(a.routing.Public))
+	}
 	if a.routing.Web != nil {
-		a.routing.Web(r.Middleware(a.routing.WebMiddleware...))
+		web := append(append([]http.Middleware(nil), a.webMiddleware...), a.routing.WebMiddleware...)
+		a.routing.Web(r.Middleware(web...))
 	}
 	if a.routing.API != nil {
-		r.Middleware(a.routing.APIMiddleware...).Group(apiPrefix, a.routing.API)
+		// API route names get an "api." prefix, so an API resource and a web
+		// resource for the same model don't collide (api.posts.index, posts.index).
+		r.Middleware(a.routing.APIMiddleware...).Name("api.").Group(apiPrefix, a.routing.API)
 	}
 	r.Build()
 	return nil
@@ -382,4 +405,27 @@ func (a *Application) Shutdown(ctx context.Context) error {
 		a.shutdownErr = errors.Join(errs...)
 	})
 	return a.shutdownErr
+}
+
+// publicFiles serves files from fsys for requests no route matched, and answers
+// 404 for everything else. Directories are never listed.
+func publicFiles(fsys fs.FS) http.HandlerFunc {
+	return func(c *http.Context) error {
+		req := c.Request()
+		if req.Method != http.MethodGet && req.Method != http.MethodHead {
+			return http.ErrNotFound
+		}
+		name := strings.TrimPrefix(path.Clean("/"+req.URL.Path), "/")
+		if name == "" || strings.HasPrefix(path.Base(name), ".") {
+			return http.ErrNotFound
+		}
+		info, err := fs.Stat(fsys, name)
+		if err != nil || info.IsDir() {
+			return http.ErrNotFound
+		}
+		if req.URL.Query().Has("v") {
+			c.SetHeader("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		return c.FileFS(fsys, name)
+	}
 }

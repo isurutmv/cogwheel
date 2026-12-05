@@ -39,6 +39,8 @@ func newApp() *console.Application {
 		&makeMigrationCommand{},
 		&makeSeederCommand{},
 		&makeFactoryCommand{},
+		&makeSessionTableCommand{},
+		&makeViewCommand{},
 		&generateCommand{},
 	)
 	app.Fallback = runProjectCommand
@@ -52,6 +54,10 @@ func runProjectCommand(ctx context.Context, args []string) (int, bool) {
 	if err != nil {
 		return 0, false
 	}
+	if _, err := p.generateTempl(ctx); err != nil && !errors.Is(err, errNoTempl) {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		return 1, true
+	}
 	if _, err := p.generateModels(); err != nil {
 		fmt.Fprintf(os.Stderr, "torque generate: %v\n", err)
 		return 1, true
@@ -61,7 +67,7 @@ func runProjectCommand(ctx context.Context, args []string) (int, bool) {
 		os.Stderr.Write(out)
 		return 1, true
 	}
-	cmd := exec.Command(bin, args...) // no ctx: the child handles Ctrl+C itself
+	cmd := exec.Command(bin, args...) //nolint:noctx // the child handles Ctrl+C itself
 	cmd.Dir = p.root
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {

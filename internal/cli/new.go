@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -17,6 +18,9 @@ import (
 )
 
 const goVersion = "1.25"
+
+// appKeyLine matches an empty APP_KEY line, with LF or CRLF endings.
+var appKeyLine = regexp.MustCompile(`(?m)^APP_KEY=$`)
 
 type newCommand struct{}
 
@@ -141,8 +145,8 @@ func (*newCommand) Handle(c *console.Context) error {
 		if err != nil {
 			return err
 		}
-		env := strings.Replace(string(example), "APP_KEY=\n", "APP_KEY="+foundation.GenerateKey()+"\n", 1)
-		return os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600)
+		env := appKeyLine.ReplaceAllString(string(example), "APP_KEY="+foundation.GenerateKey())
+		return os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600) //nolint:gosec // dir is the developer's own argument
 	}); err != nil {
 		return err
 	}
@@ -200,7 +204,7 @@ func resolveFramework(flag string) (string, error) {
 
 // run executes a command in dir, returning its output as the error on failure.
 func run(dir, name string, args ...string) error {
-	cmd := exec.Command(name, args...)
+	cmd := exec.Command(name, args...) //nolint:noctx // short setup commands; Ctrl+C reaches them directly
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
 	if err != nil {

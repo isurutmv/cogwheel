@@ -135,21 +135,21 @@ func (r *BelongsTo[T, R]) RelationName() string { return r.name }
 // With eager loads relations of the related model too.
 func (r *BelongsTo[T, R]) With(nested ...Eager[R]) *BelongsTo[T, R] {
 	c := *r
-	c.rel = r.rel.withNested(nested)
+	c.rel = r.withNested(nested)
 	return &c
 }
 
 // Where constrains which related models are loaded.
 func (r *BelongsTo[T, R]) Where(conds ...database.Condition) *BelongsTo[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(func(q *Query[R]) { q.Where(conds...) })
+	c.rel = r.withConstraint(func(q *Query[R]) { q.Where(conds...) })
 	return &c
 }
 
 // Scope constrains the related query with a function.
 func (r *BelongsTo[T, R]) Scope(fn func(q *Query[R])) *BelongsTo[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(fn)
+	c.rel = r.withConstraint(fn)
 	return &c
 }
 
@@ -335,21 +335,21 @@ func (r *HasMany[T, R]) RelationName() string { return r.name }
 // With eager loads relations of the related models too.
 func (r *HasMany[T, R]) With(nested ...Eager[R]) *HasMany[T, R] {
 	c := *r
-	c.rel = r.rel.withNested(nested)
+	c.rel = r.withNested(nested)
 	return &c
 }
 
 // Where constrains which related models are loaded.
 func (r *HasMany[T, R]) Where(conds ...database.Condition) *HasMany[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(func(q *Query[R]) { q.Where(conds...) })
+	c.rel = r.withConstraint(func(q *Query[R]) { q.Where(conds...) })
 	return &c
 }
 
 // Scope constrains the related query with a function (ordering, limits...).
 func (r *HasMany[T, R]) Scope(fn func(q *Query[R])) *HasMany[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(fn)
+	c.rel = r.withConstraint(fn)
 	return &c
 }
 
@@ -425,21 +425,21 @@ func (r *HasOne[T, R]) RelationName() string { return r.name }
 // With eager loads relations of the related model too.
 func (r *HasOne[T, R]) With(nested ...Eager[R]) *HasOne[T, R] {
 	c := *r
-	c.rel = r.rel.withNested(nested)
+	c.rel = r.withNested(nested)
 	return &c
 }
 
 // Where constrains which related model is loaded.
 func (r *HasOne[T, R]) Where(conds ...database.Condition) *HasOne[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(func(q *Query[R]) { q.Where(conds...) })
+	c.rel = r.withConstraint(func(q *Query[R]) { q.Where(conds...) })
 	return &c
 }
 
 // Scope constrains the related query with a function.
 func (r *HasOne[T, R]) Scope(fn func(q *Query[R])) *HasOne[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(fn)
+	c.rel = r.withConstraint(fn)
 	return &c
 }
 
@@ -527,21 +527,21 @@ func (r *ManyToMany[T, R]) RelationName() string { return r.name }
 // With eager loads relations of the related models too.
 func (r *ManyToMany[T, R]) With(nested ...Eager[R]) *ManyToMany[T, R] {
 	c := *r
-	c.rel = r.rel.withNested(nested)
+	c.rel = r.withNested(nested)
 	return &c
 }
 
 // Where constrains which related models are loaded.
 func (r *ManyToMany[T, R]) Where(conds ...database.Condition) *ManyToMany[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(func(q *Query[R]) { q.Where(conds...) })
+	c.rel = r.withConstraint(func(q *Query[R]) { q.Where(conds...) })
 	return &c
 }
 
 // Scope constrains the related query with a function.
 func (r *ManyToMany[T, R]) Scope(fn func(q *Query[R])) *ManyToMany[T, R] {
 	c := *r
-	c.rel = r.rel.withConstraint(fn)
+	c.rel = r.withConstraint(fn)
 	return &c
 }
 
@@ -618,7 +618,7 @@ func (r *ManyToMany[T, R]) exists(conds []database.Condition) *database.Builder 
 	})
 }
 
-func (r *ManyToMany[T, R]) pivotTable(ctx context.Context) (*database.Builder, error) {
+func (r *ManyToMany[T, R]) pivotTable() (*database.Builder, error) {
 	db, err := r.parent.conn()
 	if err != nil {
 		return nil, err
@@ -632,7 +632,7 @@ func (r *ManyToMany[T, R]) Attach(ctx context.Context, m *T, ids ...any) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	pt, err := r.pivotTable(ctx)
+	pt, err := r.pivotTable()
 	if err != nil {
 		return err
 	}
@@ -647,7 +647,7 @@ func (r *ManyToMany[T, R]) Attach(ctx context.Context, m *T, ids ...any) error {
 // Detach unlinks related models from m (all of them when no keys are given) and
 // returns how many links were removed.
 func (r *ManyToMany[T, R]) Detach(ctx context.Context, m *T, ids ...any) (int64, error) {
-	pt, err := r.pivotTable(ctx)
+	pt, err := r.pivotTable()
 	if err != nil {
 		return 0, err
 	}
