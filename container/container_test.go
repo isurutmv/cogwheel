@@ -39,7 +39,7 @@ func TestSingletonResolvesOnce(t *testing.T) {
 func TestBindIsTransient(t *testing.T) {
 	c := container.New()
 	container.Bind(c, func(*container.Container) (*Config, error) { return &Config{}, nil })
-	if container.MustMake[*Config](c) == container.MustMake[*Config](c) {
+	if container.MustMake[*Config](c) == container.MustMake[*Config](c) { //nolint:staticcheck // two calls must differ
 		t.Fatal("transient binding returned the same instance twice")
 	}
 }

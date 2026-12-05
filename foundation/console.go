@@ -346,7 +346,7 @@ func (cmd *keyGenerateCommand) Handle(c *console.Context) error {
 			lines = append(lines, "APP_KEY="+key)
 		}
 	}
-	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o600); err != nil { //nolint:gosec // the app's own .env
 		return err
 	}
 	_ = os.Setenv("APP_KEY", key)

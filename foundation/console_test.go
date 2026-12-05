@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -112,7 +112,7 @@ func TestKeyGenerate(t *testing.T) {
 	if !strings.HasPrefix(strings.TrimSpace(out), "base64:") {
 		t.Fatalf("--show: %q", out)
 	}
-	if fi, _ := os.Stat(filepath.Join(app.BasePath(".env"))); fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(app.BasePath(".env")); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Errorf(".env should not be world-readable, mode %v", fi.Mode().Perm())
 	}
 }

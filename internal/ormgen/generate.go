@@ -119,7 +119,7 @@ func render(pkg string, models []*model) (map[string][]byte, error) {
 		}
 		formatted, ferr := format.Source(src)
 		if ferr != nil {
-			return nil, fmt.Errorf("ormgen: format %s: %v\n%s", m.Name, ferr, src)
+			return nil, fmt.Errorf("ormgen: format %s: %w\n%s", m.Name, ferr, src)
 		}
 		out[naming.Snake(m.Name)+"_gen.go"] = formatted
 	}
@@ -209,14 +209,13 @@ func renderModel(pkg string, m *model, models map[string]*model) ([]byte, error)
 	if len(m.Relations) > 0 {
 		bw("\n")
 	}
-	type relCode struct{ decl, init string }
-	var rels []relCode
+	var inits []string
 	for _, r := range m.Relations {
 		code, err := relationCode(m, r, models)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %s.%s: %v", pos(r), m.Name, r.Field, err)
+			return nil, fmt.Errorf("%s: %s.%s: %w", pos(r), m.Name, r.Field, err)
 		}
-		rels = append(rels, code)
+		inits = append(inits, code.init)
 		bw("\t%s %s\n", memberName(r.Field, "Relation"), code.decl)
 	}
 	bw("}\n\n")
@@ -251,7 +250,7 @@ func renderModel(pkg string, m *model, models map[string]*model) ([]byte, error)
 		bw("\t%s: %s(%q, %q),\n", memberName(c.Name, "Column"), ctor, m.Table, c.Column)
 	}
 	for i, r := range m.Relations {
-		bw("\t%s: %s,\n", memberName(r.Field, "Relation"), rels[i].init)
+		bw("\t%s: %s,\n", memberName(r.Field, "Relation"), inits[i])
 	}
 	bw("}\n")
 

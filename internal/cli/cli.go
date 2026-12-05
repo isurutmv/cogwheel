@@ -61,7 +61,7 @@ func runProjectCommand(ctx context.Context, args []string) (int, bool) {
 		os.Stderr.Write(out)
 		return 1, true
 	}
-	cmd := exec.Command(bin, args...) // no ctx: the child handles Ctrl+C itself
+	cmd := exec.Command(bin, args...) //nolint:noctx // the child handles Ctrl+C itself
 	cmd.Dir = p.root
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {

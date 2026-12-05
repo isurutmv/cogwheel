@@ -199,7 +199,7 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 	start := time.Now()
 	res, err := s.p.generateModels()
 	if res != nil {
-		generated = append(res.Written, res.Removed...)
+		generated = append(append(generated, res.Written...), res.Removed...)
 	}
 	var out []byte
 	if err != nil {
@@ -248,7 +248,8 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 }
 
 func (s *devServer) start(bin string) error {
-	cmd := exec.Command(bin, "serve")
+	// The dev server manages the app's lifetime itself (graceful stop, then kill).
+	cmd := exec.Command(bin, "serve") //nolint:noctx // see stop()
 	cmd.Dir = s.p.root
 	cmd.Env = append(os.Environ(), "APP_ADDR="+s.appAddr)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
@@ -304,8 +305,9 @@ func (s *devServer) waitReady(ctx context.Context, timeout time.Duration) bool {
 	s.mu.Lock()
 	p := s.proc
 	s.mu.Unlock()
+	dialer := net.Dialer{Timeout: 200 * time.Millisecond}
 	for time.Now().Before(deadline) {
-		conn, err := net.DialTimeout("tcp", addr, 200*time.Millisecond)
+		conn, err := dialer.DialContext(ctx, "tcp", addr)
 		if err == nil {
 			conn.Close()
 			return true
@@ -383,9 +385,10 @@ func ignoredFile(name string) bool {
 // snapshot records the modification time and size of every watched file.
 func snapshot(root string) map[string]fileState {
 	files := map[string]fileState{}
+	// Unreadable entries are skipped rather than aborting the walk.
 	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // skip it
 		}
 		name := d.Name()
 		if d.IsDir() {
@@ -399,11 +402,11 @@ func snapshot(root string) map[string]fileState {
 		}
 		info, err := d.Info()
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // the file vanished; skip it
 		}
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // outside root; skip it
 		}
 		files[filepath.ToSlash(rel)] = fileState{mod: info.ModTime(), size: info.Size()}
 		return nil
