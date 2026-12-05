@@ -48,6 +48,7 @@ type Context struct {
 	store     map[string]any
 	handled   bool
 	wantsJSON bool
+	wantsHTML bool
 	allow     string
 	redirect  string
 }
@@ -64,6 +65,7 @@ func (c *Context) reset(w nethttp.ResponseWriter, r *nethttp.Request) {
 	c.query = nil
 	c.handled = false
 	c.wantsJSON = false
+	c.wantsHTML = false
 	c.allow = ""
 	c.redirect = ""
 }
@@ -281,6 +283,9 @@ func (c *Context) IsJSON() bool {
 // header asking for JSON, made an XMLHttpRequest, or the route group was marked with
 // the ExpectJSON middleware (API routes are, by default).
 func (c *Context) WantsJSON() bool {
+	if c.wantsHTML {
+		return false
+	}
 	if c.wantsJSON {
 		return true
 	}
@@ -289,6 +294,14 @@ func (c *Context) WantsJSON() bool {
 		return true
 	}
 	return c.req.Header.Get("X-Requested-With") == "XMLHttpRequest"
+}
+
+// ExpectHTML makes WantsJSON report false for this request, whatever its
+// headers say: Inertia requests are XMLHttpRequests that still want redirects
+// and HTML error handling.
+func (c *Context) ExpectHTML() {
+	c.wantsHTML = true
+	c.wantsJSON = false
 }
 
 // ExpectJSON returns middleware that makes WantsJSON report true, so errors in the

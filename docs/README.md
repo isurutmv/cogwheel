@@ -49,6 +49,7 @@
 - [Broadcasting](broadcasting.md): WebSockets and SSE, private and presence channels, a JS client
 - [WebSockets](websockets.md): the WebSocket implementation underneath
 - [htmx](htmx.md): partial page updates, HX-* request and response headers
+- [Inertia.js](inertia.md): React, Vue or Svelte pages from Go handlers
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).
