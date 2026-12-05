@@ -18,6 +18,7 @@ import (
 
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/schedule"
 )
 
 // Version is the Torque framework version.
@@ -65,6 +66,18 @@ func (a *Application) Console() *console.Application {
 		}
 	}
 	con.Add(a.commands...)
+	if a.schedule != nil {
+		s := schedule.New(
+			schedule.WithCommandRunner(func(ctx context.Context, args []string) error {
+				if code := con.Run(ctx, args); code != 0 {
+					return fmt.Errorf("%s exited with status %d", strings.Join(args, " "), code)
+				}
+				return nil
+			}),
+		)
+		a.schedule(s)
+		con.Add(schedule.Commands(s)...)
+	}
 	return con
 }
 
