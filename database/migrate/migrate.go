@@ -438,7 +438,7 @@ func (m *Migrator) withLock(ctx context.Context, fn func() error) error {
 		if _, err := conn.ExecContext(lockCtx, "select pg_advisory_lock($1)", key); err != nil {
 			return fmt.Errorf("migrate: waiting for the migration lock: %w", err)
 		}
-		defer conn.ExecContext(context.WithoutCancel(ctx), "select pg_advisory_unlock($1)", key)
+		defer func() { _, _ = conn.ExecContext(context.WithoutCancel(ctx), "select pg_advisory_unlock($1)", key) }()
 		return fn()
 	}
 	var got int
@@ -448,6 +448,6 @@ func (m *Migrator) withLock(ctx context.Context, fn func() error) error {
 		}
 		return fmt.Errorf("migrate: waiting for the migration lock: %w", err)
 	}
-	defer conn.ExecContext(context.WithoutCancel(ctx), "select release_lock(?)", name)
+	defer func() { _, _ = conn.ExecContext(context.WithoutCancel(ctx), "select release_lock(?)", name) }()
 	return fn()
 }

@@ -8,6 +8,7 @@ import (
 	"net"
 	nethttp "net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -111,7 +112,7 @@ func TestProviderErrorsStopBoot(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "boot failed") {
 		t.Fatalf("err = %v", err)
 	}
-	if again := app.Boot(); again != err {
+	if again := app.Boot(); again != err { //nolint:errorlint // must be the identical error
 		t.Fatal("Boot should return the first result on later calls")
 	}
 }
@@ -239,7 +240,7 @@ func TestDefaults(t *testing.T) {
 	if !app.IsProduction() || app.IsLocal() {
 		t.Fatal("environment helpers")
 	}
-	if app.StoragePath("logs", "x.log") != "storage/logs/x.log" {
+	if app.StoragePath("logs", "x.log") != filepath.Join("storage", "logs", "x.log") {
 		t.Fatalf("StoragePath = %q", app.StoragePath("logs", "x.log"))
 	}
 }

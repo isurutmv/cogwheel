@@ -38,7 +38,8 @@ func New() *Faker {
 
 // Seeded returns a Faker that produces the same values for the same seed.
 func Seeded(seed uint64) *Faker {
-	return &Faker{r: mrand.New(mrand.NewPCG(seed, seed^0x9e3779b97f4a7c15)), seen: map[string]bool{}}
+	// Fake data needs speed and repeatability, not unpredictability.
+	return &Faker{r: mrand.New(mrand.NewPCG(seed, seed^0x9e3779b97f4a7c15)), seen: map[string]bool{}} //nolint:gosec // see above
 }
 
 func (f *Faker) intn(n int) int {
@@ -74,7 +75,7 @@ func (f *Faker) Chance(percent int) bool { return f.intn(100) < percent }
 func (f *Faker) Digits(n int) string {
 	var b strings.Builder
 	for i := 0; i < n; i++ {
-		b.WriteByte(byte('0' + f.intn(10)))
+		b.WriteByte("0123456789"[f.intn(10)])
 	}
 	return b.String()
 }

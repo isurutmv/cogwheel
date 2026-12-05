@@ -216,7 +216,9 @@ func structInfoFor(t reflect.Type) *structInfo {
 func collectFields(t reflect.Type, parent []int, info *structInfo) {
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
-		idx := append(parent[:len(parent):len(parent)], i)
+		idx := make([]int, len(parent)+1)
+		copy(idx, parent)
+		idx[len(parent)] = i
 		if f.Anonymous && f.Type.Kind() == reflect.Struct && f.Tag == "" {
 			collectFields(f.Type, idx, info)
 			continue

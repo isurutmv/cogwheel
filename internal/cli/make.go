@@ -131,7 +131,7 @@ func generateNamed(c *console.Context, spec genSpec, rawName string) (string, er
 func insertAboveMarker(file, marker, line string) (bool, error) {
 	data, err := os.ReadFile(file)
 	if err != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // a missing file means "not registered"
 	}
 	src := string(data)
 	if strings.Contains(src, line) {
@@ -148,12 +148,13 @@ func insertAboveMarker(file, marker, line string) (bool, error) {
 	if formatted, err := format.Source(out); err == nil {
 		out = formatted
 	}
-	return true, os.WriteFile(file, out, 0o644)
+	return true, os.WriteFile(file, out, 0o644) //nolint:gosec // a file inside the developer's own project
 }
 
 func isIdent(s string) bool {
 	for i, r := range s {
-		if !(r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (i > 0 && r >= '0' && r <= '9')) {
+		letter := r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+		if !letter && (i == 0 || r < '0' || r > '9') {
 			return false
 		}
 	}

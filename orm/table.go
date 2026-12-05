@@ -81,15 +81,6 @@ func (t *Table[T]) AddGlobalScope(fn func(q *Query[T])) { t.scopes = append(t.sc
 // Key returns a model's primary key value.
 func (t *Table[T]) Key(m *T) any { return t.s.Values(m)[t.pk] }
 
-// value returns one column's value.
-func (t *Table[T]) value(m *T, col string) (any, error) {
-	i, ok := t.index[col]
-	if !ok {
-		return nil, fmt.Errorf("orm: %s has no column %q", t.s.Table, col)
-	}
-	return t.s.Values(m)[i], nil
-}
-
 func (t *Table[T]) conn() (*database.DB, error) { return connection(t.s.Connection) }
 
 // scan reads rows into models. extra names result columns that aren't model
@@ -190,7 +181,7 @@ func (t *Table[T]) Load(ctx context.Context, models []*T, rels ...Eager[T]) erro
 
 // ---- writes -------------------------------------------------------------------
 
-func hook[H any](ctx context.Context, m any, call func(H) error) error {
+func hook[H any](m any, call func(H) error) error {
 	if h, ok := m.(H); ok {
 		return call(h)
 	}
@@ -226,10 +217,10 @@ func (t *Table[T]) insert(ctx context.Context, m *T) error {
 	if err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h BeforeSaveHook) error { return h.BeforeSave(ctx) }); err != nil {
+	if err := hook(any(m), func(h BeforeSaveHook) error { return h.BeforeSave(ctx) }); err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h BeforeCreateHook) error { return h.BeforeCreate(ctx) }); err != nil {
+	if err := hook(any(m), func(h BeforeCreateHook) error { return h.BeforeCreate(ctx) }); err != nil {
 		return err
 	}
 	fields := t.s.Fields(m)
@@ -264,10 +255,10 @@ func (t *Table[T]) insert(ctx context.Context, m *T) error {
 	} else if err := db.Table(t.s.Table).Insert(ctx, row); err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h AfterCreateHook) error { return h.AfterCreate(ctx) }); err != nil {
+	if err := hook(any(m), func(h AfterCreateHook) error { return h.AfterCreate(ctx) }); err != nil {
 		return err
 	}
-	return hook(ctx, any(m), func(h AfterSaveHook) error { return h.AfterSave(ctx) })
+	return hook(any(m), func(h AfterSaveHook) error { return h.AfterSave(ctx) })
 }
 
 // Save writes a model: it inserts models whose auto-increment key is zero and
@@ -285,10 +276,10 @@ func (t *Table[T]) Save(ctx context.Context, m *T, only ...Columner) error {
 	if err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h BeforeSaveHook) error { return h.BeforeSave(ctx) }); err != nil {
+	if err := hook(any(m), func(h BeforeSaveHook) error { return h.BeforeSave(ctx) }); err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h BeforeUpdateHook) error { return h.BeforeUpdate(ctx) }); err != nil {
+	if err := hook(any(m), func(h BeforeUpdateHook) error { return h.BeforeUpdate(ctx) }); err != nil {
 		return err
 	}
 	if t.updated >= 0 {
@@ -322,10 +313,10 @@ func (t *Table[T]) Save(ctx context.Context, m *T, only ...Columner) error {
 	if _, err := db.Table(t.s.Table).Where(t.s.PrimaryKey, key).UpdateSets(ctx, sets...); err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h AfterUpdateHook) error { return h.AfterUpdate(ctx) }); err != nil {
+	if err := hook(any(m), func(h AfterUpdateHook) error { return h.AfterUpdate(ctx) }); err != nil {
 		return err
 	}
-	return hook(ctx, any(m), func(h AfterSaveHook) error { return h.AfterSave(ctx) })
+	return hook(any(m), func(h AfterSaveHook) error { return h.AfterSave(ctx) })
 }
 
 // Delete deletes a model. Models with soft deletes get deleted_at set instead.
@@ -339,7 +330,7 @@ func (t *Table[T]) delete(ctx context.Context, m *T, force bool) error {
 	if err != nil {
 		return err
 	}
-	if err := hook(ctx, any(m), func(h BeforeDeleteHook) error { return h.BeforeDelete(ctx) }); err != nil {
+	if err := hook(any(m), func(h BeforeDeleteHook) error { return h.BeforeDelete(ctx) }); err != nil {
 		return err
 	}
 	q := db.Table(t.s.Table).Where(t.s.PrimaryKey, t.Key(m))
@@ -352,7 +343,7 @@ func (t *Table[T]) delete(ctx context.Context, m *T, force bool) error {
 	} else if _, err := q.Delete(ctx); err != nil {
 		return err
 	}
-	return hook(ctx, any(m), func(h AfterDeleteHook) error { return h.AfterDelete(ctx) })
+	return hook(any(m), func(h AfterDeleteHook) error { return h.AfterDelete(ctx) })
 }
 
 // Restore un-deletes a soft-deleted model.

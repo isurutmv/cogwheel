@@ -3,6 +3,10 @@ version: "2"
 run:
   timeout: 5m
 
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
 linters:
   default: standard
   enable:
@@ -21,14 +25,20 @@ linters:
       excludes:
         - G104 # unhandled errors are covered by errcheck
         - G304 # file paths come from trusted configuration (logs, static dirs)
+        - G301 # generated projects, logs and storage use conventional 0755 directories
+        - G302 # log files are 0644 like any server log
+        - G306 # generated source files are 0644 like any source file
     revive:
       rules:
         - name: exported
           disabled: true
   exclusions:
+    presets:
+      - std-error-handling # Close, Flush, fmt.Fprint*, os.Remove, os.Setenv...
+      - common-false-positives
     rules:
       - path: _test\.go
-        linters: [gosec, noctx, unparam, bodyclose]
+        linters: [gosec, noctx, unparam, bodyclose, errcheck]
 
 formatters:
   enable:

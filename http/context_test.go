@@ -317,7 +317,7 @@ func TestWrapMiddleware(t *testing.T) {
 	block := func(next nethttp.Handler) nethttp.Handler {
 		return nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
 			if r.URL.Query().Get("deny") != "" {
-				nethttp.Error(w, "denied", 403)
+				nethttp.Error(w, "denied", nethttp.StatusForbidden)
 				return
 			}
 			next.ServeHTTP(w, r)

@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,8 +17,8 @@ import (
 // generateModels runs the ORM code generator when the project has app/models.
 func (p *project) generateModels() (*ormgen.Result, error) {
 	dir := p.path("app", "models")
-	if _, err := os.Stat(dir); err != nil {
-		return nil, nil
+	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil, nil // no models in this project
 	}
 	return ormgen.Generate(dir)
 }
