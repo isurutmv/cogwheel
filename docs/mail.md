@@ -35,8 +35,9 @@ msg.Attach("invoice.pdf", pdfBytes)
 
 `View` renders a template from `resources/views` with the same engine as pages,
 so layouts, partials and helpers work. New projects include
-`resources/views/emails/layout.html`, a responsive email layout, for templates
-to extend. The plain-text version is made from the HTML (links keep their
+`resources/views/layouts/email.html`, a responsive email layout, and
+`components/email-button` for templates to use; the auth emails in
+`resources/views/emails` show how. The plain-text version is made from the HTML (links keep their
 addresses) unless you set `Text`.
 
 Inline images: add an attachment with `Inline: true` and a `ContentID`, and

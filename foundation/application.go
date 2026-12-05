@@ -100,6 +100,7 @@ type Application struct {
 	providers     []Provider
 	commands      []console.Command
 	schedule      func(s *schedule.Schedule)
+	sched         *schedule.Schedule
 	routing       Routing
 	middleware    []http.Middleware
 	noDefaultMW   bool

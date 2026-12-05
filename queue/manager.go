@@ -69,7 +69,8 @@ func WithRedis(fn func(name string) (*redis.Client, error)) ManagerOption {
 	return func(m *Manager) { m.redis = fn }
 }
 
-// WithLogger sets the logger workers report to (default slog.Default()).
+// WithLogger sets the logger workers report to (default: slog.Default() at
+// the time of logging).
 func WithLogger(l *slog.Logger) ManagerOption { return func(m *Manager) { m.logger = l } }
 
 // WithFailedStore replaces where failed jobs are recorded.
@@ -93,9 +94,6 @@ func NewManager(cfg Config, opts ...ManagerOption) *Manager {
 	for _, o := range opts {
 		o(m)
 	}
-	if m.logger == nil {
-		m.logger = slog.Default()
-	}
 	defaultDB := func() (*database.DB, error) { return m.db("") }
 	if m.failed == nil {
 		if m.db != nil {
@@ -112,6 +110,13 @@ func NewManager(cfg Config, opts ...ManagerOption) *Manager {
 		}
 	}
 	return m
+}
+
+func (m *Manager) log() *slog.Logger {
+	if m.logger != nil {
+		return m.logger
+	}
+	return slog.Default()
 }
 
 // Failed returns the failed-job store.
@@ -441,7 +446,7 @@ func (m *Manager) succeeded(ctx context.Context, p *Payload) error {
 func (m *Manager) skippedInBatch(ctx context.Context, p *Payload) {
 	b, err := m.batches.Update(ctx, p.Batch, func(b *BatchInfo) { b.PendingJobs = max(b.PendingJobs-1, 0) })
 	if err != nil {
-		m.logger.Error("queue: updating the batch failed", "batch", p.Batch, "error", err)
+		m.log().Error("queue: updating the batch failed", "batch", p.Batch, "error", err)
 		return
 	}
 	if b.allRan() && b.Options.Finally != nil {

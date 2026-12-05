@@ -1,0 +1,10 @@
+{{extends "layouts/email"}}
+
+{{define "title"}}Verify your email address{{end}}
+
+{{define "content"}}
+  <h1 style="margin:0 0 16px;font-size:22px;">Verify your email address</h1>
+  <p style="margin:0 0 12px;">Hi {{.user.Name}}, thanks for signing up! Confirm that this is your address:</p>
+  {{template "components/email-button" (dict "url" .link "text" "Verify email address")}}
+  <p style="margin:0;color:#6b7280;font-size:14px;">If you didn't create an account, you can ignore this email.</p>
+{{end}}
