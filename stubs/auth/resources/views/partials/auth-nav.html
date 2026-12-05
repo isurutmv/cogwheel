@@ -1,0 +1,14 @@
+{{with .auth}}
+<nav class="top-nav">
+  {{if .Check}}
+    <a href="{{route "dashboard"}}">Dashboard</a>
+    <form method="POST" action="{{route "logout"}}">
+      {{$.csrf_field}}
+      <button class="link-button">Log out</button>
+    </form>
+  {{else}}
+    <a href="{{route "login"}}">Log in</a>
+    <a href="{{route "register"}}">Register</a>
+  {{end}}
+</nav>
+{{end}}

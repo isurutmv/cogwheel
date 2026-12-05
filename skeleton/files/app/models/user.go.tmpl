@@ -15,3 +15,38 @@ type User struct {
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
 }
+
+// The methods below let the auth package log users in, remember them, reset
+// their passwords and verify their email addresses.
+
+// AuthID returns the primary key.
+func (u *User) AuthID() any { return u.ID }
+
+// AuthPassword returns the password hash.
+func (u *User) AuthPassword() string { return u.Password }
+
+// SetAuthPassword stores a new password hash.
+func (u *User) SetAuthPassword(hash string) { u.Password = hash }
+
+// AuthRememberToken returns the "remember me" token.
+func (u *User) AuthRememberToken() string {
+	if u.RememberToken == nil {
+		return ""
+	}
+	return *u.RememberToken
+}
+
+// SetAuthRememberToken stores a new "remember me" token.
+func (u *User) SetAuthRememberToken(token string) { u.RememberToken = &token }
+
+// AuthEmail returns the address verification links go to.
+func (u *User) AuthEmail() string { return u.Email }
+
+// AuthEmailVerified reports whether the email address is verified.
+func (u *User) AuthEmailVerified() bool { return u.EmailVerifiedAt != nil }
+
+// MarkAuthEmailVerified records that the email address is verified.
+func (u *User) MarkAuthEmailVerified() {
+	now := time.Now()
+	u.EmailVerifiedAt = &now
+}

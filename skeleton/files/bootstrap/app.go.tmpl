@@ -3,7 +3,9 @@ package bootstrap
 
 import (
 	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/http/middleware"
+	"github.com/isurutmv/torque/ratelimit"
 
 	[[.Package]] "[[.Module]]"
 	"[[.Module]]/config"
@@ -23,5 +25,7 @@ func App() *foundation.Application {
 			Web:    routes.Web,
 			API:    routes.API,
 			Public: [[.Package]].Public(), // public/ files, served when no route matches
+			// The "api" limit is defined in AppServiceProvider.
+			APIMiddleware: []http.Middleware{ratelimit.Throttle("api")},
 		})
 }

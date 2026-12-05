@@ -10,6 +10,44 @@ The `auth` package logs users in and keeps track of who is making each request:
 
 Passwords are hashed with the [hash package](hashing.md).
 
+## Starter kit
+
+New projects come with authentication wired up: the `User` model implements the
+interfaces below, `AuthServiceProvider` builds the auth manager from
+`config/auth.go`, and the first migrations create the `password_reset_tokens`
+and `personal_access_tokens` tables. Add the pages with one command:
+
+```bash
+torque make:auth
+torque migrate
+```
+
+It adds:
+
+| | |
+|---|---|
+| `routes/auth.go` | the routes below, called from `routes/web.go` |
+| `app/http/controllers/` | `LoginController`, `RegisterController`, `PasswordResetController`, `EmailVerificationController`, `DashboardController` |
+| `app/http/requests/auth_requests.go` | the forms' input and validation rules |
+| `resources/views/auth/`, `dashboard.html` | the pages, extending `layouts/app` |
+| `resources/views/partials/auth-nav.html` | "Log in / Register" or "Dashboard / Log out" links, added to the layout |
+| `tests/` | end-to-end tests for every flow; run `go test ./tests` |
+
+| Page | Route | Name |
+|---|---|---|
+| Register | `GET/POST /register` | `register` |
+| Log in | `GET/POST /login` | `login` |
+| Log out | `POST /logout` | `logout` |
+| Forgot password | `GET/POST /forgot-password` | `password.request`, `password.email` |
+| Reset password | `GET /reset-password/{token}`, `POST /reset-password` | `password.reset`, `password.store` |
+| Verify email | `GET /verify-email`, `GET /verify-email/{id}/{hash}`, `POST /email/verification-notification` | `verification.notice`, `verification.verify`, `verification.send` |
+| Dashboard | `GET /dashboard` (verified users only) | `dashboard` |
+
+Login allows five failed attempts a minute per email address and IP; the reset
+and verification emails are limited to six requests a minute. Until the mail
+package arrives (Phase 6), reset and verification links are written to the log.
+The files are yours to change; `--force` overwrites ones that already exist.
+
 ## The user model
 
 Your user model implements `auth.Authenticatable` on its pointer type. The other
@@ -50,6 +88,8 @@ func (u *User) MarkAuthEmailVerified()  { now := time.Now(); u.EmailVerifiedAt =
 The methods are prefixed with `Auth` so they never clash with your fields.
 
 ## Setting up
+
+New projects do this in `AuthServiceProvider`. By hand:
 
 ```go
 m, err := auth.NewManager(auth.Options{

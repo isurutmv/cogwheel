@@ -1,0 +1,182 @@
+// Package tests holds end-to-end tests that drive the whole application over
+// HTTP, like a browser.
+package tests
+
+import (
+	"context"
+	"io"
+	nethttp "net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/container"
+	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/torque/database/migrate"
+	"github.com/isurutmv/torque/ratelimit"
+
+	"[[.Module]]/bootstrap"
+	"[[.Module]]/database/migrations"
+)
+
+// app is a running application on a fresh SQLite database.
+type app struct {
+	t     *testing.T
+	url   string
+	links *links
+}
+
+// newApp boots the application with a fresh database and serves it.
+func newApp(t *testing.T) *app {
+	t.Helper()
+	t.Setenv("APP_ENV", "testing")
+	t.Setenv("APP_DEBUG", "false")
+	t.Setenv("APP_KEY", "base64:"+strings.Repeat("A", 43)+"=")
+	t.Setenv("LOG_LEVEL", "error")
+	t.Setenv("DB_CONNECTION", "sqlite")
+	t.Setenv("DB_DATABASE", filepath.Join(t.TempDir(), "test.sqlite"))
+	t.Setenv("SESSION_DRIVER", "cookie")
+	t.Setenv("HASH_PBKDF2_ITERATIONS", "1000") // hashing at full cost is slow on purpose
+	ratelimit.Use(nil)                         // fresh counts, so lockouts don't leak between tests
+
+	a := bootstrap.App()
+	h, err := a.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = a.Shutdown(context.Background()) })
+	db, err := container.MustMake[*database.Manager](a.Container()).Connection("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrate.New(db, migrations.All()).Fresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	l := &links{}
+	auth.Default().SetNotifier(l)
+
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	return &app{t: t, url: srv.URL, links: l}
+}
+
+// links records the password reset and verification links the app sends.
+type links struct {
+	mu   sync.Mutex
+	sent []string
+}
+
+func (l *links) PasswordResetLink(_ context.Context, _ auth.Authenticatable, link string) error {
+	l.add(link)
+	return nil
+}
+
+func (l *links) VerificationLink(_ context.Context, _ auth.Authenticatable, link string) error {
+	l.add(link)
+	return nil
+}
+
+func (l *links) add(link string) {
+	l.mu.Lock()
+	l.sent = append(l.sent, link)
+	l.mu.Unlock()
+}
+
+// last returns the path and query of the latest link.
+func (l *links) last(t *testing.T) string {
+	t.Helper()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.sent) == 0 {
+		t.Fatal("no link was sent")
+	}
+	u, err := url.Parse(l.sent[len(l.sent)-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.RequestURI()
+}
+
+// browser keeps cookies across requests and doesn't follow redirects.
+type browser struct {
+	t      *testing.T
+	base   string
+	client *nethttp.Client
+}
+
+func (a *app) browser() *browser {
+	jar, _ := cookiejar.New(nil)
+	return &browser{t: a.t, base: a.url, client: &nethttp.Client{
+		Jar:           jar,
+		CheckRedirect: func(*nethttp.Request, []*nethttp.Request) error { return nethttp.ErrUseLastResponse },
+	}}
+}
+
+// response is what the server answered.
+type response struct {
+	Code     int
+	Body     string
+	Location string
+}
+
+func (b *browser) get(path string) response { return b.do("GET", path, nil) }
+
+// submit loads the form at page and posts fields to action with its CSRF token.
+func (b *browser) submit(page, action string, fields url.Values) response {
+	b.t.Helper()
+	form := b.get(page)
+	m := csrfField.FindStringSubmatch(form.Body)
+	if m == nil {
+		b.t.Fatalf("no CSRF token on %s (status %d):\n%s", page, form.Code, form.Body)
+	}
+	fields.Set("_token", m[1])
+	return b.do("POST", action, fields)
+}
+
+var csrfField = regexp.MustCompile(`name="_token" value="([^"]+)"`)
+
+func (b *browser) do(method, path string, form url.Values) response {
+	b.t.Helper()
+	var body io.Reader
+	if form != nil {
+		body = strings.NewReader(form.Encode())
+	}
+	req, err := nethttp.NewRequest(method, b.base+path, body)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	resp, err := b.client.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(resp.Body)
+	return response{Code: resp.StatusCode, Body: string(out), Location: resp.Header.Get("Location")}
+}
+
+// assertRedirect checks that r redirects to path.
+func assertRedirect(t *testing.T, r response, path string) {
+	t.Helper()
+	if r.Code < 300 || r.Code > 399 || r.Location != path {
+		t.Fatalf("got %d -> %q, want a redirect to %q\n%s", r.Code, r.Location, path, r.Body)
+	}
+}
+
+// assertSee checks that the page contains every text (HTML-escaped).
+func assertSee(t *testing.T, r response, texts ...string) {
+	t.Helper()
+	for _, text := range texts {
+		if !strings.Contains(r.Body, text) {
+			t.Fatalf("page (status %d) doesn't contain %q:\n%s", r.Code, text, r.Body)
+		}
+	}
+}
