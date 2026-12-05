@@ -1,0 +1,27 @@
+package [[.Package]]
+
+import (
+	"context"
+
+	"[[.Module]]/app/events"
+)
+
+[[if .Queued -]]
+// [[.Name]] reacts to events.[[.Event]] on a queue worker, so the code that
+// dispatched the event doesn't wait for it. Its exported fields are stored as
+// JSON with the event. It can set Tries, Backoff, Timeout, Queue and Failed like
+// a job.
+[[- else -]]
+// [[.Name]] reacts to events.[[.Event]], in the goroutine that dispatched it.
+[[- end]]
+type [[.Name]] struct{}
+
+[[if .Queued -]]
+// Handle reacts to the event. Return an error to retry it.
+[[- else -]]
+// Handle reacts to the event. An error stops the remaining listeners and is
+// returned by event.Dispatch.
+[[- end]]
+func (l *[[.Name]]) Handle(ctx context.Context, e events.[[.Event]]) error {
+	return nil
+}

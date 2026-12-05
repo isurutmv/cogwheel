@@ -98,6 +98,8 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
 | `torque make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
 | `torque make:job SendWelcomeEmail` | a queued job in `app/jobs`, registered in `app/jobs/jobs.go` |
+| `torque make:event UserRegistered` | an event in `app/events` |
+| `torque make:listener SendWelcomeEmail --event=UserRegistered` | a listener in `app/listeners`, registered in `EventServiceProvider` (`--queued` runs it on a worker) |
 | `torque make:command SendReports` | a console command, registered in `bootstrap/commands.go` |
 | `torque make:model Post` | a model in `app/models`, plus its typed code |
 | `torque make:model Post -mfsc` | ...with a migration, factory, seeder and controller (`-r` resource, `--api`) |
