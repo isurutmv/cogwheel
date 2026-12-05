@@ -2,17 +2,18 @@
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
-> Status: **Phase 4 of 9, the MVP.** The core runtime, the CLI, the database layer
-> and the web essentials are done: you can build a server-rendered app with forms,
-> validation, sessions, CSRF protection and translations, or a JSON API, on
-> PostgreSQL, MySQL or SQLite. Not yet ready for production; see [PLAN.md](PLAN.md)
-> for the roadmap.
+> Status: **Phase 5 of 9.** The core runtime, the CLI, the database layer, the web
+> essentials and auth are done: you can build a server-rendered app with accounts,
+> forms, validation, sessions, CSRF protection and translations, or a JSON API with
+> API tokens, on PostgreSQL, MySQL or SQLite. Not yet ready for production; see
+> [PLAN.md](PLAN.md) for the roadmap.
 
 ```bash
 go install github.com/isurutmv/torque/cmd/torque@latest
 
 torque new blog                  # --database=postgres or mysql; SQLite by default
 cd blog
+torque make:auth                 # login, registration, password reset, email verification
 torque migrate
 torque dev                       # http://localhost:8000, reloads on save
 torque make:model Post --all     # model, migration, factory, seeder, controller
@@ -95,13 +96,16 @@ func main() {
 
 | Area | Highlights |
 |---|---|
-| **CLI** | `torque new` scaffolds a project in under a second; `torque dev` rebuilds on save, keeps the port open during restarts, live-reloads the browser and shows build errors in it; `make:model/migration/seeder/factory/controller/middleware/request/provider/command`; `torque build` for static, stripped binaries; unknown commands run in your app, Artisan style |
+| **CLI** | `torque new` scaffolds a project in under a second; `torque dev` rebuilds on save, keeps the port open during restarts, live-reloads the browser and shows build errors in it; `make:model/migration/seeder/factory/controller/middleware/request/policy/provider/command`; `make:auth` starter kit; `torque build` for static, stripped binaries; unknown commands run in your app, Artisan style |
 | **Database** | PostgreSQL, MySQL/MariaDB and SQLite (pure Go); fluent query builder with joins, subqueries, aggregates, upserts, chunking and streaming cursors; transactions carried in the context with automatic savepoints; read replicas; query logging |
 | **Migrations** | Go migrations compiled into the binary; Laravel-style schema builder; `migrate`, `rollback`, `fresh`, `refresh`, `status`, `--pretend`; transactional where the database allows; a lock so concurrent deploys are safe; seeders and factories with fake data |
 | **ORM** | Code-generated typed tables and columns from plain structs; belongsTo, hasOne, hasMany, manyToMany and polymorphic relations with eager loading and `Has` filters; scopes, soft deletes, timestamps, hooks, JSON columns, UUID keys; offset and cursor pagination |
 | **Validation** | Laravel rule syntax in struct tags (`required\|email\|max:255`), ~60 rules including `unique`/`exists`, nested structs, form-request hooks, custom rules, translated messages, Laravel's 422 JSON |
 | **Sessions** | File, encrypted cookie, database and memory drivers; flash messages; old input and errors after failed forms; CSRF protection (419); method override for PUT/DELETE forms; AES-256-GCM encryption with key rotation |
 | **Views** | `html/template` with layouts, partials and components; form helpers (`.csrf_field`, `.old`, `.errors`); `route`, `asset` (cache busting) and `vite` helpers; custom error pages; templ components with no templ dependency |
+| **Auth** | Session guard with remember me, Sanctum-style API tokens with abilities, HS256 JWTs; password resets and email verification; `make:auth` adds the pages, routes and tests; PBKDF2 hashing built in, bcrypt and argon2id (PHP-compatible) as a module, upgraded at login |
+| **Authorization** | Gates and policies (`authz.Authorize(c, "update", post)`), Before hooks, `.auth.Can` in templates |
+| **Rate limiting** | Named and inline limits per user or IP, combined limits, 429 with `Retry-After`; attempt counters for login throttling; signed URLs |
 | **Translations** | JSON files per locale or group, `:placeholders`, plurals with per-language rules, locale from `?lang=`, session or `Accept-Language`, translated validation messages |
 | **Console** | Laravel-style command signatures (`mail:send {user} {--queue=default}`), help and listing, colored output, tables, prompts; built-in `serve`, `route:list`, `about`, `key:generate` |
 | **Router** | Radix tree + static-route map, zero allocations, `{param}` and `{path...}` segments, groups, named routes and URL generation, resource controllers, trailing-slash redirects, automatic `OPTIONS`/`405` with `Allow`, static files, mounting any `http.Handler` |
@@ -147,9 +151,9 @@ open http://localhost:8000/boom   # the debug error page
 ```
 
 [examples/blog](examples/blog) is a blog generated with `torque new` and the
-generators: server-rendered pages with forms, validation, flash messages and
-English/Spanish translations, plus a JSON API, tested end to end on all three
-databases.
+generators: server-rendered pages with accounts, a policy that lets only authors edit their
+posts, forms, validation, flash messages and English/Spanish translations, plus a
+JSON API written to with API tokens, tested end to end on all three databases.
 
 ## Development
 

@@ -151,4 +151,6 @@ func (a Argon2Hasher) NeedsRehash(encoded string) bool {
 }
 
 // Identifies implements hash.Driver.
-func (a Argon2Hasher) Identifies(encoded string) bool { return strings.HasPrefix(encoded, "$argon2id$") }
+func (a Argon2Hasher) Identifies(encoded string) bool {
+	return strings.HasPrefix(encoded, "$argon2id$")
+}

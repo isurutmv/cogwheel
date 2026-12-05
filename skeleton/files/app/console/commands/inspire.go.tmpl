@@ -18,7 +18,7 @@ func (*Inspire) Description() string { return "Display an inspiring quote" }
 
 // Handle runs the command.
 func (*Inspire) Handle(c *console.Context) error {
-	q := quotes[rand.IntN(len(quotes))]
+	q := quotes[rand.IntN(len(quotes))] //nolint:gosec // picking a quote, not a secret
 	c.Println("")
 	c.Println("  %s", c.Bold(q[0]))
 	c.Println("  %s", c.Dim("— "+q[1]))
