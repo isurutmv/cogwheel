@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 next (auth and security)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 next (async and infrastructure services)
 
 ## 1. Vision
 
@@ -358,13 +358,35 @@ Each phase ends with something usable and released (tagged `v0.x`).
   - The CI performance budget caught a validation check that added an allocation to every error
     response (404 +32%); it was replaced with an allocation-free unwrap.
 
-### Phase 5 — Auth and security
+### Phase 5 — Auth and security ✅
 - Hashing (bcrypt, argon2id); encryption with APP_KEY already shipped in Phase 4
 - Auth guards: session, API tokens (Sanctum-style), JWT
 - Gates and policies (`authz.Allows(c, "update", post)`)
 - Rate limiting (memory/redis), signed URLs
 - `make:auth` starter kit: login, register, logout, password reset, email verification, remember me
 - **Done when:** a scaffolded app has working auth with tests
+  (result: `torque make:auth` adds the pages, routes and end-to-end tests for registration, email
+  verification, login with throttling, logout and password resets; the CLI's end-to-end test
+  generates a project, runs it and runs those tests. `examples/blog` has accounts, a post policy
+  and API tokens for writes, tested on SQLite, PostgreSQL and MySQL)
+- Design notes:
+  - The default hasher is PBKDF2-HMAC-SHA256 (600,000 iterations, from the standard library), so
+    the framework keeps zero dependencies; bcrypt and argon2id live in the `hash/xcrypto` module
+    with PHP-compatible formats, and any registered format verifies and is upgraded at login.
+  - The user model implements small interfaces (`AuthID`, `AuthPassword`, ...) with an `Auth`
+    prefix so they never clash with fields; `auth.ORM` builds the user provider from a generated
+    table.
+  - Remember-me cookies are encrypted and carry a fingerprint of the password hash, so changing
+    the password or logging out invalidates them everywhere. API tokens and reset tokens are
+    stored as SHA-256 hashes.
+  - Policies are plain structs whose methods are named after abilities, found by reflection when
+    a check runs (cached per method); abilities without a model take a typed nil.
+  - The Redis rate limit store moves to Phase 6 with the Redis client, like Redis sessions;
+    `ratelimit.Store` takes custom stores today. Reset and verification links are logged until
+    the mail package arrives.
+  - Building auth surfaced two framework fixes: SQLite connections now write times in a format the
+    driver reads back, and resources take `http.Only`/`http.Except` so actions can get different
+    middleware.
 
 ### Phase 6 — Async and infrastructure services
 - Cache (memory, redis, file, database; Remember, tags, locks)
