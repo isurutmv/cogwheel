@@ -20,10 +20,11 @@ import (
 // expires.
 type TemporaryURLSigner func(disk, path string, expires time.Time) (string, error)
 
-// Local stores files under a directory. It opens the directory with os.Root,
-// so no path (or symlink) can reach outside it.
+// Local stores files under a directory. Every operation goes through
+// os.Root, so no path (or symlink) can reach outside it. The root is opened
+// per operation rather than held open, so the directory can be removed or
+// replaced (Windows refuses to delete a directory with an open handle).
 type Local struct {
-	root   *os.Root
 	dir    string
 	url    string
 	disk   string
@@ -39,11 +40,16 @@ func NewLocal(dir, url, disk string, signer TemporaryURLSigner) (*Local, error) 
 	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // the app's own storage directory
 		return nil, err
 	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
+	return &Local{dir: dir, url: strings.TrimRight(url, "/"), disk: disk, signer: signer}, nil
+}
+
+// open opens the disk's directory as an os.Root; callers close it. Files
+// opened through it stay usable after it is closed.
+func (l *Local) open() (*os.Root, error) {
+	if err := os.MkdirAll(l.dir, 0o755); err != nil { //nolint:gosec // the app's own storage directory
 		return nil, err
 	}
-	return &Local{root: root, dir: dir, url: strings.TrimRight(url, "/"), disk: disk, signer: signer}, nil
+	return os.OpenRoot(l.dir)
 }
 
 func notFound(err error) error {
@@ -60,26 +66,31 @@ func (l *Local) Put(_ context.Context, p string, r io.Reader, _ PutOptions) erro
 	if err != nil {
 		return err
 	}
+	root, err := l.open()
+	if err != nil {
+		return err
+	}
+	defer root.Close()
 	if dir := path.Dir(p); dir != "." {
-		if err := l.root.MkdirAll(dir, 0o755); err != nil {
+		if err := root.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
 	}
 	tmp := p + ".tmp-" + randomName()[:12]
-	f, err := l.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	f, err := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
 	if _, err := io.Copy(f, r); err != nil {
 		f.Close()
-		_ = l.root.Remove(tmp)
+		_ = root.Remove(tmp)
 		return err
 	}
 	if err := f.Close(); err != nil {
-		_ = l.root.Remove(tmp)
+		_ = root.Remove(tmp)
 		return err
 	}
-	return l.root.Rename(tmp, p)
+	return root.Rename(tmp, p)
 }
 
 // Get implements Driver.
@@ -88,7 +99,12 @@ func (l *Local) Get(_ context.Context, p string) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := l.root.Open(p)
+	root, err := l.open()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	f, err := root.Open(p)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -105,7 +121,12 @@ func (l *Local) Stat(_ context.Context, p string) (File, error) {
 	if err != nil {
 		return File{}, err
 	}
-	st, err := l.root.Stat(p)
+	root, err := l.open()
+	if err != nil {
+		return File{}, err
+	}
+	defer root.Close()
+	st, err := root.Stat(p)
 	if err != nil {
 		return File{}, notFound(err)
 	}
@@ -121,7 +142,12 @@ func (l *Local) Delete(_ context.Context, p string) error {
 	if err != nil {
 		return err
 	}
-	return notFound(l.root.Remove(p))
+	root, err := l.open()
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return notFound(root.Remove(p))
 }
 
 // List implements Driver.
@@ -134,8 +160,13 @@ func (l *Local) List(_ context.Context, dir string, recursive bool) ([]File, err
 		}
 		start = c
 	}
+	root, err := l.open()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
 	var files []File
-	err := fs.WalkDir(l.root.FS(), start, func(p string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(root.FS(), start, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return fs.SkipAll
