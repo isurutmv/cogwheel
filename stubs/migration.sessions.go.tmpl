@@ -1,0 +1,20 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/database/schema"
+
+// [[.Name]] creates the table of the database session driver.
+type [[.Name]] struct{}
+
+// Up runs the migration.
+func ([[.Name]]) Up(s *schema.Builder) error {
+	return s.Create("sessions", func(t *schema.Blueprint) {
+		t.String("id").Primary()
+		t.LongText("payload")
+		t.BigInteger("last_activity").Index()
+	})
+}
+
+// Down reverses the migration.
+func ([[.Name]]) Down(s *schema.Builder) error {
+	return s.DropIfExists("sessions")
+}

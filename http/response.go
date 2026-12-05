@@ -17,6 +17,23 @@ type Response struct {
 	status    int
 	size      int64
 	committed bool
+	before    []func()
+}
+
+// BeforeWrite registers fn to run once, just before the status line and headers
+// are sent. Middleware uses it for headers that depend on what the handler did,
+// such as the session cookie.
+func (r *Response) BeforeWrite(fn func()) { r.before = append(r.before, fn) }
+
+// runBefore runs and clears the BeforeWrite hooks.
+func (r *Response) runBefore() {
+	for len(r.before) > 0 {
+		hooks := r.before
+		r.before = nil
+		for _, fn := range hooks {
+			fn()
+		}
+	}
 }
 
 // Header returns the response headers. Changes after the response is committed have
@@ -33,9 +50,20 @@ func (r *Response) WriteHeader(code int) {
 		r.Writer.WriteHeader(code)
 		return
 	}
+	if len(r.before) > 0 {
+		r.runBefore()
+	}
 	r.status = code
 	r.committed = true
 	r.Writer.WriteHeader(code)
+}
+
+// Commit runs the BeforeWrite hooks if nothing has been sent yet. Middleware calls
+// it when a handler finished without writing, so hooks still get to set headers.
+func (r *Response) Commit() {
+	if !r.committed {
+		r.runBefore()
+	}
 }
 
 // Write writes body bytes, sending a 200 status first if none was sent.
