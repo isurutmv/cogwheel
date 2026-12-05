@@ -2,6 +2,7 @@ package http
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -29,9 +31,15 @@ const defaultMaxMemory = 32 << 20 // multipart form memory, same as net/http
 //
 // Contexts are pooled and reused: do not keep a reference after the handler returns.
 // For work that outlives the request, copy the values you need and use
-// context.WithoutCancel(c.Request().Context()).
+// context.WithoutCancel(c.Request().Context()). The context.Context methods stay
+// safe to call from other goroutines (database/sql watches query contexts in the
+// background); once the handler has returned they behave like
+// context.Background().
 type Context struct {
-	req       *nethttp.Request
+	req *nethttp.Request
+	// std mirrors req for the context.Context methods, which other goroutines may
+	// call while the router recycles the Context.
+	std       atomic.Pointer[nethttp.Request]
 	res       Response
 	core      *core
 	route     *Route
@@ -44,8 +52,12 @@ type Context struct {
 	redirect  string
 }
 
+// releasedRequest backs a recycled Context; its Context() is context.Background().
+var releasedRequest = new(nethttp.Request)
+
 func (c *Context) reset(w nethttp.ResponseWriter, r *nethttp.Request) {
 	c.req = r
+	c.std.Store(r)
 	c.res = Response{Writer: w}
 	c.route = nil
 	c.params = c.params[:0]
@@ -58,6 +70,7 @@ func (c *Context) reset(w nethttp.ResponseWriter, r *nethttp.Request) {
 
 func (c *Context) release() {
 	c.req = nil
+	c.std.Store(releasedRequest)
 	c.res = Response{}
 	c.route = nil
 	clear(c.params)
@@ -70,17 +83,24 @@ func (c *Context) release() {
 
 // ---- context.Context --------------------------------------------------------
 
+func (c *Context) stdContext() context.Context {
+	if r := c.std.Load(); r != nil {
+		return r.Context()
+	}
+	return context.Background()
+}
+
 // Deadline implements context.Context.
-func (c *Context) Deadline() (time.Time, bool) { return c.req.Context().Deadline() }
+func (c *Context) Deadline() (time.Time, bool) { return c.stdContext().Deadline() }
 
 // Done implements context.Context.
-func (c *Context) Done() <-chan struct{} { return c.req.Context().Done() }
+func (c *Context) Done() <-chan struct{} { return c.stdContext().Done() }
 
 // Err implements context.Context.
-func (c *Context) Err() error { return c.req.Context().Err() }
+func (c *Context) Err() error { return c.stdContext().Err() }
 
 // Value implements context.Context.
-func (c *Context) Value(key any) any { return c.req.Context().Value(key) }
+func (c *Context) Value(key any) any { return c.stdContext().Value(key) }
 
 // ---- Request ----------------------------------------------------------------
 
@@ -88,7 +108,10 @@ func (c *Context) Value(key any) any { return c.req.Context().Value(key) }
 func (c *Context) Request() *nethttp.Request { return c.req }
 
 // SetRequest replaces the request, for example after adding values to its context.
-func (c *Context) SetRequest(r *nethttp.Request) { c.req = r }
+func (c *Context) SetRequest(r *nethttp.Request) {
+	c.req = r
+	c.std.Store(r)
+}
 
 // Response returns the response wrapper.
 func (c *Context) Response() *Response { return &c.res }

@@ -47,6 +47,10 @@ func (*buildCommand) Handle(c *console.Context) error {
 		out = p.path(out)
 	}
 
+	if _, err := p.generateModels(); err != nil {
+		return fmt.Errorf("generating ORM code: %w", err)
+	}
+
 	args := []string{"build", "-trimpath", "-ldflags=-s -w"}
 	if tags := c.Options("tags"); len(tags) > 0 {
 		args = append(args, "-tags="+strings.Join(tags, ","))

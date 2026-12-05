@@ -1,0 +1,19 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/database/schema"
+
+// [[.Name]] creates the [[.Table]] table.
+type [[.Name]] struct{}
+
+// Up runs the migration.
+func ([[.Name]]) Up(s *schema.Builder) error {
+	return s.Create("[[.Table]]", func(t *schema.Blueprint) {
+		t.ID()
+		t.Timestamps()
+	})
+}
+
+// Down reverses the migration.
+func ([[.Name]]) Down(s *schema.Builder) error {
+	return s.DropIfExists("[[.Table]]")
+}

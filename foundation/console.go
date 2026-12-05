@@ -21,7 +21,7 @@ import (
 )
 
 // Version is the Torque framework version.
-const Version = "0.2.0-dev"
+const Version = "0.3.0-dev"
 
 // WithCommands registers console commands, available as `./app <name>`.
 func (a *Application) WithCommands(cmds ...console.Command) *Application {
@@ -59,6 +59,11 @@ func (a *Application) Console() *console.Application {
 		&routeListCommand{app: a},
 		&keyGenerateCommand{app: a},
 	)
+	for _, p := range a.providers {
+		if cp, ok := p.(CommandProvider); ok {
+			con.Add(cp.Commands(a)...)
+		}
+	}
 	con.Add(a.commands...)
 	return con
 }

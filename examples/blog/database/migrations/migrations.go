@@ -1,0 +1,18 @@
+// Package migrations holds the database migrations. `torque make:migration`
+// creates new ones and registers them below.
+package migrations
+
+import "github.com/isurutmv/torque/database/migrate"
+
+// All returns every migration. They run in name order; run them with
+// `torque migrate`.
+func All() []migrate.Entry {
+	return []migrate.Entry{
+		{Name: "0001_01_01_000000_create_users_table", Migration: CreateUsersTable{}},
+		{Name: "2026_12_05_145935_create_posts_table", Migration: CreatePostsTable{}},
+		{Name: "2026_12_05_145936_create_comments_table", Migration: CreateCommentsTable{}},
+		{Name: "2026_12_05_145937_create_tags_table", Migration: CreateTagsTable{}},
+		{Name: "2026_12_05_145938_create_post_tag_table", Migration: CreatePostTagTable{}},
+		// torque:migrations
+	}
+}

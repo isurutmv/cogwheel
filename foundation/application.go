@@ -59,6 +59,14 @@ type ShutdownProvider interface {
 	Shutdown(ctx context.Context) error
 }
 
+// CommandProvider is implemented by providers that add console commands. The
+// application asks for them when it builds the console, before it boots, so
+// commands should resolve services when they run rather than here.
+type CommandProvider interface {
+	Provider
+	Commands(app *Application) []console.Command
+}
+
 // Routing declares the application's route files. Web routes are mounted at the
 // root; API routes under APIPrefix (default "/api") and always render errors as JSON.
 type Routing struct {

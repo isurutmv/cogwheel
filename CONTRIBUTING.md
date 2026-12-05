@@ -16,9 +16,17 @@
 
 ```bash
 make test race lint bench
+
+# database layer: SQLite only, or all three databases in Docker
+make test-sqlite
+make db-up && make test-integration && make db-down
 ```
 
 1. Tests go next to the code (`foo_test.go`). Prefer table tests and `httptest`.
+   Tests that need a real database live in `integration/`, a separate module so the
+   framework's own `go.mod` stays free of drivers. Its `models/*_gen.go` files come
+   from the generator: after changing it, run `go test -run TestGenerated -update`
+   in `integration/`.
 2. Run `gofmt` (or `make fmt`) before committing.
 3. Keep pull requests focused; describe the user-visible change and any benchmark impact.
 

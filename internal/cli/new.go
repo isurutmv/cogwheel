@@ -12,6 +12,7 @@ import (
 
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/internal/ormgen"
 	"github.com/isurutmv/torque/skeleton"
 )
 
@@ -23,6 +24,7 @@ func (*newCommand) Signature() string {
 	return `new
 		{name : Directory to create; its name is also the default module path}
 		{--module= : Go module path, e.g. github.com/you/blog}
+		{--database=sqlite : Default database: sqlite, postgres or mysql}
 		{--framework= : Path to a local Torque checkout to use instead of a published version}
 		{--no-git : Do not initialize a git repository}
 		{--force : Create the project even if the directory is not empty}`
@@ -53,6 +55,18 @@ func (*newCommand) Handle(c *console.Context) error {
 		return err
 	}
 
+	db := strings.ToLower(c.Option("database"))
+	switch db {
+	case "", "sqlite", "sqlite3":
+		db = "sqlite"
+	case "postgres", "postgresql", "pgsql", "pg":
+		db = "postgres"
+	case "mysql", "mariadb":
+		db = "mysql"
+	default:
+		return fmt.Errorf("unsupported database %q (use sqlite, postgres or mysql)", c.Option("database"))
+	}
+
 	framework, err := resolveFramework(c.Option("framework"))
 	if err != nil {
 		return err
@@ -64,6 +78,7 @@ func (*newCommand) Handle(c *console.Context) error {
 		Package:       packageName(filepath.Base(module)),
 		GoVersion:     goVersion,
 		TorqueVersion: foundation.Version,
+		Database:      db,
 	}
 
 	c.Println("")
@@ -82,7 +97,10 @@ func (*newCommand) Handle(c *console.Context) error {
 	}
 
 	if err := step("Copying application skeleton", func() error {
-		_, err := skeleton.Render(dir, data)
+		if _, err := skeleton.Render(dir, data); err != nil {
+			return err
+		}
+		_, err := ormgen.Generate(filepath.Join(dir, "app", "models"))
 		return err
 	}); err != nil {
 		return err
@@ -155,6 +173,10 @@ func (*newCommand) Handle(c *console.Context) error {
 	c.Println("  %s", c.Dim("Next steps:"))
 	c.Println("")
 	c.Println("    cd %s", quoteIfNeeded(rel))
+	if db != "sqlite" {
+		c.Println("    %s", c.Dim("# create the database and set DB_* in .env"))
+	}
+	c.Println("    torque migrate")
 	c.Println("    torque dev")
 	c.Println("")
 	return nil

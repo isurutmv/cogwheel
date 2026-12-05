@@ -1,0 +1,20 @@
+package [[.Package]]
+
+import (
+	"github.com/isurutmv/torque/database/factory"
+	"github.com/isurutmv/torque/fake"
+
+	"[[.Module]]/app/models"
+)
+
+// [[.Model]] builds [[.Model]] models with fake data:
+//
+//	item, err := factories.[[.Model]]().Create(ctx)
+//	items, err := factories.[[.Model]]().CreateMany(ctx, 10)
+func [[.Model]]() *factory.Factory[models.[[.Model]]] {
+	return factory.New(models.[[tableVar .Model]].Table, func(f *fake.Faker) models.[[.Model]] {
+		return models.[[.Model]]{
+			// Title: f.Title(),
+		}
+	})
+}

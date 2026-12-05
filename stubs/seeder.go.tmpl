@@ -1,0 +1,16 @@
+package [[.Package]]
+
+import (
+	"context"
+
+	"github.com/isurutmv/torque/database"
+)
+
+// [[.Name]] seeds the database. Run it with `torque db:seed [[.Name]]`, or call it
+// from DatabaseSeeder with seed.Call.
+type [[.Name]] struct{}
+
+// Run inserts the records.
+func ([[.Name]]) Run(ctx context.Context, db *database.DB) error {
+	return nil
+}

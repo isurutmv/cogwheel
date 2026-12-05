@@ -1,4 +1,4 @@
-.PHONY: test test-short race cover lint bench bench-compare fmt vet example install
+.PHONY: test test-short race cover lint bench bench-compare bench-db fmt vet example install db-up db-down test-sqlite test-integration
 
 test:
 	go test -count=1 ./...
@@ -36,3 +36,30 @@ bench-compare:
 
 example:
 	go run ./examples/hello
+
+# ---- Database integration tests ----------------------------------------------
+# SQLite always runs. `make db-up` starts throwaway PostgreSQL and MySQL
+# containers; `make test-integration` then runs everything on all three.
+
+TEST_POSTGRES ?= postgres://postgres:secret@127.0.0.1:55432/torque?sslmode=disable
+TEST_MYSQL ?= root:secret@tcp(127.0.0.1:53306)/torque?parseTime=true
+
+db-up:
+	docker run -d --rm --name torque-test-pg -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=torque -p 55432:5432 postgres:16-alpine
+	docker run -d --rm --name torque-test-mysql -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=torque -p 53306:3306 mysql:8.4
+	@echo "Give MySQL ~15 seconds to start before running tests."
+
+db-down:
+	docker rm -f torque-test-pg torque-test-mysql
+
+test-sqlite:
+	cd integration && go test -count=1 ./...
+	cd examples/blog && go test -count=1 ./...
+
+test-integration:
+	cd integration && TORQUE_TEST_POSTGRES='$(TEST_POSTGRES)' TORQUE_TEST_MYSQL='$(TEST_MYSQL)' go test -count=1 ./...
+	cd examples/blog && TORQUE_TEST_POSTGRES='$(TEST_POSTGRES)' TORQUE_TEST_MYSQL='$(TEST_MYSQL)' go test -count=1 ./...
+
+# ORM vs hand-written database/sql on SQLite.
+bench-db:
+	cd integration && go test -run='^$$' -bench=. -benchmem

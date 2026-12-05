@@ -215,6 +215,8 @@ func TestEndToEnd(t *testing.T) {
 		{"make:request", "StoreProduct"},
 		{"make:provider", "Billing"},
 		{"make:command", "SendReports"},
+		{"make:model", "Product", "--migration", "--factory", "--seeder"},
+		{"make:migration", "add_sku_to_products_table"},
 	} {
 		if code, out := runCLI(t, ctx, args...); code != 0 {
 			t.Fatalf("%v failed:\n%s", args, out)
@@ -223,6 +225,23 @@ func TestEndToEnd(t *testing.T) {
 	if code, _ := runCLI(t, ctx, "make:provider", "Nested/Thing"); code == 0 {
 		t.Fatal("providers cannot be nested")
 	}
+	if code, _ := runCLI(t, ctx, "make:migration", "add_sku_to_products_table"); code == 0 {
+		t.Fatal("duplicate migration names must be rejected")
+	}
+	for _, f := range []string{"app/models/product_gen.go", "database/factories/product_factory.go", "database/seeders/product_seeder.go"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Errorf("make:model didn't create %s", f)
+		}
+	}
+	migs, _ := os.ReadFile(filepath.Join(dir, "database", "migrations", "migrations.go"))
+	if !strings.Contains(string(migs), "_create_products_table\", Migration: CreateProductsTable{}}") ||
+		!strings.Contains(string(migs), "Migration: AddSkuToProductsTable{}") {
+		t.Errorf("migrations not registered:\n%s", migs)
+	}
+	// Give the model a column; the build below regenerates its typed code.
+	model := filepath.Join(dir, "app", "models", "product.go")
+	msrc, _ := os.ReadFile(model)
+	os.WriteFile(model, bytes.Replace(msrc, []byte("orm.Model\n"), []byte("orm.Model\n\tName string `json:\"name\"`\n"), 1), 0o644)
 	routes := filepath.Join(dir, "routes", "web.go")
 	src, _ := os.ReadFile(routes)
 	src = bytes.Replace(src, []byte(`.Name("home")`), []byte(`.Name("home")
@@ -257,8 +276,25 @@ func TestEndToEnd(t *testing.T) {
 	if out := runBin("app:send-reports"); !strings.Contains(out, "ran successfully") {
 		t.Errorf("generated command: %s", out)
 	}
-	if out := runBin("list"); !strings.Contains(out, "inspire") || !strings.Contains(out, "app:send-reports") {
+	if out := runBin("list"); !strings.Contains(out, "inspire") || !strings.Contains(out, "app:send-reports") || !strings.Contains(out, "migrate:fresh") {
 		t.Errorf("list: %s", out)
+	}
+	if gen, _ := os.ReadFile(filepath.Join(dir, "app", "models", "product_gen.go")); !strings.Contains(string(gen), `orm.NewStringColumn("products", "name")`) {
+		t.Errorf("build didn't regenerate model code:\n%s", gen)
+	}
+
+	// Database: the default SQLite connection migrates and seeds.
+	if out := runBin("migrate", "--seed"); !strings.Contains(out, "create_users_table") || !strings.Contains(out, "DatabaseSeeder") {
+		t.Errorf("migrate --seed: %s", out)
+	}
+	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 3 {
+		t.Errorf("migrate:status: %s", out)
+	}
+	if out := runBin("db:show", "--counts"); !strings.Contains(out, "users") || !strings.Contains(out, "10") {
+		t.Errorf("db:show: %s", out)
+	}
+	if out := runBin("migrate:rollback"); !strings.Contains(out, "add_sku_to_products_table") {
+		t.Errorf("migrate:rollback: %s", out)
 	}
 
 	// torque dev: serves, injects live reload, rebuilds on change, shows build errors.

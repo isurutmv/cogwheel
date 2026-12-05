@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 next (database layer)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 next (web essentials → MVP)
 
 ## 1. Vision
 
@@ -79,14 +79,14 @@ torque/                         (github.com/isurutmv/torque)
 │   │                           # (router, groups, named routes, resources, binding, errors live here)
 │   └── middleware/             # CORS, recover, logger, gzip, request ID, timeout, body limit, secure headers (+ CSRF, rate limit later)
 ├── validation/                 # Rules, struct tags, form requests, messages, i18n
-├── database/
-│   ├── query/                  # Fluent query builder
+├── database/                   # Connections, transactions, query builder, dialects (one package)
 │   ├── schema/                 # Blueprint schema builder (create/alter tables)
-│   ├── migrate/                # Migrator: up, down, fresh, status, embedded migrations
-│   ├── seed/  factory/         # Seeders, model factories with faker
-│   └── drivers/                # postgres, mysql, sqlite dialects
-├── orm/                        # Model runtime: relations, eager loading, scopes, hooks, soft deletes, pagination
-│   └── gen/                    # Code generator for typed models and query builders
+│   ├── migrate/                # Migrator (up, rollback, reset, fresh, status, locking) + migrate/db:* commands
+│   ├── seed/  factory/         # Seeders, model factories
+├── fake/                       # Fake data for factories and tests
+├── orm/                        # Model runtime: typed tables/columns, relations, eager loading, scopes, hooks, soft deletes, pagination
+├── internal/ormgen/            # Code generator for typed models (`torque generate`)
+├── integration/                # Separate module: database tests on SQLite, PostgreSQL, MySQL (keeps drivers out of go.mod)
 ├── auth/                       # Guards (session, token, JWT), users, password reset, email verification
 ├── authz/                      # Gates and policies
 ├── session/                    # cookie, file, redis, database drivers
@@ -110,6 +110,7 @@ torque/                         (github.com/isurutmv/torque)
 ├── openapi/                    # OpenAPI 3.1 generation from routes + request/response types
 ├── stubs/                      # Templates used by make:* generators
 ├── skeleton/                   # The default project template used by `torque new`
+├── examples/                   # hello (single file), blog (CRUD API on all three databases)
 ├── benchmarks/                 # Perf suite vs gin/echo/chi/fiber; CI budget checks
 └── docs/                       # Documentation site source
 ```
@@ -307,7 +308,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
   (result: also live-reloads the browser, shows build errors in it, and keeps the port open during restarts;
   covered by an end-to-end test that generates, compiles and drives a project)
 
-### Phase 3 — Database layer
+### Phase 3 — Database layer ✅
 - Connections and pooling for Postgres, MySQL, SQLite; read/write splitting; transactions
 - Query builder (select, joins, where groups, aggregates, upserts, chunking, cursors)
 - Schema builder + migrator (embedded migrations, rollback, fresh, status, locking for concurrent deploys)
@@ -316,6 +317,23 @@ Each phase ends with something usable and released (tagged `v0.x`).
   eager loading, scopes, timestamps, soft deletes, model hooks, pagination (offset + cursor), JSON serialization
 - Generators: `make:model`, `make:migration`, `make:seeder`, `make:factory`
 - **Done when:** a CRUD blog runs on all three databases with typed queries
+  (result: `examples/blog` passes its API test on SQLite, PostgreSQL 16 and MySQL 8.4; the
+  integration suite covers the builder, schema, migrator, ORM and factories on all three; the
+  ORM loads 100 rows within ~1% of hand-written `database/sql`)
+- Design notes, where the result differs from the sketch above:
+  - Typed columns hang off the generated table (`models.Posts.Title`) instead of a package per
+    model (`posts.Title`), so scopes written in `app/models` can use them without import cycles.
+    `posts := models.Posts` gives the same reading.
+  - PostgreSQL goes through pgx's `database/sql` adapter, so all three drivers share one code path.
+  - Drivers are imported by the project (`bootstrap/database.go`), not the framework, which keeps
+    the framework dependency-free. The pure-Go SQLite driver needs Go 1.26.
+  - Transactions travel in `context.Context`; nested calls become savepoints.
+  - Providers can contribute console commands (`foundation.CommandProvider`); the project's
+    `DatabaseServiceProvider` adds `migrate` and `db:*` that way.
+  - The race detector caught `database/sql` calling `Done()` on the pooled `http.Context` from a
+    background goroutine after the Context was recycled (a nil dereference was possible). The
+    context.Context methods now read the request through an atomic pointer: still 0 allocations,
+    about 3 ns per request (static route 16 → 19 ns).
 
 ### Phase 4 — Web essentials  → **MVP / v0.5**
 - Validation (rules, custom rules, messages, form requests, error bags, old input)
@@ -395,6 +413,6 @@ Each phase ends with something usable and released (tagged `v0.x`).
 
 1. ~~**Final name** (and GitHub org / module path)~~ Decided: Torque, `github.com/isurutmv/torque`
 2. **MVP focus:** full-stack server-rendered apps first, or API-first? (plan assumes both, with web first)
-3. **Databases in v1:** Postgres + MySQL + SQLite, or Postgres-only first to move faster?
-4. **ORM approach:** build the codegen ORM (recommended), or wrap an existing one (GORM / ent / bob) to ship sooner?
+3. ~~**Databases in v1:** Postgres + MySQL + SQLite, or Postgres-only first to move faster?~~ Built: all three
+4. ~~**ORM approach:** build the codegen ORM (recommended), or wrap an existing one (GORM / ent / bob) to ship sooner?~~ Built: codegen ORM
 5. **Default view layer:** templ (recommended) or html/template?

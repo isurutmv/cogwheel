@@ -10,6 +10,7 @@ import (
 // `torque make:provider` adds new providers here.
 func Providers() []foundation.Provider {
 	return []foundation.Provider{
+		&providers.DatabaseServiceProvider{},
 		&providers.AppServiceProvider{},
 		// torque:providers
 	}

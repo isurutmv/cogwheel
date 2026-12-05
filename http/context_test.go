@@ -9,6 +9,7 @@ import (
 	nethttp "net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -341,5 +342,46 @@ func TestWrapMiddleware(t *testing.T) {
 	rec = do(t, r, "GET", "/?deny=1")
 	if rec.Code != 403 || status != 403 {
 		t.Fatalf("short-circuit: code=%d tracked=%d", rec.Code, status)
+	}
+}
+
+// database/sql calls ctx.Done() from a background goroutine that can outlive the
+// handler. The pooled Context must stay safe to use that way while it is recycled.
+func TestContextMethodsAfterRelease(t *testing.T) {
+	r := NewRouter()
+	var mu sync.Mutex
+	var kept []*Context
+	r.Get("/", func(c *Context) error {
+		mu.Lock()
+		kept = append(kept, c)
+		mu.Unlock()
+		return c.NoContent(StatusNoContent)
+	})
+	r.Build()
+	h := r
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 2000; i++ {
+			mu.Lock()
+			list := append([]*Context(nil), kept...)
+			mu.Unlock()
+			for _, c := range list {
+				_ = c.Done()
+				_ = c.Err()
+				_ = c.Value("k")
+				_, _ = c.Deadline()
+			}
+		}
+	}()
+	for i := 0; i < 500; i++ {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+	}
+	<-done
+	mu.Lock()
+	c := kept[0]
+	mu.Unlock()
+	if c.Err() != nil || c.Value("k") != nil {
+		t.Error("a recycled Context should behave like context.Background()")
 	}
 }

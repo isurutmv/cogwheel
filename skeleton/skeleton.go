@@ -17,6 +17,8 @@ import (
 	"path/filepath"
 	"strings"
 	"text/template"
+
+	"github.com/isurutmv/torque/internal/naming"
 )
 
 //go:embed files
@@ -29,6 +31,18 @@ type Data struct {
 	Package       string // root package identifier, e.g. "my_blog"
 	GoVersion     string // e.g. "1.25"
 	TorqueVersion string
+	Database      string // default connection: "sqlite", "postgres" or "mysql"
+}
+
+// DriverImport returns the database/sql driver package for the database.
+func (d Data) DriverImport() string {
+	switch d.Database {
+	case "postgres":
+		return "github.com/jackc/pgx/v5/stdlib"
+	case "mysql":
+		return "github.com/go-sql-driver/mysql"
+	}
+	return "modernc.org/sqlite"
 }
 
 // Render writes the skeleton into dir and returns the relative paths it created.
@@ -87,9 +101,22 @@ func OutputPath(rel string) string {
 	return strings.Join(parts, "/")
 }
 
+// funcs are available in templates.
+var funcs = template.FuncMap{
+	"plural": naming.Plural,
+	"snake":  naming.Snake,
+	// tableVar is the variable `torque generate` declares for a model's table.
+	"tableVar": func(model string) string {
+		if p := naming.Plural(model); p != model {
+			return p
+		}
+		return model + "Records"
+	},
+}
+
 // Execute renders a template with [[ ]] delimiters.
 func Execute(name, src string, data any) ([]byte, error) {
-	t, err := template.New(name).Delims("[[", "]]").Option("missingkey=error").Parse(src)
+	t, err := template.New(name).Delims("[[", "]]").Option("missingkey=error").Funcs(funcs).Parse(src)
 	if err != nil {
 		return nil, fmt.Errorf("skeleton: parsing %s: %w", name, err)
 	}

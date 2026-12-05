@@ -1,0 +1,19 @@
+package seeders
+
+import (
+	"context"
+
+	"github.com/isurutmv/torque/database"
+
+	"[[.Module]]/database/factories"
+)
+
+// DatabaseSeeder runs on `torque db:seed` and `torque migrate --seed`. Call other
+// seeders with seed.Call(ctx, db, UserSeeder{}, ...).
+type DatabaseSeeder struct{}
+
+// Run seeds the database.
+func (DatabaseSeeder) Run(ctx context.Context, db *database.DB) error {
+	_, err := factories.User().CreateMany(ctx, 10)
+	return err
+}

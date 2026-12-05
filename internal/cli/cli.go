@@ -7,6 +7,7 @@ package cli
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -34,6 +35,11 @@ func newApp() *console.Application {
 		&makeRequestCommand{},
 		&makeProviderCommand{},
 		&makeCommandCommand{},
+		&makeModelCommand{},
+		&makeMigrationCommand{},
+		&makeSeederCommand{},
+		&makeFactoryCommand{},
+		&generateCommand{},
 	)
 	app.Fallback = runProjectCommand
 	return app
@@ -45,6 +51,10 @@ func runProjectCommand(ctx context.Context, args []string) (int, bool) {
 	p, err := findProject(mustGetwd())
 	if err != nil {
 		return 0, false
+	}
+	if _, err := p.generateModels(); err != nil {
+		fmt.Fprintf(os.Stderr, "torque generate: %v\n", err)
+		return 1, true
 	}
 	bin := p.devBin("console")
 	if out, err := p.goBuild(ctx, bin); err != nil {

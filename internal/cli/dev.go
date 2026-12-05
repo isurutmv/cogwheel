@@ -137,7 +137,7 @@ func (s *devServer) run(ctx context.Context) error {
 	c.Println("")
 
 	snap := snapshot(s.p.root)
-	s.rebuild(ctx, bin, next, "")
+	s.record(snap, s.rebuild(ctx, bin, next, ""))
 
 	ticker := time.NewTicker(s.interval)
 	defer ticker.Stop()
@@ -161,7 +161,7 @@ func (s *devServer) run(ctx context.Context) error {
 
 		switch classify(changed, s.assetsOnDisk) {
 		case actionRestart:
-			s.rebuild(ctx, bin, next, describeChanges(changed))
+			s.record(snap, s.rebuild(ctx, bin, next, describeChanges(changed)))
 		case actionReload:
 			c.Println("  %s %s %s", c.Cyan("↻"), describeChanges(changed), c.Dim("(browser reloaded)"))
 			s.broadcast()
@@ -169,7 +169,26 @@ func (s *devServer) run(ctx context.Context) error {
 	}
 }
 
-func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) {
+// record updates snap with files the ORM generator wrote (or removed), so its own
+// writes don't trigger another rebuild. Other changes made meanwhile still do.
+func (s *devServer) record(snap map[string]fileState, files []string) {
+	for _, f := range files {
+		rel, err := filepath.Rel(s.p.root, f)
+		if err != nil {
+			continue
+		}
+		key := filepath.ToSlash(rel)
+		if info, err := os.Stat(f); err == nil {
+			snap[key] = fileState{mod: info.ModTime(), size: info.Size()}
+		} else {
+			delete(snap, key)
+		}
+	}
+}
+
+// rebuild regenerates ORM code, compiles and restarts the app. It returns the
+// files the generator wrote.
+func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (generated []string) {
 	c := s.c
 	s.busy.Store(true)
 	defer s.busy.Store(false)
@@ -178,7 +197,16 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) {
 		c.Println("  %s %s, %s", c.Yellow("↻"), reason, c.Dim("rebuilding..."))
 	}
 	start := time.Now()
-	out, err := s.p.goBuild(ctx, next)
+	res, err := s.p.generateModels()
+	if res != nil {
+		generated = append(res.Written, res.Removed...)
+	}
+	var out []byte
+	if err != nil {
+		out = []byte("torque generate: " + err.Error())
+	} else {
+		out, err = s.p.goBuild(ctx, next)
+	}
 	if ctx.Err() != nil {
 		return
 	}
@@ -216,6 +244,7 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) {
 		s.transport.CloseIdleConnections()
 	}
 	s.broadcast()
+	return generated
 }
 
 func (s *devServer) start(bin string) error {
@@ -345,6 +374,8 @@ var ignoredDirs = map[string]bool{
 
 func ignoredFile(name string) bool {
 	return strings.HasSuffix(name, "~") || strings.HasSuffix(name, ".swp") || strings.HasSuffix(name, ".swx") ||
+		strings.HasSuffix(name, ".sqlite") || strings.HasSuffix(name, "-wal") || strings.HasSuffix(name, "-shm") ||
+		strings.HasSuffix(name, "-journal") ||
 		strings.HasSuffix(name, ".tmp") || strings.HasPrefix(name, ".#") || strings.HasPrefix(name, "#") ||
 		name == "4913" || name == ".DS_Store" || strings.HasSuffix(name, "_test.go")
 }

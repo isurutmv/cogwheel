@@ -30,6 +30,41 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.go == '1.26.x'
         run: go tool cover -func=coverage.out | tail -n 1
 
+  integration:
+    name: Databases (SQLite, PostgreSQL, MySQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: torque
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: torque
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -psecret" --health-interval 2s --health-timeout 5s --health-retries 60
+    env:
+      TORQUE_TEST_POSTGRES: postgres://postgres:secret@127.0.0.1:5432/torque?sslmode=disable
+      TORQUE_TEST_MYSQL: root:secret@tcp(127.0.0.1:3306)/torque?parseTime=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+      - name: Database integration tests
+        working-directory: integration
+        run: go test -race -count=1 ./...
+      - name: Example blog on every database
+        working-directory: examples/blog
+        run: go test -count=1 ./...
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

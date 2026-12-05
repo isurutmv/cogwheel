@@ -16,5 +16,11 @@
 - [Logging](logging.md): channels, formats, daily files
 - [Console commands](console.md): writing commands, signatures, prompts
 
-More sections arrive with each roadmap phase (database, validation, auth, queues...).
+**Database**
+
+- [Database and query builder](database.md): connections, queries, transactions, replicas
+- [Migrations, seeders and factories](migrations.md): schema builder, migrate commands, fake data
+- [ORM](orm.md): typed models, relations, eager loading, scopes, soft deletes, pagination
+
+More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).
