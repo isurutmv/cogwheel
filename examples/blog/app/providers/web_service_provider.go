@@ -8,6 +8,7 @@ import (
 	"github.com/isurutmv/torque/foundation"
 	"github.com/isurutmv/torque/http/middleware"
 	"github.com/isurutmv/torque/i18n"
+	"github.com/isurutmv/torque/redis"
 	"github.com/isurutmv/torque/session"
 	"github.com/isurutmv/torque/validation"
 	"github.com/isurutmv/torque/view"
@@ -57,6 +58,9 @@ func (p *WebServiceProvider) Register(app *foundation.Application) error {
 		session.WithEncrypter(enc),
 		session.WithDatabase(func() (*database.DB, error) {
 			return container.MustMake[*database.Manager](app.Container()).Connection("")
+		}),
+		session.WithRedis(func() (*redis.Client, error) {
+			return container.MustMake[*redis.Manager](app.Container()).Connection("")
 		}),
 	)
 	if err != nil {

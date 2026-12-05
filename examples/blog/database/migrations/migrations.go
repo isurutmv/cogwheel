@@ -10,6 +10,9 @@ func All() []migrate.Entry {
 	return []migrate.Entry{
 		{Name: "0001_01_01_000000_create_users_table", Migration: CreateUsersTable{}},
 		{Name: "0001_01_01_000001_create_personal_access_tokens_table", Migration: CreatePersonalAccessTokensTable{}},
+		{Name: "0001_01_01_000002_create_jobs_table", Migration: CreateJobsTable{}},
+		{Name: "0001_01_01_000003_create_cache_table", Migration: CreateCacheTable{}},
+		{Name: "0001_01_01_000004_create_notifications_table", Migration: CreateNotificationsTable{}},
 		{Name: "2026_12_05_145935_create_posts_table", Migration: CreatePostsTable{}},
 		{Name: "2026_12_05_145936_create_comments_table", Migration: CreateCommentsTable{}},
 		{Name: "2026_12_05_145937_create_tags_table", Migration: CreateTagsTable{}},

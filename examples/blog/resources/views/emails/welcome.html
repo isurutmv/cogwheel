@@ -1,0 +1,10 @@
+{{extends "layouts/email"}}
+
+{{define "title"}}Welcome{{end}}
+
+{{define "content"}}
+  <h1 style="margin:0 0 16px;font-size:22px;">Welcome, {{.user.Name}}!</h1>
+  <p style="margin:0 0 12px;">Thanks for joining {{.appName}}. Once you've verified your email address you can write posts, and everyone can comment on them.</p>
+  {{template "components/email-button" (dict "url" (url "/posts/create") "text" "Write your first post")}}
+  <p style="margin:0;color:#6b7280;font-size:14px;">Happy writing!</p>
+{{end}}
