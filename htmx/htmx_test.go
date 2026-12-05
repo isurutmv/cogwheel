@@ -51,8 +51,8 @@ func newRouter(t *testing.T) *http.Router {
 	})
 	r.Post("/done", func(c *http.Context) error { return htmx.Redirect(c, "/posts") })
 	r.Post("/go", func(c *http.Context) error { return htmx.Location(c, "/posts") })
-	r.Post("/reload", func(c *http.Context) error { return htmx.Refresh(c) })
-	r.Get("/poll", func(c *http.Context) error { return htmx.StopPolling(c) })
+	r.Post("/reload", htmx.Refresh)
+	r.Get("/poll", htmx.StopPolling)
 	r.Get("/pick", func(c *http.Context) error {
 		return c.String(200, string(htmx.Pick(c, comp("partial"), comp("full"))))
 	})

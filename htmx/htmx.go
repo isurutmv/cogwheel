@@ -147,7 +147,9 @@ func addTrigger(c *http.Context, header, event string, detail any) {
 
 // TriggerEvent fires an event in the browser when the response arrives
 // (HX-Trigger); detail is passed as event.detail (nil for none). Calls add up.
-func TriggerEvent(c *http.Context, event string, detail any) { addTrigger(c, "HX-Trigger", event, detail) }
+func TriggerEvent(c *http.Context, event string, detail any) {
+	addTrigger(c, "HX-Trigger", event, detail)
+}
 
 // TriggerAfterSwap fires an event after the swap (HX-Trigger-After-Swap).
 func TriggerAfterSwap(c *http.Context, event string, detail any) {
