@@ -44,5 +44,10 @@
 - [Notifications](notifications.md): mail, database inbox and Slack channels, queued
 - [File storage](storage.md): local disks and S3-compatible buckets, uploads, temporary URLs
 
+**Realtime and frontend**
+
+- [Broadcasting](broadcasting.md): WebSockets and SSE, private and presence channels, a JS client
+- [WebSockets](websockets.md): the WebSocket implementation underneath
+
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).
