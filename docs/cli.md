@@ -98,6 +98,7 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
 | `torque make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
 | `torque make:job SendWelcomeEmail` | a queued job in `app/jobs`, registered in `app/jobs/jobs.go` |
+| `torque make:notification InvoicePaid` | a notification in `app/notifications`, registered in `app/notifications/notifications.go` |
 | `torque make:event UserRegistered` | an event in `app/events` |
 | `torque make:listener SendWelcomeEmail --event=UserRegistered` | a listener in `app/listeners`, registered in `EventServiceProvider` (`--queued` runs it on a worker) |
 | `torque make:command SendReports` | a console command, registered in `bootstrap/commands.go` |
@@ -112,6 +113,7 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque make:view posts.index` | a page in `resources/views/posts/index.html` extending `layouts/app` (`--partial`, `--component`) |
 | `torque make:session-table` | the migration for the database session driver |
 | `torque make:cache-table` | the migration for the database cache driver |
+| `torque make:notifications-table` | the migration for the database notification channel |
 | `torque make:queue-table` | the migration for the database queue driver (jobs, batches, failed jobs) |
 
 - Names are normalized: `post`, `Post` and `post_controller` all produce

@@ -40,6 +40,7 @@ func newApp() *console.Application {
 		&makeJobCommand{},
 		&makeEventCommand{},
 		&makeListenerCommand{},
+		&makeNotificationCommand{},
 		&makeModelCommand{},
 		&makeMigrationCommand{},
 		&makeSeederCommand{},
@@ -47,6 +48,7 @@ func newApp() *console.Application {
 		&makeSessionTableCommand{},
 		&makeCacheTableCommand{},
 		&makeQueueTableCommand{},
+		&makeNotificationsTableCommand{},
 		&makeViewCommand{},
 		&generateCommand{},
 	)

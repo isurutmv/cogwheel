@@ -1,0 +1,44 @@
+package [[.Package]]
+
+import (
+	"context"
+
+	"github.com/isurutmv/torque/mail"
+	"github.com/isurutmv/torque/notify"
+)
+
+// [[.Name]] is a notification. Send it with
+//
+//	err := notify.Send(ctx, user, &notifications.[[.Name]]{})
+//
+// Its exported fields are stored as JSON when it is queued, so keep what the
+// message needs here (IDs and plain values).
+type [[.Name]] struct {
+	// InvoiceID int64 `json:"invoice_id"`
+}
+
+// Via lists the channels: "mail", "database", "slack".
+func (n *[[.Name]]) Via(to notify.Notifiable) []string {
+	return []string{"mail", "database"}
+}
+
+// ToMail builds the email; To defaults to the notifiable's address.
+func (n *[[.Name]]) ToMail(ctx context.Context, to notify.Notifiable) (*mail.Message, error) {
+	return &mail.Message{
+		Subject: "[[.Name]]",
+		View:    "emails/notification",
+		Data: map[string]any{
+			"title":  "[[.Name]]",
+			"lines":  []string{"Something happened."},
+			"action": map[string]string{"text": "View", "url": "/"},
+		},
+	}, nil
+}
+
+// ToDatabase builds the data stored for the in-app inbox.
+func (n *[[.Name]]) ToDatabase(ctx context.Context, to notify.Notifiable) (map[string]any, error) {
+	return map[string]any{"message": "Something happened."}, nil
+}
+
+// ShouldQueue sends the notification from a queue worker.
+func (n *[[.Name]]) ShouldQueue() bool { return true }
