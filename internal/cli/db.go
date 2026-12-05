@@ -210,6 +210,18 @@ func (*makeQueueTableCommand) Handle(c *console.Context) error {
 	return makeMigrationWith(c, "create_jobs_table", "", "", "migration.queue")
 }
 
+// ---- make:notifications-table -----------------------------------------------------
+
+type makeNotificationsTableCommand struct{}
+
+func (*makeNotificationsTableCommand) Signature() string { return "make:notifications-table" }
+func (*makeNotificationsTableCommand) Description() string {
+	return "Create a migration for the database notification channel"
+}
+func (*makeNotificationsTableCommand) Handle(c *console.Context) error {
+	return makeMigrationWith(c, "create_notifications_table", "", "", "migration.notifications")
+}
+
 func makeMigration(c *console.Context, rawName, create, table string) error {
 	return makeMigrationWith(c, rawName, create, table, "")
 }

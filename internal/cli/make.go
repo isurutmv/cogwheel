@@ -515,3 +515,18 @@ func (*makeListenerCommand) Handle(c *console.Context) error {
 		},
 	})
 }
+
+type makeNotificationCommand struct{}
+
+func (*makeNotificationCommand) Signature() string {
+	return `make:notification
+		{name : Notification name, e.g. InvoicePaid}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeNotificationCommand) Description() string { return "Create a new notification" }
+func (*makeNotificationCommand) Handle(c *console.Context) error {
+	return generate(c, genSpec{
+		kind: "Notification", dir: "app/notifications", stub: "notification",
+		register: &registration{file: "app/notifications/notifications.go", marker: "// torque:notifications", line: "&%s{},"},
+	})
+}
