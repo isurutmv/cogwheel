@@ -1,0 +1,14 @@
+package [[.Package]]
+
+// [[.Name]] describes the input of a request. Fill it in a controller:
+//
+//	var req [[.Ref]]
+//	if err := c.Bind(&req); err != nil {
+//		return err
+//	}
+//
+// Tags choose where each field comes from: json and form (the body), query,
+// header and param (a route parameter).
+type [[.Name]] struct {
+	// Title string `json:"title" form:"title"`
+}

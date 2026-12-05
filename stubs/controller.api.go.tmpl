@@ -1,0 +1,33 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/http"
+
+// [[.Name]] handles the [[.Resource]] API resource. Register it in routes/api.go:
+//
+//	r.APIResource("[[.Resource]]", &[[.Ref]]{})
+type [[.Name]] struct{}
+
+// Index lists [[.Resource]]: GET /api/[[.Resource]]
+func (ctl *[[.Name]]) Index(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"data": []any{}})
+}
+
+// Store creates a resource: POST /api/[[.Resource]]
+func (ctl *[[.Name]]) Store(c *http.Context) error {
+	return c.JSON(http.StatusCreated, http.Map{"data": nil})
+}
+
+// Show returns one resource: GET /api/[[.Resource]]/{[[.Param]]}
+func (ctl *[[.Name]]) Show(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"data": http.Map{"id": c.Param("[[.Param]]")}})
+}
+
+// Update changes a resource: PUT/PATCH /api/[[.Resource]]/{[[.Param]]}
+func (ctl *[[.Name]]) Update(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"data": http.Map{"id": c.Param("[[.Param]]")}})
+}
+
+// Destroy deletes a resource: DELETE /api/[[.Resource]]/{[[.Param]]}
+func (ctl *[[.Name]]) Destroy(c *http.Context) error {
+	return c.NoContent(http.StatusNoContent)
+}

@@ -1,0 +1,20 @@
+# Torque documentation
+
+**Getting started**
+
+- [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
+
+**The basics**
+
+- [Application lifecycle](application.md): `foundation.Application`, service providers, graceful shutdown
+- [Configuration](configuration.md): `.env` files, typed config, environments
+- [Routing](routing.md): routes, parameters, groups, named routes, resources, static files
+- [Requests and responses](requests-and-responses.md): the `Context`, binding input, writing responses
+- [Middleware](middleware.md): built-in middleware and writing your own
+- [Error handling](errors.md): returning errors, debug pages, custom handlers
+- [Service container](container.md): dependency injection
+- [Logging](logging.md): channels, formats, daily files
+- [Console commands](console.md): writing commands, signatures, prompts
+
+More sections arrive with each roadmap phase (database, validation, auth, queues...).
+See [PLAN.md](../PLAN.md).

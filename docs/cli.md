@@ -1,0 +1,165 @@
+# The `torque` CLI
+
+The `torque` command creates projects, generates code, runs the development server
+and builds production binaries. Commands it doesn't know are passed to your
+application's own binary, so `torque route:list` works like `php artisan route:list`.
+
+## Installing
+
+```bash
+go install github.com/isurutmv/torque/cmd/torque@latest
+```
+
+Or, from a checkout of the framework (to work on Torque itself):
+
+```bash
+git clone https://github.com/isurutmv/torque.git
+cd torque
+go install ./cmd/torque
+```
+
+## Creating a project
+
+```bash
+torque new blog
+torque new blog --module=github.com/you/blog
+cd blog
+torque dev
+```
+
+`torque new`:
+
+1. copies the application skeleton,
+2. writes `go.mod` and runs `go mod tidy`,
+3. creates `.env` from `.env.example` with a fresh `APP_KEY`,
+4. runs `git init` (skip with `--no-git`).
+
+| Option | Meaning |
+|---|---|
+| `--module=` | Go module path. Default: the directory name |
+| `--framework=` | Use a local Torque checkout (adds a `replace` directive) |
+| `--no-git` | Don't initialize a git repository |
+| `--force` | Create the project in a directory that isn't empty |
+
+A `torque` installed with `go install ...@version` pins new projects to that same
+framework version. A `torque` built from a checkout points new projects at that
+checkout with a `replace` directive, so framework changes show up immediately.
+
+See [the generated layout](#project-layout) below.
+
+## The development server
+
+```bash
+torque dev
+```
+
+- Builds `./cmd/app` and runs `serve`. When a Go file, `go.mod`, `go.sum` or `.env`
+  changes, it rebuilds and restarts the app gracefully.
+- If a build fails, the last working version keeps running, the terminal shows the
+  compiler errors, and the browser shows them too. Fix and save to recover.
+- Editing views (`resources/`) or public files (`public/`) reloads the browser without
+  a rebuild, because with `APP_ENV=local` the app reads them from disk.
+- A small proxy sits in front of the app. It keeps the port open during restarts
+  (requests wait instead of failing) and injects a live-reload script into HTML pages,
+  so the browser refreshes after every change.
+
+| Option | Meaning |
+|---|---|
+| `--addr=` | Address to serve on. Default: `APP_ADDR` from `.env`, or `:8000` |
+| `--no-proxy` | Run the app directly, without the proxy and live reload |
+| `--interval=300ms` | How often to check for changes |
+
+The watcher ignores `storage/`, `bin/`, `vendor/`, `node_modules/`, hidden
+directories, test files and editor swap files. Build artifacts go to
+`storage/framework/dev/`.
+
+> **macOS tip:** macOS scans every newly built binary the first time it runs, which
+> adds about 0.3 s to each restart. Adding your terminal app under **System Settings →
+> Privacy & Security → Developer Tools** removes that delay.
+
+## Generators
+
+| Command | Creates |
+|---|---|
+| `torque make:controller PostController` | a controller with an `Index` action |
+| `torque make:controller PostController --resource` | all seven resource actions |
+| `torque make:controller PostController --api` | API resource actions (no create/edit forms) |
+| `torque make:controller Admin/UserController` | a controller in the `admin` package |
+| `torque make:middleware EnsureTokenIsValid` | middleware in `app/http/middleware` |
+| `torque make:request StorePostRequest` | an input struct in `app/http/requests` |
+| `torque make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
+| `torque make:command SendReports` | a console command, registered in `bootstrap/commands.go` |
+
+- Names are normalized: `post`, `Post` and `post_controller` all produce
+  `PostController` in `post_controller.go`. Controllers, providers and requests get
+  their suffix added if it's missing.
+- Existing files are never overwritten unless you pass `--force`.
+- Providers and commands are registered automatically by inserting a line above the
+  `// torque:providers` and `// torque:commands` markers. Keep those comments.
+- `make:command` names the command `app:<kebab-name>`; pass `--command=reports:send`
+  to choose another.
+
+More generators (models, migrations, jobs, events, policies) arrive with the phases
+that add those features.
+
+## Production builds
+
+```bash
+torque build                       # bin/<name> for this machine
+torque build --os=linux --arch=amd64
+torque build -o dist/app --tags=netgo
+```
+
+Builds are static (`CGO_ENABLED=0`), stripped and reproducible (`-trimpath`).
+Views and public files are embedded, so the binary is all you deploy:
+
+```bash
+APP_ENV=production APP_KEY=... ./bin/blog serve
+```
+
+## Your application's commands
+
+The project binary is also its console. Through `torque` or directly:
+
+```bash
+torque route:list            # same as: go run ./cmd/app route:list
+torque about
+torque key:generate
+torque app:send-reports --queue=high
+./bin/blog serve --addr=:9000
+```
+
+Built-in commands:
+
+| Command | Purpose |
+|---|---|
+| `serve` | Serve HTTP (`--addr` overrides `APP_ADDR`) with graceful shutdown |
+| `route:list` | List routes with names and handlers (`--method`, `--name`, `--path`, `--json`) |
+| `about` | Show application and environment information (`--json`) |
+| `key:generate` | Write a new `APP_KEY` to `.env` (`--show` prints it; asks before replacing an existing key unless `--force`) |
+| `list`, `help <command>` | Discover commands and their options |
+
+Writing your own commands is covered in [console commands](console.md).
+
+## Project layout
+
+```
+blog/
+├── cmd/app/main.go          entry point: HTTP server and console
+├── app/
+│   ├── console/commands/    console commands
+│   ├── http/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   └── requests/        input structs for c.Bind
+│   └── providers/           service providers
+├── bootstrap/               app.go (wiring), providers.go, commands.go
+├── config/                  typed configuration (app.go, logging.go)
+├── public/                  static files: /assets/*, /favicon.ico, /robots.txt
+├── resources/views/         templates
+├── routes/                  web.go, api.go
+├── storage/                 logs, framework files (git-ignored)
+├── resources.go             embeds public/ and resources/views/ into the binary
+├── .env / .env.example
+└── go.mod
+```

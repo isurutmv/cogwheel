@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Name}}</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <main class="welcome">
+    <header>
+      <img src="/favicon.ico" alt="" width="56" height="56">
+      <h1>{{.Name}}</h1>
+      <p class="lead">Your Torque application is up and running.</p>
+    </header>
+
+    <section class="cards">
+      <article>
+        <h2>Add a page</h2>
+        <p>Routes live in <code>routes/web.go</code>. This page is <code>resources/views/welcome.html</code>; edit it and the browser reloads.</p>
+      </article>
+      <article>
+        <h2>Generate code</h2>
+        <p><code>torque make:controller PostController --resource</code> creates a controller with every CRUD action.</p>
+      </article>
+      <article>
+        <h2>Build an API</h2>
+        <p>Routes in <code>routes/api.go</code> are served under <a href="/api/health"><code>/api</code></a> and always answer errors in JSON.</p>
+      </article>
+      <article>
+        <h2>Ship it</h2>
+        <p><code>torque build</code> produces a single binary with your views and assets embedded.</p>
+      </article>
+    </section>
+
+    <footer>
+      Torque {{.TorqueVersion}} · {{.GoVersion}} · <span class="env">{{.Env}}</span>
+    </footer>
+  </main>
+</body>
+</html>

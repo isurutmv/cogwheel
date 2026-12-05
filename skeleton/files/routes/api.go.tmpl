@@ -1,0 +1,10 @@
+package routes
+
+import "github.com/isurutmv/torque/http"
+
+// API registers routes under /api. Errors on these routes are always rendered as JSON.
+func API(r *http.Router) {
+	r.Get("/health", func(c *http.Context) error {
+		return c.JSON(http.StatusOK, http.Map{"status": "ok"})
+	}).Name("health")
+}

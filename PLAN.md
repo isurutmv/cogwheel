@@ -1,0 +1,400 @@
+# Torque — A Laravel-class Framework for Go
+
+> **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
+>
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 next (database layer)
+
+## 1. Vision
+
+Give Go developers the **productivity of Laravel**: one command to start a project, generators for everything,
+batteries included. Keep the **speed, type safety and single-binary deploys** of Go.
+
+```bash
+torque new blog
+cd blog
+torque make:model Post --migration --controller --resource
+torque migrate
+torque dev            # hot reload + Vite, http://localhost:8000
+torque build          # one static binary with assets, views and migrations embedded
+```
+
+### Guiding principles
+
+1. **Laravel ergonomics, Go idioms.** Familiar names (routes, controllers, migrations, jobs, policies),
+   but explicit errors, `context.Context` everywhere, and no hidden global state you can't test.
+2. **Fast by construction.** Reflection and dynamic lookups happen at boot or at generate time, not per request.
+   Code generation replaces runtime magic (typed ORM, validators, route helpers).
+3. **Pay for what you use.** Every subsystem is its own package. If you don't import the queue, it isn't in your binary.
+   Heavy third-party drivers (AWS, GCP) live in separate Go modules.
+4. **`net/http` compatible.** Any standard `http.Handler` or middleware works. HTTP/2 and HTTP/3 work, and
+   the existing Go ecosystem is usable.
+5. **Convention over configuration, with escape hatches.** Sensible defaults; everything can be swapped through
+   the service container.
+6. **Performance budgets enforced in CI.** Benchmarks run on every PR; regressions fail the build.
+
+### Why another framework? (positioning)
+
+| Existing | Gap Torque fills |
+|---|---|
+| Gin / Echo / Fiber / chi | Routers, not full-stack frameworks: no ORM, migrations, queues, auth or generators |
+| Goravel (Laravel-inspired) | Wraps GORM (reflection-heavy); facade-style globals; less focus on raw speed |
+| Buffalo | Rails-inspired, effectively unmaintained |
+| Beego / Revel | Older designs, pre-generics |
+
+**Differentiators:** codegen typed ORM, strict perf budget, single-binary deploys, first-class templ + Inertia + HTMX,
+automatic OpenAPI from routes + request structs, built-in dev dashboard.
+
+---
+
+## 2. Key Architecture Decisions
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| 1 | HTTP engine | `net/http` + custom radix-tree router | Ecosystem compat, HTTP/2/3. Zero-alloc routing + pooled contexts gets within a few % of fasthttp |
+| 2 | Handler signature | `func(c *http.Context) error` | Centralized error handling (validation → 422, not found → 404, panics → error page) |
+| 3 | Dependency injection | Generic typed container + service providers (`Register`/`Boot`) | Laravel-familiar; resolution done once at boot, not per request |
+| 4 | ORM | Own query builder + **code-generated typed models** | Compile-time safe queries, no per-row reflection. Eloquent-like API |
+| 5 | DB drivers | PostgreSQL (pgx), MySQL, SQLite (pure-Go option) | Covers 95% of apps; pgx is the fastest Postgres driver |
+| 6 | Views | `templ` first-class, `html/template` supported | templ is type-safe and compiled; html/template needs no extra tooling |
+| 7 | Frontend | Vite integration, Inertia.js adapter, HTMX helpers | Matches what Laravel devs use today |
+| 8 | Config | `.env` + typed Go config structs in `config/` | Compile-time checked config instead of string keys |
+| 9 | Logging | `log/slog` with channels (stack, daily file, JSON stderr) | Standard library, structured, fast |
+| 10 | Facades | Optional `facades` package over explicit DI | Convenience for those who want it; core never depends on globals |
+| 11 | Go version | Go 1.26+ (matches your installed 1.26.3); support the latest two releases | Generics, range-over-func iterators, slog, enhanced ServeMux |
+| 12 | Repo layout | Monorepo; core = one module, heavy drivers = sub-modules | Simple versioning; users don't pull the AWS SDK unless they use S3 |
+| 13 | License | MIT | Same as Laravel; maximum adoption |
+
+---
+
+## 3. Framework Repository Layout
+
+```
+torque/                         (github.com/isurutmv/torque)
+├── cmd/torque/                 # Global CLI entry point
+├── internal/cli/               # CLI commands: new, make:*, dev (watcher + live-reload proxy), build, project passthrough
+├── foundation/                 # Application, kernel, lifecycle, service providers
+├── container/                  # Generic DI container
+├── env/                        # .env loading, typed getters (config itself is typed Go structs)
+├── http/                       # Context, request, response, cookies, uploads
+│   │                           # (router, groups, named routes, resources, binding, errors live here)
+│   └── middleware/             # CORS, recover, logger, gzip, request ID, timeout, body limit, secure headers (+ CSRF, rate limit later)
+├── validation/                 # Rules, struct tags, form requests, messages, i18n
+├── database/
+│   ├── query/                  # Fluent query builder
+│   ├── schema/                 # Blueprint schema builder (create/alter tables)
+│   ├── migrate/                # Migrator: up, down, fresh, status, embedded migrations
+│   ├── seed/  factory/         # Seeders, model factories with faker
+│   └── drivers/                # postgres, mysql, sqlite dialects
+├── orm/                        # Model runtime: relations, eager loading, scopes, hooks, soft deletes, pagination
+│   └── gen/                    # Code generator for typed models and query builders
+├── auth/                       # Guards (session, token, JWT), users, password reset, email verification
+├── authz/                      # Gates and policies
+├── session/                    # cookie, file, redis, database drivers
+├── cache/                      # memory, redis, file, database; Remember, tags, atomic locks
+├── queue/                      # redis, database, sync drivers; workers, retries, batches, chains, failed jobs
+├── events/                     # Dispatcher, sync + queued listeners
+├── schedule/                   # Cron-style task scheduler, overlap protection, single-server locks
+├── mail/                       # Mailables, SMTP + API drivers, queued mail, preview
+├── notification/               # mail, database, slack, SMS channels
+├── storage/                    # Filesystem abstraction: local (+ s3, gcs as sub-modules)
+├── broadcast/                  # WebSocket hub, channels, presence, SSE
+├── view/                       # templ + html/template engines, layouts, Vite manifest
+├── inertia/                    # Inertia.js server adapter
+├── i18n/                       # Translations, pluralization
+├── crypt/  hash/               # AES-GCM encryption with APP_KEY; bcrypt/argon2id
+├── logging/                    # slog channels
+├── console/                    # Command framework: Laravel-style signatures, help, output, tables, prompts
+├── testing/                    # HTTP test client, DB refresh, fakes (mail, queue, events, storage)
+├── support/                    # Generic collections, string helpers, Carbon-like time helpers
+├── telescope/                  # Dev dashboard (requests, queries, jobs, mail, logs)
+├── openapi/                    # OpenAPI 3.1 generation from routes + request/response types
+├── stubs/                      # Templates used by make:* generators
+├── skeleton/                   # The default project template used by `torque new`
+├── benchmarks/                 # Perf suite vs gin/echo/chi/fiber; CI budget checks
+└── docs/                       # Documentation site source
+```
+
+---
+
+## 4. Generated Project Layout (what `torque new` creates)
+
+```
+blog/
+├── cmd/app/main.go             # Boots the app; binary doubles as the console (./app serve, ./app migrate)
+├── app/
+│   ├── http/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   └── requests/           # Form requests (validation structs)
+│   ├── models/                 # Model definitions (source of truth for codegen)
+│   ├── jobs/   events/   listeners/
+│   ├── mail/   notifications/  policies/
+│   ├── providers/              # AppServiceProvider, RouteServiceProvider, ...
+│   └── console/commands/
+├── bootstrap/app.go            # Wires providers, middleware, exception handling
+├── config/                     # app.go, database.go, cache.go, queue.go, mail.go ... (typed)
+├── database/
+│   ├── migrations/
+│   ├── seeders/
+│   └── factories/
+├── resources/
+│   ├── views/                  # .templ or .html
+│   ├── js/   css/              # Vite entry points
+│   └── lang/
+├── routes/
+│   ├── web.go   api.go   console.go   channels.go
+├── storage/  (app, logs, framework/cache)
+├── public/
+├── tests/
+├── .env  .env.example
+├── torque.yaml                 # CLI settings (dev watcher paths, build flags)
+├── vite.config.js  package.json
+└── go.mod
+```
+
+---
+
+## 5. Developer Experience Targets (the API we're designing toward)
+
+**Routes** — `routes/web.go`
+```go
+func Web(r *http.Router) {
+    r.Get("/", controllers.Home).Name("home")
+
+    r.Middleware(middleware.Auth).Group("/dashboard", func(r *http.Router) {
+        r.Resource("posts", &controllers.PostController{})   // index, create, store, show, edit, update, destroy
+        r.Get("/posts/{post}/publish", controllers.PublishPost).Name("posts.publish")
+    })
+}
+```
+
+**Controller with validation**
+```go
+type StorePost struct {
+    Title string `form:"title" validate:"required,max=255"`
+    Body  string `form:"body"  validate:"required"`
+}
+
+func (pc *PostController) Store(c *http.Context) error {
+    var req requests.StorePost
+    if err := c.Validate(&req); err != nil {
+        return err // web: redirect back with errors + old input; API: 422 JSON
+    }
+    post, err := models.Posts.Create(c, models.Post{
+        Title: req.Title, Body: req.Body, UserID: auth.User(c).ID,
+    })
+    if err != nil {
+        return err
+    }
+    c.Flash("status", "Post created!") // Phase 4 (sessions)
+    return c.RedirectRoute("posts.show", post.ID)
+}
+```
+
+**Typed ORM queries** (generated from `app/models`)
+```go
+page, err := models.Posts.Query().
+    Where(posts.Published.IsTrue(), posts.CreatedAt.After(lastWeek)).
+    With(posts.Author, posts.Comments).
+    OrderBy(posts.CreatedAt.Desc()).
+    Paginate(ctx, c.QueryInt("page", 1), 15)
+```
+
+**Migration**
+```go
+func (CreatePostsTable) Up(s *schema.Builder) error {
+    return s.Create("posts", func(t *schema.Blueprint) {
+        t.ID()
+        t.ForeignID("user_id").Constrained().CascadeOnDelete()
+        t.String("title")
+        t.Text("body")
+        t.Boolean("published").Default(false)
+        t.Timestamps()
+        t.SoftDeletes()
+    })
+}
+```
+
+**Jobs, events, scheduling**
+```go
+queue.Dispatch(ctx, jobs.SendWelcomeEmail{UserID: user.ID}).Delay(5 * time.Minute)
+events.Dispatch(ctx, events.OrderShipped{Order: order})
+s.Command("reports:daily").DailyAt("02:00").WithoutOverlapping().OnOneServer()
+```
+
+**Tests**
+```go
+func TestCreatePost(t *testing.T) {
+    app := testing.New(t).RefreshDatabase()
+    user := factories.User().Create(app)
+
+    app.ActingAs(user).
+        Post("/dashboard/posts", map[string]string{"title": "Hello", "body": "World"}).
+        AssertRedirect("/dashboard/posts/1")
+
+    app.AssertDatabaseHas("posts", map[string]any{"title": "Hello"})
+}
+```
+
+---
+
+## 6. CLI Design
+
+Two layers, like `laravel` + `php artisan`:
+
+1. **Global `torque` binary** (installed once with `go install`):
+   - `torque new <name>` — scaffold from `skeleton/` with interactive options (DB, frontend stack, auth starter kit)
+   - `torque make:*` — generators that only write files, so they work without compiling the project
+   - `torque dev` — file watcher (fsnotify) → incremental rebuild → graceful restart; runs Vite and `templ generate --watch` alongside
+   - `torque build` — production binary (`-trimpath -ldflags="-s -w"`, CGO off), assets/views/migrations embedded via `embed.FS`
+   - Any other command is proxied to the project binary (`go run ./cmd/app <cmd>`)
+
+2. **Project console** (compiled into your app, so it knows your models and commands):
+   - `serve`, `migrate`, `migrate:rollback`, `migrate:fresh --seed`, `migrate:status`, `db:seed`
+   - `route:list`, `queue:work`, `queue:retry`, `schedule:run`, `schedule:work`
+   - `key:generate`, `down` / `up` (maintenance mode), `config:show`, `about`
+   - Custom commands from `app/console/commands`
+
+**Generators:** `make:controller`, `make:model` (`-m -c -r -f -s` combos), `make:migration`, `make:request`,
+`make:middleware`, `make:job`, `make:event`, `make:listener`, `make:mail`, `make:notification`, `make:policy`,
+`make:provider`, `make:command`, `make:seeder`, `make:factory`, `make:test`, `make:resource`, `make:auth`.
+
+---
+
+## 7. Performance Plan
+
+| Area | Technique | Budget (Apple M-series / modern x86) |
+|---|---|---|
+| Routing | Radix tree, precomputed middleware chains, no regex on static paths | 0 allocs for static routes; < 100 ns lookup |
+| Request context | `sync.Pool` reuse, lazy parsing of query/form/cookies | ≤ 1 alloc per request for hello world |
+| JSON | Pluggable encoder (stdlib `encoding/json/v2` when stable, or sonic/go-json) | Within 10% of raw encoder |
+| Validation | Struct metadata cached per type at first use; optional codegen | No reflection walk after first call |
+| ORM | Generated scanners (no reflection per row), prepared statement cache, pgx native | Within 15% of hand-written `database/sql` |
+| Boot | Providers registered eagerly, booted lazily (deferred providers) | Cold start < 50 ms |
+| Memory | No per-request goroutines unless needed; pooled buffers | Hello world RSS < 15 MB |
+
+CI runs `go test -bench` against Gin, Echo, chi and Fiber on the same machine and fails a PR on > 5% regression.
+Load tests (k6/wrk) on a reference CRUD app for each release.
+
+---
+
+## 8. Roadmap
+
+Each phase ends with something usable and released (tagged `v0.x`).
+
+### Phase 0 — Foundations ✅
+- Repo, Go module, MIT license, contribution guide
+- CI: `go vet`, golangci-lint, `go test -race`, coverage, benchmarks
+- Docs (Markdown in `docs/`; a site generator comes later)
+- **Done when:** CI green on an empty package structure
+
+### Phase 1 — Core runtime ✅
+- `foundation` (Application, providers, lifecycle, graceful shutdown)
+- `container`, `env` (.env + typed getters), `logging` (slog channels)
+- `http` router: params, wildcards, groups, named routes, URL generation, resources, middleware chains
+- `http.Context`: binding (JSON/form/query/path), responses (JSON, HTML, files, streams, redirects), cookies
+- Core middleware: recover, logger, request ID, CORS, gzip, timeout, secure headers
+- Error handling: dev error page with stack trace + source, JSON errors for APIs
+- **Done when:** a hello-world app beats chi and matches Gin/Echo in benchmarks
+  (result: 6× faster than chi, fastest on static routes, within ~10% of Gin/Echo on parameter routes; see README)
+
+### Phase 2 — CLI and scaffolding ✅
+- `console` command framework (signatures, help, colors, tables, prompts)
+- Global `torque` CLI: `new`, `make:*` (controller, middleware, request, provider, command), `dev` (hot reload), `build`
+- Project console: `serve`, `route:list`, `key:generate`, `about`
+- Default project skeleton
+- **Done when:** `torque new demo && cd demo && torque dev` serves a welcome page and reloads on save
+  (result: also live-reloads the browser, shows build errors in it, and keeps the port open during restarts;
+  covered by an end-to-end test that generates, compiles and drives a project)
+
+### Phase 3 — Database layer
+- Connections and pooling for Postgres, MySQL, SQLite; read/write splitting; transactions
+- Query builder (select, joins, where groups, aggregates, upserts, chunking, cursors)
+- Schema builder + migrator (embedded migrations, rollback, fresh, status, locking for concurrent deploys)
+- Seeders and factories (with faker)
+- ORM codegen: models, typed columns, relations (hasOne, hasMany, belongsTo, manyToMany, polymorphic),
+  eager loading, scopes, timestamps, soft deletes, model hooks, pagination (offset + cursor), JSON serialization
+- Generators: `make:model`, `make:migration`, `make:seeder`, `make:factory`
+- **Done when:** a CRUD blog runs on all three databases with typed queries
+
+### Phase 4 — Web essentials  → **MVP / v0.5**
+- Validation (rules, custom rules, messages, form requests, error bags, old input)
+- Sessions (cookie, file, redis, database), flash messages, CSRF
+- Views: templ + html/template, layouts, components, Vite manifest helper, static files
+- i18n
+- **Done when:** a full server-rendered app with forms and validation can be built end-to-end
+
+### Phase 5 — Auth and security
+- Hashing (bcrypt, argon2id), encryption (AES-GCM, APP_KEY)
+- Auth guards: session, API tokens (Sanctum-style), JWT
+- Gates and policies (`authz.Allows(c, "update", post)`)
+- Rate limiting (memory/redis), signed URLs
+- `make:auth` starter kit: login, register, logout, password reset, email verification, remember me
+- **Done when:** a scaffolded app has working auth with tests
+
+### Phase 6 — Async and infrastructure services
+- Cache (memory, redis, file, database; Remember, tags, locks)
+- Queues + `queue:work` (redis, database, sync; retries, backoff, delays, batches, chains, failed jobs, graceful drain)
+- Events + listeners (sync and queued)
+- Scheduler (`schedule:run` / `schedule:work`)
+- Mail (SMTP, SES, Mailgun, Postmark, Resend; templates; queued; local preview)
+- Notifications (mail, database, Slack)
+- Storage (local; S3/R2/MinIO and GCS as sub-modules; temporary URLs)
+- **Done when:** the reference app sends queued welcome emails and runs scheduled reports
+
+### Phase 7 — Realtime and frontend stacks
+- Broadcasting: built-in WebSocket server, private/presence channels, SSE; JS client
+- Inertia.js adapter (React/Vue/Svelte starter kits)
+- HTMX helpers (partials, `HX-*` headers)
+- `torque new` options: templ+HTMX, Inertia+React, Inertia+Vue, API-only
+- **Done when:** each starter kit ships with auth and a demo page
+
+### Phase 8 — Testing and developer tools
+- Testing package: HTTP client with assertions, `RefreshDatabase`, factories, fakes for mail/queue/events/storage/time
+- Telescope-style dev dashboard (requests, queries + N+1 detection, jobs, mail, logs, cache)
+- OpenAPI 3.1 generation from routes + request/response structs; Swagger/Scalar UI in dev
+- API resources (response transformers) and versioning helpers
+- VS Code extension (route/view navigation, snippets)
+- **Done when:** `torque make:test` + `go test ./...` covers a scaffolded app; dashboard works in `dev`
+
+### Phase 9 — Production readiness and ecosystem → **v1.0**
+- Observability: OpenTelemetry tracing, Prometheus metrics, health/readiness endpoints
+- Deployment: Dockerfile generator, systemd unit, zero-downtime restart, maintenance mode
+- Package system: third-party packages ship a service provider; `torque install <module>` adds and registers it
+- Security audit, fuzzing of router/binders/validators
+- Full docs, tutorials, reference app (e.g. a blog + API + admin)
+- API stability promise and semver policy
+- **Done when:** v1.0 is tagged with stability guarantees
+
+---
+
+## 9. Quality Strategy
+
+- **Testing:** unit tests per package, integration tests against real Postgres/MySQL/Redis in CI (Docker services),
+  golden-file tests for generators, end-to-end test that runs `torque new` → `make:*` → `migrate` → HTTP checks
+- **Fuzzing:** router matching, request binding, validation, template escaping
+- **Race detector** on every CI run
+- **Docs-first API reviews:** each public API is written as a docs page with examples before it is implemented
+- **Compatibility:** test matrix of the latest two Go versions on Linux, macOS, Windows
+
+---
+
+## 10. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Scope is enormous (Laravel has 10+ years and a large team) | Strict phasing; MVP at Phase 4; say no to features until v1 |
+| ORM codegen is the hardest and riskiest part | Ship the query builder first (useful alone); iterate the codegen API with real apps before freezing |
+| "Laravel-like" can fight Go idioms (magic, globals) | Explicit context + errors; facades optional; get feedback from Go developers early |
+| Performance claims need proof | Public, reproducible benchmark suite from Phase 1 |
+| Adoption against established routers | Differentiate on productivity (generators, starter kits, docs), not just speed |
+
+---
+
+## 11. Open Decisions
+
+1. ~~**Final name** (and GitHub org / module path)~~ Decided: Torque, `github.com/isurutmv/torque`
+2. **MVP focus:** full-stack server-rendered apps first, or API-first? (plan assumes both, with web first)
+3. **Databases in v1:** Postgres + MySQL + SQLite, or Postgres-only first to move faster?
+4. **ORM approach:** build the codegen ORM (recommended), or wrap an existing one (GORM / ent / bob) to ship sooner?
+5. **Default view layer:** templ (recommended) or html/template?

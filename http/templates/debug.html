@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Message}} · {{.Status}}</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--panel:#161920;--border:#252a35;--text:#e6e8ee;--muted:#8b93a7;--accent:#ff6b4a;--app:#5eead4;--hl:#3b1d17;--code:#0b0d11}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+header{padding:28px 32px 24px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#1b1e27,var(--bg))}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:12px}
+h1{margin:12px 0 6px;font-size:22px;font-weight:600;line-height:1.35;word-break:break-word}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.type{color:var(--muted);font-size:13px}
+.req{margin-top:10px;color:var(--muted);font-size:13px;word-break:break-all}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;padding:24px 32px}
+@media (max-width:1050px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:24px}
+section h2{margin:0;padding:11px 16px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:1px solid var(--border)}
+details.frame{border-bottom:1px solid var(--border)}
+details.frame:last-child{border-bottom:0}
+details.frame summary{cursor:pointer;padding:9px 16px;list-style:none;display:flex;gap:12px;align-items:baseline}
+details.frame summary::-webkit-details-marker{display:none}
+details.frame summary:hover{background:#1c2029}
+.fn{font-size:13px;word-break:break-all}
+.loc{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+.frame.app .fn{color:var(--app)}
+.frame.vendor .fn{color:var(--muted)}
+pre{margin:0;padding:8px 0;overflow-x:auto;background:var(--code);font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre .line{display:block;padding:0 16px;white-space:pre}
+pre .line.hl{background:var(--hl);box-shadow:inset 3px 0 var(--accent)}
+pre .num{display:inline-block;width:3.6em;color:#4b5263;user-select:none}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td{padding:6px 16px;border-bottom:1px solid var(--border);vertical-align:top;word-break:break-all}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--muted);width:36%}
+ol.chain{margin:0;padding:12px 16px 12px 36px}
+ol.chain li{font-size:12.5px;padding:3px 0;word-break:break-word}
+.empty{padding:16px;color:var(--muted)}
+footer{padding:0 32px 32px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">{{.Status}} {{.StatusText}}</span>
+  <h1>{{.Message}}</h1>
+  <div class="type mono">{{.Type}}</div>
+  <div class="req mono">{{.Method}} {{.URL}}</div>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Stack trace</h2>
+      {{range .Frames}}
+      <details class="frame {{if .App}}app{{else}}vendor{{end}}"{{if .Open}} open{{end}}>
+        <summary><span class="fn mono">{{.Function}}</span><span class="loc mono" title="{{.File}}">{{.ShortFile}}:{{.Line}}</span></summary>
+        {{if .Source}}<pre>{{range .Source}}<span class="line{{if .Highlight}} hl{{end}}"><span class="num">{{.Number}}</span>{{.Text}}</span>{{end}}</pre>{{end}}
+      </details>
+      {{else}}
+      <div class="empty">No stack trace. Stack traces are captured for panics; for returned errors, the wrap chain below shows where the error came from.</div>
+      {{end}}
+    </section>
+    {{if .Chain}}
+    <section>
+      <h2>Error chain</h2>
+      <ol class="chain mono">{{range .Chain}}<li>{{.}}</li>{{end}}</ol>
+    </section>
+    {{end}}
+  </div>
+  <aside>
+    <section>
+      <h2>Request</h2>
+      <table class="mono">
+        <tr><td>Method</td><td>{{.Method}}</td></tr>
+        <tr><td>URL</td><td>{{.URL}}</td></tr>
+        {{if .Route}}<tr><td>Route</td><td>{{.Route}}</td></tr>{{end}}
+        {{if .RouteName}}<tr><td>Route name</td><td>{{.RouteName}}</td></tr>{{end}}
+        <tr><td>Remote address</td><td>{{.RemoteAddr}}</td></tr>
+        {{if .RequestID}}<tr><td>Request ID</td><td>{{.RequestID}}</td></tr>{{end}}
+      </table>
+    </section>
+    <section>
+      <h2>Headers</h2>
+      <table class="mono">{{range .Headers}}<tr><td>{{.Name}}</td><td>{{.Value}}</td></tr>{{end}}</table>
+    </section>
+    <section>
+      <h2>Environment</h2>
+      <table class="mono">
+        <tr><td>Go</td><td>{{.GoVersion}}</td></tr>
+        <tr><td>Platform</td><td>{{.Platform}}</td></tr>
+        <tr><td>Time</td><td>{{.Time}}</td></tr>
+      </table>
+    </section>
+  </aside>
+</main>
+<footer>Torque debug page. It is shown because debug mode is on; never enable APP_DEBUG in production.</footer>
+</body>
+</html>

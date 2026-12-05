@@ -1,0 +1,17 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/foundation"
+
+// [[.Name]] registers and boots services. It is listed in bootstrap/providers.go.
+type [[.Name]] struct{}
+
+// Register binds services into the container. It runs for every provider before
+// any provider boots, so don't resolve other services here.
+func (p *[[.Name]]) Register(app *foundation.Application) error {
+	return nil
+}
+
+// Boot runs after all providers are registered.
+func (p *[[.Name]]) Boot(app *foundation.Application) error {
+	return nil
+}

@@ -1,0 +1,13 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/http"
+
+// [[.Name]] handles requests for [[.Resource]]. Register it in routes/web.go:
+//
+//	r.Get("/[[.Resource]]", [[.Ref]]{}.Index)
+type [[.Name]] struct{}
+
+// Index handles GET /[[.Resource]].
+func (ctl [[.Name]]) Index(c *http.Context) error {
+	return c.String(http.StatusOK, "[[.Name]].Index")
+}

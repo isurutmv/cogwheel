@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Go ${{ matrix.go }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.25.x", "1.26.x"]
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Vet
+        run: go vet ./...
+      - name: Test (race)
+        run: go test -race -count=1 -coverprofile=coverage.out ./...
+      - name: Coverage summary
+        if: matrix.os == 'ubuntu-latest' && matrix.go == '1.26.x'
+        run: go tool cover -func=coverage.out | tail -n 1
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+
+  bench:
+    name: Benchmarks (performance budget)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+      - name: Benchmark base branch
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          (cd ../base && go test -run='^$' -bench=. -benchmem -count=8 ./http/... > "$GITHUB_WORKSPACE/bench-base.txt") || echo "base has no benchmarks yet"
+      - name: Benchmark this PR
+        run: go test -run='^$' -bench=. -benchmem -count=8 ./http/... > bench-head.txt
+      - name: Enforce budget (allocs must not grow, ns/op within 15%)
+        run: go run ./internal/tools/benchgate -base bench-base.txt -head bench-head.txt -max-slowdown 0.15 >> "$GITHUB_STEP_SUMMARY"

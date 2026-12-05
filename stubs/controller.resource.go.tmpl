@@ -1,0 +1,43 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/http"
+
+// [[.Name]] handles the [[.Resource]] resource. Register it in routes/web.go:
+//
+//	r.Resource("[[.Resource]]", &[[.Ref]]{})
+type [[.Name]] struct{}
+
+// Index lists [[.Resource]]: GET /[[.Resource]]
+func (ctl *[[.Name]]) Index(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"data": []any{}})
+}
+
+// Create shows the form for a new resource: GET /[[.Resource]]/create
+func (ctl *[[.Name]]) Create(c *http.Context) error {
+	return c.String(http.StatusOK, "create form")
+}
+
+// Store saves a new resource: POST /[[.Resource]]
+func (ctl *[[.Name]]) Store(c *http.Context) error {
+	return c.NoContent(http.StatusCreated)
+}
+
+// Show displays one resource: GET /[[.Resource]]/{[[.Param]]}
+func (ctl *[[.Name]]) Show(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"id": c.Param("[[.Param]]")})
+}
+
+// Edit shows the form for editing a resource: GET /[[.Resource]]/{[[.Param]]}/edit
+func (ctl *[[.Name]]) Edit(c *http.Context) error {
+	return c.String(http.StatusOK, "edit form for "+c.Param("[[.Param]]"))
+}
+
+// Update saves changes to a resource: PUT/PATCH /[[.Resource]]/{[[.Param]]}
+func (ctl *[[.Name]]) Update(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"id": c.Param("[[.Param]]")})
+}
+
+// Destroy deletes a resource: DELETE /[[.Resource]]/{[[.Param]]}
+func (ctl *[[.Name]]) Destroy(c *http.Context) error {
+	return c.NoContent(http.StatusNoContent)
+}

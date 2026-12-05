@@ -1,0 +1,41 @@
+# [[.Name]]
+
+A [Torque](https://github.com/isurutmv/torque) application.
+
+## Getting started
+
+```bash
+torque dev          # run with hot reload at http://localhost:8000
+```
+
+## Common commands
+
+```bash
+torque make:controller PostController --resource
+torque make:middleware EnsureTokenIsValid
+torque make:command SendReports
+torque route:list   # any of your app's own commands work through torque
+torque build        # single binary in bin/
+```
+
+Without the `torque` CLI, the app is a normal Go program:
+
+```bash
+go run ./cmd/app serve
+go run ./cmd/app list
+```
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `cmd/app` | entry point (HTTP server and console commands) |
+| `bootstrap` | wires providers, commands, middleware and routes |
+| `config` | typed configuration read from the environment |
+| `routes` | `web.go` and `api.go` route definitions |
+| `app/http` | controllers, middleware, request structs |
+| `app/providers` | service providers |
+| `app/console/commands` | console commands |
+| `resources/views` | templates |
+| `public` | static files, served at `/assets`, `/favicon.ico`, `/robots.txt` |
+| `storage` | logs and framework files (not committed) |

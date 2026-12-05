@@ -1,0 +1,11 @@
+# Environment
+/.env
+
+# Build output
+/bin/
+/storage/framework/dev/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

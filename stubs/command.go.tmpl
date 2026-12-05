@@ -1,0 +1,25 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/console"
+
+// [[.Name]] is a console command: ./app [[.Command]]
+// It is listed in bootstrap/commands.go.
+type [[.Name]] struct{}
+
+// Signature declares the command name, arguments and options, e.g.
+// "[[.Command]] {user : The user ID} {--queue=default : The queue}".
+func (cmd *[[.Name]]) Signature() string {
+	return "[[.Command]]"
+}
+
+// Description is shown in `./app list`.
+func (cmd *[[.Name]]) Description() string {
+	return "Describe what [[.Command]] does"
+}
+
+// Handle runs the command. c.Argument, c.Option and c.Flag read input; c.Info,
+// c.Table, c.Ask and c.Confirm talk to the user.
+func (cmd *[[.Name]]) Handle(c *console.Context) error {
+	c.Info("[[.Command]] ran successfully.")
+	return nil
+}

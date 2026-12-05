@@ -1,0 +1,66 @@
+// Package cli implements the global `torque` command: project scaffolding,
+// generators, the development server and production builds. Commands it does not
+// know are passed to the current project's own binary, so `torque route:list`
+// works like `php artisan route:list`.
+package cli
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+
+	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/torque/foundation"
+)
+
+// Main runs the CLI with args (without the program name) and returns the exit code.
+func Main(args []string) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return newApp().Run(ctx, args)
+}
+
+func newApp() *console.Application {
+	app := console.NewApplication("Torque", foundation.Version)
+	app.Add(
+		&newCommand{},
+		&devCommand{},
+		&buildCommand{},
+		&makeControllerCommand{},
+		&makeMiddlewareCommand{},
+		&makeRequestCommand{},
+		&makeProviderCommand{},
+		&makeCommandCommand{},
+	)
+	app.Fallback = runProjectCommand
+	return app
+}
+
+// runProjectCommand forwards unknown commands to the project in the current
+// directory: it compiles ./cmd/app (cached by the Go toolchain) and runs it.
+func runProjectCommand(ctx context.Context, args []string) (int, bool) {
+	p, err := findProject(mustGetwd())
+	if err != nil {
+		return 0, false
+	}
+	bin := p.devBin("console")
+	if out, err := p.goBuild(ctx, bin); err != nil {
+		os.Stderr.Write(out)
+		return 1, true
+	}
+	cmd := exec.Command(bin, args...) // no ctx: the child handles Ctrl+C itself
+	cmd.Dir = p.root
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return exit.ExitCode(), true
+		}
+		os.Stderr.WriteString(err.Error() + "\n")
+		return 1, true
+	}
+	return 0, true
+}
