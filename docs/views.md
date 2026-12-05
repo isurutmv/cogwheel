@@ -15,7 +15,9 @@ func (ctl *PostController) Index(c *http.Context) error {
 ```
 
 `c.View(name, data)` renders `resources/views/posts/index.html` with status 200;
-`c.ViewStatus(code, name, data)` picks the status. Names can use slashes or dots
+`c.ViewStatus(code, name, data)` picks the status, and
+`c.ViewBlock(code, name, block, data)` renders one `{{define}}` block of the page
+(see [htmx](htmx.md)). Names can use slashes or dots
 (`posts.index`). The page renders into a buffer first, so a template error shows
 a proper error page rather than half a page.
 
