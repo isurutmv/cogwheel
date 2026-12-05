@@ -142,8 +142,10 @@ func insertAboveMarker(file, marker, line string, imports ...string) (bool, erro
 		return false, nil //nolint:nilerr // a missing file means "not registered"
 	}
 	src := string(data)
-	if strings.Contains(src, line) {
-		return true, nil // already registered
+	for _, l := range strings.Split(src, "\n") {
+		if strings.TrimSpace(l) == strings.TrimSpace(line) {
+			return true, nil // already registered (a comment mentioning it doesn't count)
+		}
 	}
 	idx := strings.Index(src, marker)
 	if idx < 0 {

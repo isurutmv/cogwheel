@@ -102,7 +102,15 @@ func OnQueued[E any](b *Bus, l Listener[E]) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	t := reflect.TypeFor[E]()
-	b.listeners[t] = append(b.listeners[t], entry{name: name, queued: func(ctx context.Context, e any) error {
+	// Registering the same queued listener again (an app booted twice in one
+	// process) replaces it rather than queueing it twice.
+	list := b.listeners[t][:0:0]
+	for _, en := range b.listeners[t] {
+		if en.name != name {
+			list = append(list, en)
+		}
+	}
+	b.listeners[t] = append(list, entry{name: name, queued: func(ctx context.Context, e any) error {
 		rawEvent, err := json.Marshal(e)
 		if err != nil {
 			return fmt.Errorf("event: encoding %T: %w", e, err)

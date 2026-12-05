@@ -103,7 +103,8 @@ func TestQueuedListeners(t *testing.T) {
 	q := queue.NewManager(queue.Config{Default: "mem", Connections: map[string]queue.ConnectionConfig{"mem": {Driver: "memory"}}},
 		queue.WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))))
 	b := event.New(q)
-	event.OnQueued[UserRegistered](b, &SendWelcome{Greeting: "Welcome,"})
+	event.OnQueued[UserRegistered](b, &SendWelcome{Greeting: "Old greeting"})
+	event.OnQueued[UserRegistered](b, &SendWelcome{Greeting: "Welcome,"}) // replaces the first
 	event.OnQueued[UserRegistered](b, Flaky{})
 	event.On(b, func(context.Context, UserRegistered) error { note("sync"); return nil })
 
@@ -121,7 +122,7 @@ func TestQueuedListeners(t *testing.T) {
 	}
 	work()
 	got := notes()
-	if !slices.Contains(got, "Welcome, bob@example.com on emails") || !slices.Contains(got, "flaky ok") {
+	if !slices.Contains(got, "Welcome, bob@example.com on emails") || !slices.Contains(got, "flaky ok") || len(got) != 3 {
 		t.Errorf("queued listeners ran %v", got)
 	}
 	if failed, _ := q.Failed().All(ctx); len(failed) != 0 {

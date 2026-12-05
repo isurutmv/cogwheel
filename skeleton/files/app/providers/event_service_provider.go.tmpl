@@ -1,6 +1,9 @@
 package providers
 
-import "github.com/isurutmv/torque/foundation"
+import (
+	"github.com/isurutmv/torque/event"
+	"github.com/isurutmv/torque/foundation"
+)
 
 // EventServiceProvider registers event listeners. `torque make:listener`
 // adds them here:
@@ -9,8 +12,12 @@ import "github.com/isurutmv/torque/foundation"
 //	event.ListenQueued[events.UserRegistered](&listeners.SendWelcomeEmail{}) // runs on a worker
 type EventServiceProvider struct{}
 
-// Register is unused; listeners are added in Boot.
-func (p *EventServiceProvider) Register(app *foundation.Application) error { return nil }
+// Register starts a fresh event bus, so booting the app again (as tests do)
+// doesn't register listeners twice.
+func (p *EventServiceProvider) Register(app *foundation.Application) error {
+	event.Use(nil)
+	return nil
+}
 
 // Boot registers the listeners. It runs in every process (web and worker), as
 // queued listeners need.

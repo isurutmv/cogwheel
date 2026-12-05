@@ -467,14 +467,15 @@ func (s *Schedule) RunDue(ctx context.Context, now time.Time) []Result {
 	return results
 }
 
-// Run runs one task now, ignoring its timetable but keeping its locks.
+// Run runs one task now (schedule:test), ignoring its timetable and
+// OnOneServer, but not WithoutOverlapping.
 func (s *Schedule) Run(ctx context.Context, t *Task) Result {
-	return s.runTask(ctx, t, time.Now().Truncate(time.Minute))
+	return s.runTask(ctx, t, time.Now().Truncate(time.Minute), true)
 }
 
-func (s *Schedule) runTask(ctx context.Context, t *Task, now time.Time) Result {
+func (s *Schedule) runTask(ctx context.Context, t *Task, now time.Time, manual ...bool) Result {
 	log := s.log().With("task", t.name)
-	if t.oneServer {
+	if t.oneServer && len(manual) == 0 {
 		key := "schedule:once:" + t.name + ":" + now.UTC().Format("200601021504")
 		ok, err := s.cache().Add(ctx, key, true, time.Hour)
 		if err != nil {
