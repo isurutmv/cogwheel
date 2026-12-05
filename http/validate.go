@@ -1,10 +1,6 @@
 package http
 
-import (
-	"errors"
-
-	"github.com/isurutmv/torque/validation"
-)
+import "github.com/isurutmv/torque/validation"
 
 // Validate binds the request into v (see Bind) and validates it with its
 // `validate` tags (see the validation package). It is the usual first line of a
@@ -50,10 +46,33 @@ const validationResponderKey = "torque.validation_responder"
 // SetValidationResponder installs the responder for this request.
 func (c *Context) SetValidationResponder(fn ValidationResponder) { c.Set(validationResponderKey, fn) }
 
+// asValidation finds *validation.Errors in err's chain. Unlike errors.As it
+// doesn't allocate, which keeps the 404 path (and every other error) fast.
+func asValidation(err error) *validation.Errors {
+	for err != nil {
+		switch e := err.(type) { //nolint:errorlint // walks the wrap chain itself, without allocating
+		case *validation.Errors:
+			return e
+		case interface{ Unwrap() error }:
+			err = e.Unwrap()
+		case interface{ Unwrap() []error }:
+			for _, inner := range e.Unwrap() {
+				if v := asValidation(inner); v != nil {
+					return v
+				}
+			}
+			return nil
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
 // handleValidation renders validation errors and reports whether err was one.
 func handleValidation(c *Context, err error) bool {
-	var verr *validation.Errors
-	if !errors.As(err, &verr) {
+	verr := asValidation(err)
+	if verr == nil {
 		return false
 	}
 	if c.res.committed {

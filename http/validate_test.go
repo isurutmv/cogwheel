@@ -2,6 +2,8 @@ package http
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -108,5 +110,20 @@ func TestValidateBrowser(t *testing.T) {
 	r2.ServeHTTP(rec, req)
 	if rec.Code != 303 || rec.Header().Get("Location") != "/posts/create" || !got.Has("title") {
 		t.Errorf("responder: %d %v", rec.Code, got)
+	}
+}
+
+func TestAsValidationUnwraps(t *testing.T) {
+	v := validation.NewErrors()
+	v.Add("x", "bad")
+	wrapped := fmt.Errorf("saving: %w", v)
+	joined := errors.Join(errors.New("other"), wrapped)
+	for _, err := range []error{v, wrapped, joined} {
+		if asValidation(err) != v {
+			t.Errorf("asValidation(%v) didn't find the errors", err)
+		}
+	}
+	if asValidation(ErrNotFound) != nil || asValidation(nil) != nil {
+		t.Error("false positive")
 	}
 }
