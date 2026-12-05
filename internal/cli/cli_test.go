@@ -222,6 +222,11 @@ func TestEndToEnd(t *testing.T) {
 		{"make:session-table"},
 		{"make:policy", "Product"},
 		{"make:auth"},
+		{"make:job", "SendReceipt"},
+		{"make:event", "OrderPlaced"},
+		{"make:listener", "EmailReceipt", "--event=OrderPlaced", "--queued"},
+		{"make:listener", "AuditOrder", "--event=OrderPlaced"},
+		{"make:notification", "OrderShipped"},
 	} {
 		if code, out := runCLI(t, ctx, args...); code != 0 {
 			t.Fatalf("%v failed:\n%s", args, out)
@@ -298,11 +303,17 @@ func TestEndToEnd(t *testing.T) {
 	if out := runBin("migrate", "--seed"); !strings.Contains(out, "create_users_table") || !strings.Contains(out, "DatabaseSeeder") {
 		t.Errorf("migrate --seed: %s", out)
 	}
-	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 5 {
+	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 8 {
 		t.Errorf("migrate:status: %s", out)
 	}
 	if out := runBin("db:show", "--counts"); !strings.Contains(out, "users") || !strings.Contains(out, "10") {
 		t.Errorf("db:show: %s", out)
+	}
+	if out := runBin("queue:work", "--stop-when-empty"); !strings.Contains(out, "Worker stopped") {
+		t.Errorf("queue:work: %s", out)
+	}
+	if out := runBin("schedule:list"); !strings.Contains(out, "No tasks are scheduled") {
+		t.Errorf("schedule:list: %s", out)
 	}
 	if out := runBin("migrate:rollback"); !strings.Contains(out, "add_sku_to_products_table") {
 		t.Errorf("migrate:rollback: %s", out)

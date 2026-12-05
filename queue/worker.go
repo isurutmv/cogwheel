@@ -70,7 +70,7 @@ func (m *Manager) Work(ctx context.Context, o WorkerOptions) error {
 		o.Queues = []string{cc.Queue}
 	}
 	if o.Timeout >= cc.RetryAfter {
-		m.logger.Warn("queue: the job timeout should be shorter than the connection's retry-after, or a slow job may run twice",
+		m.log().Warn("queue: the job timeout should be shorter than the connection's retry-after, or a slow job may run twice",
 			"timeout", o.Timeout, "retry_after", cc.RetryAfter)
 	}
 
@@ -92,7 +92,7 @@ func (m *Manager) Work(ctx context.Context, o WorkerOptions) error {
 				r, err := m.next(wctx, d, o.Queues)
 				if err != nil {
 					if wctx.Err() == nil {
-						m.logger.Error("queue: taking a job failed", "connection", name, "error", err)
+						m.log().Error("queue: taking a job failed", "connection", name, "error", err)
 						sleep(wctx, o.Sleep)
 					}
 					continue
@@ -178,7 +178,7 @@ func (m *Manager) run(ctx context.Context, p *Payload, o WorkerOptions) result {
 		case err = <-done: // it returned as the deadline passed
 		case <-time.After(50 * time.Millisecond):
 			err = fmt.Errorf("queue: %s timed out after %s (Handle should return when its context is done)", p.Job, timeout)
-			m.logger.Warn("queue: job timed out and is still running", "job", p.Job, "uuid", p.UUID, "timeout", timeout)
+			m.log().Warn("queue: job timed out and is still running", "job", p.Job, "uuid", p.UUID, "timeout", timeout)
 		}
 	}
 	if err != nil && errors.Is(err, context.DeadlineExceeded) && errors.Is(jctx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
@@ -193,7 +193,7 @@ func (m *Manager) process(ctx context.Context, conn string, d Driver, r *Reserve
 	o.defaults()
 	var p Payload
 	if err := json.Unmarshal(r.Payload, &p); err != nil {
-		m.logger.Error("queue: corrupt payload; recorded as failed", "connection", conn, "queue", r.Queue, "error", err)
+		m.log().Error("queue: corrupt payload; recorded as failed", "connection", conn, "queue", r.Queue, "error", err)
 		_ = m.failed.Log(ctx, FailedJob{UUID: newUUID(), Connection: conn, Queue: r.Queue, Payload: r.Payload,
 			Exception: err.Error(), FailedAt: time.Now()})
 		_ = d.Ack(ctx, r)
@@ -202,7 +202,7 @@ func (m *Manager) process(ctx context.Context, conn string, d Driver, r *Reserve
 	p.Attempts, p.Connection, p.Queue = r.Attempts, conn, r.Queue
 	started := time.Now()
 	res := m.run(ctx, &p, o)
-	log := m.logger.With("job", p.Job, "uuid", p.UUID, "queue", p.Queue, "attempt", p.Attempts)
+	log := m.log().With("job", p.Job, "uuid", p.UUID, "queue", p.Queue, "attempt", p.Attempts)
 
 	var rel releaseAfter
 	var permanent failNow
@@ -252,12 +252,12 @@ func backoff(fromJob []int64, fromWorker []time.Duration, attempt int) time.Dura
 
 // fail runs the job's Failed hook, records it and updates its batch.
 func (m *Manager) fail(ctx context.Context, p *Payload, res result) {
-	m.logger.Error("queue: failed", "job", p.Job, "uuid", p.UUID, "queue", p.Queue, "attempts", p.Attempts, "error", res.err)
+	m.log().Error("queue: failed", "job", p.Job, "uuid", p.UUID, "queue", p.Queue, "attempts", p.Attempts, "error", res.err)
 	if h, ok := res.job.(HasFailed); ok {
 		func() {
 			defer func() {
 				if v := recover(); v != nil {
-					m.logger.Error("queue: Failed hook panicked", "job", p.Job, "panic", v)
+					m.log().Error("queue: Failed hook panicked", "job", p.Job, "panic", v)
 				}
 			}()
 			h.Failed(ctx, res.err)
@@ -267,7 +267,7 @@ func (m *Manager) fail(ctx context.Context, p *Payload, res result) {
 		raw, _ := json.Marshal(p)
 		if err := m.failed.Log(ctx, FailedJob{UUID: p.UUID, Connection: p.Connection, Queue: p.Queue,
 			Payload: raw, Exception: res.err.Error(), FailedAt: time.Now()}); err != nil {
-			m.logger.Error("queue: recording the failed job failed", "uuid", p.UUID, "error", err)
+			m.log().Error("queue: recording the failed job failed", "uuid", p.UUID, "error", err)
 		}
 	}
 	if p.Batch != "" {

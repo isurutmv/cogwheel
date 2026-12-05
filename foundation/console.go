@@ -18,6 +18,7 @@ import (
 
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/queue"
 	"github.com/isurutmv/torque/schedule"
 )
 
@@ -76,6 +77,7 @@ func (a *Application) Console() *console.Application {
 			}),
 		)
 		a.schedule(s)
+		a.sched = s
 		con.Add(schedule.Commands(s)...)
 	}
 	return con
@@ -86,7 +88,10 @@ func (a *Application) Console() *console.Application {
 type serveCommand struct{ app *Application }
 
 func (*serveCommand) Signature() string {
-	return "serve {--addr= : The address to listen on (default: APP_ADDR or :8000)}"
+	return `serve
+		{--addr= : The address to listen on (default: APP_ADDR or :8000)}
+		{--queue : Also run a queue worker in this process (for development)}
+		{--schedule : Also run the scheduler in this process (for development)}`
 }
 func (*serveCommand) Description() string { return "Serve the application over HTTP" }
 func (*serveCommand) skipBoot()           {}
@@ -94,6 +99,23 @@ func (*serveCommand) skipBoot()           {}
 func (s *serveCommand) Handle(c *console.Context) error {
 	if addr := c.Option("addr"); addr != "" {
 		s.app.config.Server.Addr = addr
+	}
+	if c.Flag("queue") || c.Flag("schedule") {
+		if err := s.app.Boot(); err != nil {
+			return err
+		}
+	}
+	if c.Flag("queue") {
+		if q := queue.Default(); q.DefaultConnection() != "sync" {
+			go func() {
+				if err := q.Work(c.Context(), queue.WorkerOptions{Concurrency: 2}); err != nil {
+					s.app.logger.Error("queue worker stopped", "error", err)
+				}
+			}()
+		}
+	}
+	if c.Flag("schedule") && s.app.sched != nil {
+		go func() { _ = s.app.sched.Work(c.Context()) }()
 	}
 	err := s.app.Serve(c.Context())
 	if errors.Is(err, context.Canceled) {

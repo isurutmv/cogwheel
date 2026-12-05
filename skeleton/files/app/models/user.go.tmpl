@@ -1,8 +1,11 @@
 package models
 
 import (
+	"strconv"
 	"time"
 
+	"github.com/isurutmv/torque/mail"
+	"github.com/isurutmv/torque/notify"
 	"github.com/isurutmv/torque/orm"
 )
 
@@ -49,4 +52,15 @@ func (u *User) AuthEmailVerified() bool { return u.EmailVerifiedAt != nil }
 func (u *User) MarkAuthEmailVerified() {
 	now := time.Now()
 	u.EmailVerifiedAt = &now
+}
+
+// RouteNotificationFor says where notifications go: notify.Send(ctx, user, n).
+func (u *User) RouteNotificationFor(channel string) any {
+	switch channel {
+	case "mail":
+		return mail.Addr(u.Email, u.Name)
+	case "database":
+		return notify.DatabaseRoute{Type: "users", ID: strconv.FormatInt(u.ID, 10)}
+	}
+	return nil
 }

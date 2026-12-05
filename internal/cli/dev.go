@@ -284,7 +284,9 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 
 func (s *devServer) start(bin string) error {
 	// The dev server manages the app's lifetime itself (graceful stop, then kill).
-	cmd := exec.Command(bin, "serve") //nolint:noctx // see stop()
+	// The app's own worker and scheduler run inside the dev server, so queued
+	// jobs and scheduled tasks work without more terminals.
+	cmd := exec.Command(bin, "serve", "--queue", "--schedule") //nolint:noctx // see stop()
 	cmd.Dir = s.p.root
 	cmd.Env = append(os.Environ(), "APP_ADDR="+s.appAddr)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr

@@ -8,7 +8,7 @@ import (
 )
 
 // Session configures sessions for the web routes. Drivers: file, cookie,
-// database (run `torque make:session-table` first) and memory.
+// database (run `torque make:session-table` first), redis and memory.
 func Session() session.Config {
 	return session.Config{
 		Driver:        env.String("SESSION_DRIVER", "file"),
