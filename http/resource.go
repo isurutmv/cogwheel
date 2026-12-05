@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -25,13 +26,36 @@ type (
 type ResourceOption func(*resourceConfig)
 
 type resourceConfig struct {
-	param string
+	param  string
+	only   []string
+	except []string
+}
+
+func (c *resourceConfig) allowed(action string) bool {
+	if len(c.only) > 0 && !slices.Contains(c.only, action) {
+		return false
+	}
+	return !slices.Contains(c.except, action)
 }
 
 // ResourceParam overrides the route parameter name, which defaults to the singular
 // form of the resource name ("photos" -> "photo").
 func ResourceParam(name string) ResourceOption {
 	return func(c *resourceConfig) { c.param = name }
+}
+
+// Only registers just the named actions, so the others can get different
+// middleware:
+//
+//	r.Resource("posts", ctl, http.Only("index", "show"))
+//	r.Middleware(auth.Authenticate()).Resource("posts", ctl, http.Except("index", "show"))
+func Only(actions ...string) ResourceOption {
+	return func(c *resourceConfig) { c.only = append(c.only, actions...) }
+}
+
+// Except skips the named actions.
+func Except(actions ...string) ResourceOption {
+	return func(c *resourceConfig) { c.except = append(c.except, actions...) }
 }
 
 // Resource registers conventional CRUD routes for a controller. Only actions the
@@ -68,30 +92,34 @@ func (r *Router) resource(name string, controller any, forms bool, opts []Resour
 	if strings.HasPrefix(ctrlName, "*") {
 		ctrlName = "(" + ctrlName + ")"
 	}
-	add := func(rt *Route, action string) {
+	add := func(action string, register func() *Route) {
+		if !cfg.allowed(action) {
+			return
+		}
+		rt := register()
 		rt.label = ctrlName + "." + strings.ToUpper(action[:1]) + action[1:]
 		routes = append(routes, rt.Name(base+"."+action))
 	}
 	if c, ok := controller.(ResourceIndexer); ok {
-		add(r.Get(collection, c.Index), "index")
+		add("index", func() *Route { return r.Get(collection, c.Index) })
 	}
 	if c, ok := controller.(ResourceCreator); ok && forms {
-		add(r.Get(collection+"/create", c.Create), "create")
+		add("create", func() *Route { return r.Get(collection+"/create", c.Create) })
 	}
 	if c, ok := controller.(ResourceStorer); ok {
-		add(r.Post(collection, c.Store), "store")
+		add("store", func() *Route { return r.Post(collection, c.Store) })
 	}
 	if c, ok := controller.(ResourceShower); ok {
-		add(r.Get(member, c.Show), "show")
+		add("show", func() *Route { return r.Get(member, c.Show) })
 	}
 	if c, ok := controller.(ResourceEditor); ok && forms {
-		add(r.Get(member+"/edit", c.Edit), "edit")
+		add("edit", func() *Route { return r.Get(member+"/edit", c.Edit) })
 	}
 	if c, ok := controller.(ResourceUpdater); ok {
-		add(r.Match([]string{MethodPut, MethodPatch}, member, c.Update), "update")
+		add("update", func() *Route { return r.Match([]string{MethodPut, MethodPatch}, member, c.Update) })
 	}
 	if c, ok := controller.(ResourceDestroyer); ok {
-		add(r.Delete(member, c.Destroy), "destroy")
+		add("destroy", func() *Route { return r.Delete(member, c.Destroy) })
 	}
 	if len(routes) == 0 {
 		panic("torque/http: resource " + name + ": controller implements no resource actions")

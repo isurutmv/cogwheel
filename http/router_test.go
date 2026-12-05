@@ -309,6 +309,30 @@ func TestResource(t *testing.T) {
 	}
 }
 
+func TestResourceOnlyExcept(t *testing.T) {
+	r := NewRouter()
+	locked := func(next HandlerFunc) HandlerFunc {
+		return func(c *Context) error { return c.String(401, "locked") }
+	}
+	r.Resource("photos", photoController{}, Only("index", "show"))
+	r.Middleware(locked).Resource("photos", photoController{}, Except("index", "show"))
+	for _, tc := range []struct{ method, path, want string }{
+		{"GET", "/photos", "index"},
+		{"GET", "/photos/3", "show 3"},
+		{"GET", "/photos/create", "locked"},
+		{"POST", "/photos", "locked"},
+		{"PUT", "/photos/3", "locked"},
+		{"DELETE", "/photos/3", "locked"},
+	} {
+		if rec := do(t, r, tc.method, tc.path); rec.Body.String() != tc.want {
+			t.Errorf("%s %s = %q, want %q", tc.method, tc.path, rec.Body.String(), tc.want)
+		}
+	}
+	if u, err := r.URL("photos.create"); err != nil || u != "/photos/create" {
+		t.Errorf("URL = %q, %v", u, err)
+	}
+}
+
 func TestSingular(t *testing.T) {
 	// Irregular words ("status", "news") need ResourceParam.
 	for in, want := range map[string]string{"photos": "photo", "categories": "category", "boxes": "box", "addresses": "address", "sheep": "sheep", "glass": "glass", "blog-posts": "blog_post"} {
