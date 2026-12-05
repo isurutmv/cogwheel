@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -117,4 +118,14 @@ func (m *Manager) Close() error {
 		delete(m.conns, name)
 	}
 	return errors.Join(errs...)
+}
+
+// CountMatching is DB.CountMatching on the default connection, so the manager can
+// be the validation package's PresenceVerifier.
+func (m *Manager) CountMatching(ctx context.Context, table, column string, value any, ignoreColumn string, ignoreValue any) (int64, error) {
+	db, err := m.Connection("")
+	if err != nil {
+		return 0, err
+	}
+	return db.CountMatching(ctx, table, column, value, ignoreColumn, ignoreValue)
 }

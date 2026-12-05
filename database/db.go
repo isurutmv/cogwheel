@@ -239,3 +239,14 @@ func (db *DB) Scan(ctx context.Context, dest any, query string, args ...any) err
 	}
 	return scanInto(rows, dest)
 }
+
+// CountMatching counts rows of table whose column equals value, skipping rows
+// whose ignoreColumn equals ignoreValue when ignoreColumn is set. It makes *DB a
+// validation.PresenceVerifier, for the unique and exists rules.
+func (db *DB) CountMatching(ctx context.Context, table, column string, value any, ignoreColumn string, ignoreValue any) (int64, error) {
+	q := db.Table(table).Where(column, value)
+	if ignoreColumn != "" {
+		q.Where(ignoreColumn, "<>", ignoreValue)
+	}
+	return q.Count(ctx)
+}

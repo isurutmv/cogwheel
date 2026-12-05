@@ -140,6 +140,10 @@ func DefaultErrorHandler(c *Context, err error) {
 		return
 	}
 
+	if handleValidation(c, err) {
+		return
+	}
+
 	code, message, public := classify(err)
 	if code >= 500 {
 		logError(c, code, err)
