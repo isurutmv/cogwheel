@@ -43,6 +43,11 @@ func boot() {
 	if strings.Count(got, `"example.com/app/app/models"`) != 1 || strings.Count(got, line) != 1 {
 		t.Errorf("duplicated lines:\n%s", got)
 	}
+	// Each import joins its group.
+	if !strings.Contains(got, "\"github.com/isurutmv/torque/authz\"\n\t\"github.com/isurutmv/torque/foundation\"\n\n") ||
+		!strings.Contains(got, "\"example.com/app/app/models\"\n\t\"example.com/app/app/policies\"\n)") {
+		t.Errorf("imports in the wrong groups:\n%s", got)
+	}
 
 	if got := addImports("package x\n\nimport \"fmt\"\n\nfunc f() {}\n", []string{"strings"}); !strings.Contains(got, "import (\n\t\"fmt\"\n\t\"strings\"\n)") {
 		t.Errorf("single import:\n%s", got)
