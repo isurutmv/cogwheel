@@ -20,6 +20,11 @@
 - [Logging](logging.md): channels, formats, daily files
 - [Console commands](console.md): writing commands, signatures, prompts
 
+**Security**
+
+- [Hashing](hashing.md): password hashing with PBKDF2, bcrypt and argon2id
+- [Authentication](auth.md): sessions and remember me, API tokens, JWTs, password resets, email verification, signed URLs
+
 **Database**
 
 - [Database and query builder](database.md): connections, queries, transactions, replicas

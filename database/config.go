@@ -105,6 +105,10 @@ func (c Connection) dsn(driver, host, basePath string) (string, error) {
 		params := url.Values{}
 		params.Add("_pragma", "foreign_keys(1)")
 		params.Add("_pragma", "busy_timeout(5000)")
+		// Write times in a format SQLite and the driver read back; the driver's
+		// default is time.Time.String(), which it can't parse once the time has a
+		// zone name or a monotonic clock reading.
+		params.Set("_time_format", "sqlite")
 		if path != ":memory:" {
 			params.Add("_pragma", "journal_mode(WAL)")
 			params.Add("_pragma", "synchronous(NORMAL)")
