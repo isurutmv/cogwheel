@@ -40,6 +40,7 @@
 - [Queues](queues.md): jobs, workers, retries, chains, batches, failed jobs
 - [Events](events.md): events, listeners, queued listeners
 - [Task scheduling](scheduling.md): a timetable in Go, schedule:run and schedule:work, overlap locks
+- [Mail](mail.md): SMTP, SES, Mailgun, Postmark, Resend; templates, queued mail, local preview
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).
