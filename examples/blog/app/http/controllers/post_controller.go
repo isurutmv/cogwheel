@@ -3,6 +3,8 @@ package controllers
 import (
 	"context"
 
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/authz"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/i18n"
@@ -13,7 +15,8 @@ import (
 	"github.com/isurutmv/torque/examples/blog/app/models"
 )
 
-// PostController is the server-rendered posts resource: r.Resource("posts", ...).
+// PostController is the server-rendered posts resource. Reading is public;
+// writing needs a logged-in user, and PostPolicy decides who may change a post.
 type PostController struct{}
 
 // Index lists posts, newest first, with search and a tag filter: GET /posts
@@ -35,7 +38,10 @@ func (ctl *PostController) Index(c *http.Context) error {
 	if err != nil {
 		return err
 	}
-	return c.View("posts/index", http.Map{"posts": page, "tags": tags, "search": search, "tag": tag})
+	return c.View("posts/index", http.Map{
+		"posts": page, "tags": tags, "search": search, "tag": tag,
+		"newPost": (*models.Post)(nil), // for {{.auth.Can "create" .newPost}}
+	})
 }
 
 // Show displays a post with its comments: GET /posts/{post}
@@ -50,16 +56,23 @@ func (ctl *PostController) Show(c *http.Context) error {
 
 // Create shows the new post form: GET /posts/create
 func (ctl *PostController) Create(c *http.Context) error {
+	if err := authz.Authorize(c, "create", (*models.Post)(nil)); err != nil {
+		return err
+	}
 	return ctl.form(c, "posts/create", &models.Post{Published: true})
 }
 
 // Store saves a new post: POST /posts
 func (ctl *PostController) Store(c *http.Context) error {
+	if err := authz.Authorize(c, "create", (*models.Post)(nil)); err != nil {
+		return err
+	}
 	var req requests.PostRequest
 	if err := c.Validate(&req); err != nil {
 		return err // back to the form, with errors and input
 	}
-	post := &models.Post{UserID: req.UserID, Title: req.Title, Body: req.Body, Published: req.Published}
+	author := auth.User[*models.User](c)
+	post := &models.Post{UserID: author.ID, Title: req.Title, Body: req.Body, Published: req.Published}
 	err := orm.Transaction(c, func(ctx context.Context) error {
 		if err := models.Posts.Insert(ctx, post); err != nil {
 			return err
@@ -79,6 +92,9 @@ func (ctl *PostController) Edit(c *http.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := authz.Authorize(c, "update", post); err != nil {
+		return err
+	}
 	return ctl.form(c, "posts/edit", post)
 }
 
@@ -88,11 +104,14 @@ func (ctl *PostController) Update(c *http.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := authz.Authorize(c, "update", post); err != nil {
+		return err
+	}
 	var req requests.PostRequest
 	if err := c.Validate(&req); err != nil {
 		return err
 	}
-	post.UserID, post.Title, post.Body, post.Published = req.UserID, req.Title, req.Body, req.Published
+	post.Title, post.Body, post.Published = req.Title, req.Body, req.Published
 	err = orm.Transaction(c, func(ctx context.Context) error {
 		if err := models.Posts.Save(ctx, post); err != nil {
 			return err
@@ -112,6 +131,9 @@ func (ctl *PostController) Destroy(c *http.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := authz.Authorize(c, "delete", post); err != nil {
+		return err
+	}
 	if err := models.Posts.Delete(c, post); err != nil {
 		return err
 	}
@@ -120,11 +142,7 @@ func (ctl *PostController) Destroy(c *http.Context) error {
 }
 
 func (ctl *PostController) form(c *http.Context, view string, post *models.Post) error {
-	users, err := models.Users.Query().OrderBy(models.Users.Name.Asc()).Get(c)
-	if err != nil {
-		return err
-	}
-	return c.View(view, http.Map{"post": post, "users": users, "tags": models.TagNames(post)})
+	return c.View(view, http.Map{"post": post, "tags": models.TagNames(post)})
 }
 
 func findPost(c *http.Context, rels ...orm.Eager[models.Post]) (*models.Post, error) {

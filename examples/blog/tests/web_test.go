@@ -17,6 +17,7 @@ import (
 	"github.com/isurutmv/torque/database/migrate"
 	"github.com/isurutmv/torque/database/seed"
 
+	"github.com/isurutmv/torque/examples/blog/app/models"
 	"github.com/isurutmv/torque/examples/blog/bootstrap"
 	"github.com/isurutmv/torque/examples/blog/database/migrations"
 	"github.com/isurutmv/torque/examples/blog/database/seeders"
@@ -123,22 +124,33 @@ func TestBlogWeb(t *testing.T) {
 				t.Errorf("POST without token = %d, want 419", code)
 			}
 
+			// Writing needs an account: guests are sent to log in, then back.
+			code, _, loc := b.do("GET", "/posts/create", nil)
+			if !redirect(code) || loc != "/login" {
+				t.Fatalf("guest create = %d -> %q", code, loc)
+			}
+			_, login, _ := b.do("GET", "/login", nil)
+			code, _, loc = b.do("POST", "/login", url.Values{"_token": {token(t, login)}, "email": {"demo@example.com"}, "password": {"password"}})
+			if !redirect(code) || loc != "/posts/create" {
+				t.Fatalf("login = %d -> %q", code, loc)
+			}
+
 			_, form, _ := b.do("GET", "/posts/create", nil)
+			mustContain(t, form, "Demo Author") // in the top bar
 			tok := token(t, form)
-			code, _, loc := b.do("POST", "/posts", url.Values{"_token": {tok}, "title": {"Hi <b>"}, "body": {"short"}})
+			code, _, loc = b.do("POST", "/posts", url.Values{"_token": {tok}, "title": {"Hi <b>"}, "body": {"short"}})
 			if !redirect(code) || loc != "/posts/create" {
 				t.Fatalf("invalid store = %d -> %q", code, loc)
 			}
 			_, form, _ = b.do("GET", "/posts/create", nil)
 			mustContain(t, form,
-				"The author field is required.",
 				"The text field must be at least 10 characters.",
 				`value="Hi &lt;b&gt;"`, // old input, escaped
 				">short</textarea>",
 			)
 
 			code, _, loc = b.do("POST", "/posts", url.Values{
-				"_token": {tok}, "user_id": {"1"}, "title": {"Server-rendered Go"},
+				"_token": {tok}, "title": {"Server-rendered Go"},
 				"body": {"Forms, sessions and CSRF in one place."}, "tags": {"Go, Web"}, "published": {"1"},
 			})
 			if !redirect(code) || !strings.HasPrefix(loc, "/posts/") {
@@ -166,7 +178,7 @@ func TestBlogWeb(t *testing.T) {
 			_, edit, _ := b.do("GET", postURL+"/edit", nil)
 			mustContain(t, edit, `value="Server-rendered Go"`, `value="go, web"`, `name="_method" value="PUT"`, "checked")
 			code, _, loc = b.do("POST", postURL, url.Values{
-				"_token": {tok}, "_method": {"PUT"}, "user_id": {"2"}, "title": {"Edited title"},
+				"_token": {tok}, "_method": {"PUT"}, "title": {"Edited title"},
 				"body": {"Forms, sessions and CSRF in one place."}, "tags": {"go"},
 			})
 			if !redirect(code) || loc != postURL {
@@ -181,10 +193,34 @@ func TestBlogWeb(t *testing.T) {
 			// Spanish, including validation messages.
 			_, es, _ := b.do("GET", "/posts/create?lang=es", nil)
 			mustContain(t, es, `<html lang="es">`, "Nuevo artículo")
-			b.do("POST", "/posts", url.Values{"_token": {tok}, "user_id": {"999"}})
+			b.do("POST", "/posts", url.Values{"_token": {tok}})
 			_, es, _ = b.do("GET", "/posts/create", nil)
-			mustContain(t, es, "El autor seleccionado no es válido.", "El campo título es obligatorio.")
+			mustContain(t, es, "El campo título es obligatorio.", "Cerrar sesión")
 			b.do("GET", "/posts?lang=en", nil)
+
+			// Other users see no edit button and can't edit or delete (PostPolicy).
+			other, err := models.Users.Find(ctx, 2)
+			if err != nil {
+				t.Fatal(err)
+			}
+			jar2, _ := cookiejar.New(nil)
+			b2 := &browser{t: t, base: srv.URL, client: &nethttp.Client{
+				Jar:           jar2,
+				CheckRedirect: func(*nethttp.Request, []*nethttp.Request) error { return nethttp.ErrUseLastResponse },
+			}}
+			_, login2, _ := b2.do("GET", "/login", nil)
+			b2.do("POST", "/login", url.Values{"_token": {token(t, login2)}, "email": {other.Email}, "password": {"password"}})
+			_, page2, _ := b2.do("GET", postURL, nil)
+			mustContain(t, page2, other.Name)
+			if strings.Contains(page2, postURL+"/edit") {
+				t.Error("edit link shown to someone else")
+			}
+			if code, _, _ := b2.do("GET", postURL+"/edit", nil); code != 403 {
+				t.Errorf("someone else's edit form = %d, want 403", code)
+			}
+			if code, _, _ := b2.do("POST", postURL, url.Values{"_token": {token(t, page2)}, "_method": {"DELETE"}}); code != 403 {
+				t.Errorf("deleting someone else's post = %d, want 403", code)
+			}
 
 			// Delete through DELETE (method override): soft delete, then a custom 404.
 			code, _, loc = b.do("POST", postURL, url.Values{"_token": {tok}, "_method": {"DELETE"}})

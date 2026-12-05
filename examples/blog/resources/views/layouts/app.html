@@ -13,8 +13,17 @@
     <a class="brand" href="{{route "home"}}">{{.appName}}</a>
     <nav>
       <a href="{{route "posts.index"}}" {{if .request.RouteIs "posts.*"}}class="active"{{end}}>{{.lang.T "nav.posts"}}</a>
-      <a href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>
+      {{if and .auth .auth.Check}}<a href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>{{end}}
     </nav>
+    <span class="account">
+      {{if and .auth .auth.Check}}
+        <a href="{{route "dashboard"}}">{{.auth.User.Name}}</a>
+        <form method="POST" action="{{route "logout"}}">{{.csrf_field}}<button class="link-button">{{.lang.T "Log out"}}</button></form>
+      {{else}}
+        <a href="{{route "login"}}">{{.lang.T "Log in"}}</a>
+        <a href="{{route "register"}}">{{.lang.T "Register"}}</a>
+      {{end}}
+    </span>
     <span class="langs">
       <a href="?lang=en" {{if eq .locale "en"}}class="active"{{end}}>EN</a>
       <a href="?lang=es" {{if eq .locale "es"}}class="active"{{end}}>ES</a>

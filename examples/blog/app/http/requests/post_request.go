@@ -3,9 +3,9 @@ package requests
 
 import "strings"
 
-// PostRequest is the create and edit post form.
+// PostRequest is the create and edit post form. The author is the logged-in
+// user.
 type PostRequest struct {
-	UserID    int64  `form:"user_id" validate:"required|exists:users,id"`
 	Title     string `form:"title" validate:"required|max:120"`
 	Body      string `form:"body" validate:"required|min:10"`
 	Published bool   `form:"published"`
