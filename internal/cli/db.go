@@ -174,7 +174,23 @@ var (
 	changeRe = regexp.MustCompile(`_(?:to|from|in|on)_(\w+?)(?:_table)?$`)
 )
 
+// ---- make:session-table ---------------------------------------------------------
+
+type makeSessionTableCommand struct{}
+
+func (*makeSessionTableCommand) Signature() string { return "make:session-table" }
+func (*makeSessionTableCommand) Description() string {
+	return "Create a migration for the database session driver"
+}
+func (*makeSessionTableCommand) Handle(c *console.Context) error {
+	return makeMigrationWith(c, "create_sessions_table", "", "", "migration.sessions")
+}
+
 func makeMigration(c *console.Context, rawName, create, table string) error {
+	return makeMigrationWith(c, rawName, create, table, "")
+}
+
+func makeMigrationWith(c *console.Context, rawName, create, table, forceStub string) error {
 	p, err := findProject(mustGetwd())
 	if err != nil {
 		return err
@@ -198,6 +214,8 @@ func makeMigration(c *console.Context, rawName, create, table string) error {
 	}
 	stub := "migration.blank"
 	switch {
+	case forceStub != "":
+		stub = forceStub
 	case create != "":
 		stub = "migration.create"
 	case table != "":

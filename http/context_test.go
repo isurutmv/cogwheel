@@ -385,3 +385,26 @@ func TestContextMethodsAfterRelease(t *testing.T) {
 		t.Error("a recycled Context should behave like context.Background()")
 	}
 }
+
+func TestBeforeWrite(t *testing.T) {
+	r := NewRouter()
+	r.Use(func(next HandlerFunc) HandlerFunc {
+		return func(c *Context) error {
+			c.Response().BeforeWrite(func() { c.SetHeader("X-Hook", c.Path()) })
+			err := next(c)
+			c.Response().Commit()
+			return err
+		}
+	})
+	r.Get("/write", func(c *Context) error { return c.String(200, "ok") })
+	r.Get("/silent", func(c *Context) error { return nil })
+	r.Get("/fail", func(c *Context) error { return ErrNotFound })
+	r.Build()
+	for _, path := range []string{"/write", "/silent", "/fail"} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Header().Get("X-Hook") != path {
+			t.Errorf("%s: hook header = %q", path, rec.Header().Get("X-Hook"))
+		}
+	}
+}

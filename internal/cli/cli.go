@@ -39,6 +39,7 @@ func newApp() *console.Application {
 		&makeMigrationCommand{},
 		&makeSeederCommand{},
 		&makeFactoryCommand{},
+		&makeSessionTableCommand{},
 		&generateCommand{},
 	)
 	app.Fallback = runProjectCommand
