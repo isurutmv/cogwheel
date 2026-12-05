@@ -37,6 +37,7 @@
 **Infrastructure**
 
 - [Cache](cache.md): file, memory, database and Redis stores; Remember, tags, atomic locks
+- [Queues](queues.md): jobs, workers, retries, chains, batches, failed jobs
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

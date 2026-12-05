@@ -101,6 +101,8 @@ func (c *compiler) selectStmt(b *Builder) {
 	switch {
 	case b.lock == "update" && c.g.driver != SQLite:
 		c.w(" FOR UPDATE")
+	case b.lock == "update-skip" && c.g.driver != SQLite:
+		c.w(" FOR UPDATE SKIP LOCKED")
 	case b.lock == "share" && c.g.driver == MySQL:
 		c.w(" LOCK IN SHARE MODE")
 	case b.lock == "share" && c.g.driver == Postgres:

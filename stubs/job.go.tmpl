@@ -1,0 +1,33 @@
+package [[.Package]]
+
+import "context"
+
+// [[.Name]] is a queued job. Dispatch it from anywhere:
+//
+//	err := queue.Dispatch(ctx, &jobs.[[.Name]]{})
+//
+// and `torque queue:work` runs it. Its exported fields are stored as JSON, so
+// keep them to IDs and plain values, and load models in Handle.
+type [[.Name]] struct {
+	// UserID int64 `json:"user_id"`
+}
+
+// Handle does the work. Return an error to retry the job (see Tries), or
+// queue.Fail(err) to give up at once. Return when ctx is done.
+func (j *[[.Name]]) Handle(ctx context.Context) error {
+	return nil
+}
+
+// Optional settings; delete the ones you don't need.
+
+// Tries is how many times the job may run before it fails for good.
+// func (j *[[.Name]]) Tries() int { return 3 }
+
+// Backoff is how long to wait before each retry; the last delay repeats.
+// func (j *[[.Name]]) Backoff() []time.Duration { return []time.Duration{10 * time.Second, time.Minute} }
+
+// Timeout is how long one run may take.
+// func (j *[[.Name]]) Timeout() time.Duration { return 2 * time.Minute }
+
+// Failed runs once the job has failed for good.
+// func (j *[[.Name]]) Failed(ctx context.Context, err error) {}
