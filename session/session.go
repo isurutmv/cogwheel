@@ -62,12 +62,11 @@ const contextKey = "torque.session"
 // From returns the request's session, or nil when the session middleware isn't
 // installed. ctx is usually the *http.Context.
 func From(ctx context.Context) *Session {
-	if c, ok := ctx.(*http.Context); ok {
+	if c := http.FromContext(ctx); c != nil {
 		if v, ok := c.Get(contextKey); ok {
 			s, _ := v.(*Session)
 			return s
 		}
-		return nil
 	}
 	s, _ := ctx.Value(ctxKey{}).(*Session)
 	return s

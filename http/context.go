@@ -102,7 +102,28 @@ func (c *Context) Done() <-chan struct{} { return c.stdContext().Done() }
 func (c *Context) Err() error { return c.stdContext().Err() }
 
 // Value implements context.Context.
-func (c *Context) Value(key any) any { return c.stdContext().Value(key) }
+func (c *Context) Value(key any) any {
+	if _, ok := key.(selfKey); ok {
+		return c
+	}
+	return c.stdContext().Value(key)
+}
+
+type selfKey struct{}
+
+// FromContext returns the request's *Context from ctx, which may be the
+// *Context itself or a context derived from it (templ, for one, wraps the
+// context components render with). It returns nil outside a request.
+func FromContext(ctx context.Context) *Context {
+	if c, ok := ctx.(*Context); ok {
+		return c
+	}
+	if ctx == nil {
+		return nil
+	}
+	c, _ := ctx.Value(selfKey{}).(*Context)
+	return c
+}
 
 // ---- Request ----------------------------------------------------------------
 

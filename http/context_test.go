@@ -408,3 +408,23 @@ func TestBeforeWrite(t *testing.T) {
 		}
 	}
 }
+
+func TestFromContext(t *testing.T) {
+	type key struct{}
+	r := NewRouter()
+	r.Get("/", func(c *Context) error {
+		derived := context.WithValue(context.WithoutCancel(c), key{}, "x")
+		switch {
+		case FromContext(c) != c:
+			return c.String(500, "the context itself")
+		case FromContext(derived) != c:
+			return c.String(500, "a derived context")
+		case FromContext(context.Background()) != nil:
+			return c.String(500, "outside a request")
+		}
+		return c.String(200, "ok")
+	})
+	if rec := do(t, r, "GET", "/"); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+}
