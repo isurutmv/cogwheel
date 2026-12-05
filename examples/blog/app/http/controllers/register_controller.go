@@ -2,9 +2,11 @@ package controllers
 
 import (
 	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/event"
 	"github.com/isurutmv/torque/hash"
 	"github.com/isurutmv/torque/http"
 
+	"github.com/isurutmv/torque/examples/blog/app/events"
 	"github.com/isurutmv/torque/examples/blog/app/http/requests"
 	"github.com/isurutmv/torque/examples/blog/app/models"
 )
@@ -33,6 +35,10 @@ func (RegisterController) Store(c *http.Context) error {
 		return err
 	}
 	if err := auth.Default().SendVerificationLink(c, user); err != nil {
+		return err
+	}
+	// The queued SendWelcomeEmail listener sends the welcome email.
+	if err := event.Dispatch(c, events.UserRegistered{UserID: user.ID}); err != nil {
 		return err
 	}
 	if err := auth.Login(c, user, false); err != nil {
