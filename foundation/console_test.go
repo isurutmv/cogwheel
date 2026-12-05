@@ -13,6 +13,7 @@ import (
 	"github.com/isurutmv/torque/container"
 	"github.com/isurutmv/torque/foundation"
 	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/schedule"
 )
 
 type postController struct{}
@@ -138,5 +139,45 @@ func TestUserCommandsBootTheApp(t *testing.T) {
 		if !strings.Contains(list, want) {
 			t.Errorf("list missing %q", want)
 		}
+	}
+}
+
+type scheduledGreet struct{ ran *int }
+
+func (*scheduledGreet) Signature() string   { return "app:hello {name}" }
+func (*scheduledGreet) Description() string { return "Greet" }
+func (g *scheduledGreet) Handle(c *console.Context) error {
+	*g.ran++
+	c.Println("hello %s", c.Argument("name"))
+	return nil
+}
+
+func TestSchedule(t *testing.T) {
+	ran := 0
+	app := consoleApp(t).
+		WithCommands(&scheduledGreet{ran: &ran}).
+		WithSchedule(func(s *schedule.Schedule) {
+			s.Command("app:hello world").DailyAt("08:00").Describe("say hello")
+			s.Call("noop", func(context.Context) error { return nil }).EveryFiveMinutes()
+		})
+	code, out, errOut := execute(app, "", "schedule:list")
+	if code != 0 {
+		t.Fatalf("schedule:list = %d: %s", code, errOut)
+	}
+	for _, want := range []string{"0 8 * * *", "app:hello world", "say hello", "*/5 * * * *", "noop", "Next run"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("schedule:list missing %q:\n%s", want, out)
+		}
+	}
+	// schedule:test runs the command task through the app's own console.
+	code, out, errOut = execute(app, "", "schedule:test", "app:hello world")
+	if code != 0 || ran != 1 || !strings.Contains(out, "hello world") {
+		t.Errorf("schedule:test = %d, ran %d\n%s%s", code, ran, out, errOut)
+	}
+	if code, _, _ := execute(app, "", "schedule:test", "missing"); code == 0 {
+		t.Error("unknown task should fail")
+	}
+	if code, _, _ := execute(app, "", "schedule:run"); code != 0 {
+		t.Error("schedule:run")
 	}
 }
