@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/isurutmv/torque/container"
@@ -242,5 +243,81 @@ func TestDefaults(t *testing.T) {
 	}
 	if app.StoragePath("logs", "x.log") != filepath.Join("storage", "logs", "x.log") {
 		t.Fatalf("StoragePath = %q", app.StoragePath("logs", "x.log"))
+	}
+}
+
+type webProvider struct{}
+
+func (webProvider) Register(app *foundation.Application) error {
+	app.UseWeb(func(next http.HandlerFunc) http.HandlerFunc {
+		return func(c *http.Context) error {
+			c.SetHeader("X-Web", "provider")
+			return next(c)
+		}
+	})
+	return nil
+}
+
+func TestUseWeb(t *testing.T) {
+	app := foundation.New(foundation.Config{}).WithProviders(webProvider{}).WithRouting(foundation.Routing{
+		Web: func(r *http.Router) { r.Get("/", func(c *http.Context) error { return c.String(200, "web") }) },
+		API: func(r *http.Router) { r.Get("/ping", func(c *http.Context) error { return c.String(200, "api") }) },
+	})
+	h, err := app.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{"/": "provider", "/api/ping": ""} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Header().Get("X-Web") != want {
+			t.Errorf("%s: X-Web = %q, want %q", path, rec.Header().Get("X-Web"), want)
+		}
+	}
+}
+
+func TestPublicFiles(t *testing.T) {
+	public := fstest.MapFS{
+		"robots.txt":     {Data: []byte("User-agent: *")},
+		"assets/app.css": {Data: []byte("body{}")},
+		".env":           {Data: []byte("SECRET=1")},
+	}
+	app := foundation.New(foundation.Config{}).WithRouting(foundation.Routing{
+		Public: public,
+		Web: func(r *http.Router) {
+			r.Use(func(next http.HandlerFunc) http.HandlerFunc {
+				return func(c *http.Context) error {
+					c.SetHeader("X-Web", "1")
+					return next(c)
+				}
+			})
+			r.Get("/", func(c *http.Context) error { return c.String(200, "home") })
+		},
+	})
+	h, err := app.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(method, p string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(method, p, nil))
+		return rec
+	}
+	if rec := get("GET", "/robots.txt"); rec.Code != 200 || rec.Body.String() != "User-agent: *" || rec.Header().Get("X-Web") != "" {
+		t.Errorf("robots.txt = %d %q (web middleware must not run)", rec.Code, rec.Body)
+	}
+	if rec := get("GET", "/assets/app.css?v=abc"); rec.Code != 200 || !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
+		t.Errorf("versioned asset = %d %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	for _, p := range []string{"/.env", "/assets", "/assets/", "/missing.js", "/../.env"} {
+		if rec := get("GET", p); rec.Code != 404 {
+			t.Errorf("%s = %d, want 404", p, rec.Code)
+		}
+	}
+	if rec := get("POST", "/robots.txt"); rec.Code != 404 {
+		t.Errorf("POST to a public file = %d", rec.Code)
+	}
+	if rec := get("GET", "/"); rec.Body.String() != "home" {
+		t.Errorf("routes still win: %q", rec.Body)
 	}
 }

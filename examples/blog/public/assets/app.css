@@ -60,3 +60,46 @@ a:hover { text-decoration: underline; }
 
 footer { margin-top: 48px; text-align: center; color: var(--muted); font-size: 13px; }
 .env { color: var(--accent); }
+
+/* ---- blog pages ---- */
+body.app { display: block; place-items: normal; }
+.topbar { display: flex; align-items: center; gap: 1.5rem; padding: .9rem 1.5rem; margin: 0; text-align: left; border-bottom: 1px solid var(--border); background: var(--card); }
+.topbar .brand { font-weight: 700; color: var(--text); text-decoration: none; }
+.topbar nav { display: flex; gap: 1rem; flex: 1; }
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover, .topbar a.active { color: var(--text); }
+.topbar a.active { font-weight: 600; }
+.langs { display: flex; gap: .5rem; font-size: .85rem; }
+.page { max-width: 760px; margin: 0 auto; padding: 1.5rem; }
+.page h1 { font-size: 32px; }
+.heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.flash { border: 1px solid #10b98155; background: #10b9811a; color: inherit; padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+.card, .comment { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin: .75rem 0; }
+.card h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card h2 a:hover { color: var(--accent); }
+.meta { color: var(--muted); font-size: .85rem; margin: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.tag { border: 1px solid var(--border); border-radius: 999px; padding: .05rem .6rem; font-size: .8rem; color: var(--muted); text-decoration: none; }
+.tag.active, .tag:hover { border-color: var(--accent); color: var(--accent); }
+.badge { border: 1px solid #f59e0b88; color: #f59e0b; border-radius: 6px; padding: 0 .4rem; font-size: .75rem; vertical-align: middle; }
+.form label { display: block; margin-top: 1rem; font-weight: 600; }
+.form label.check { font-weight: 400; }
+.form input:not([type=checkbox]), .form textarea, .form select, .search input {
+  display: block; width: 100%; margin-top: .3rem; padding: .55rem .7rem; font: inherit;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.form button, .button, .search button {
+  display: inline-block; margin-top: 1rem; padding: .55rem 1rem; font: inherit; cursor: pointer; text-decoration: none;
+  color: #fff; background: var(--accent); border: 0; border-radius: 8px;
+}
+.search { display: flex; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.search input { margin: 0; }
+.search button, .heading .button { margin: 0; white-space: nowrap; }
+.error { color: #ef4444; margin: .25rem 0 0; font-size: .9rem; }
+.actions { display: flex; gap: .75rem; align-items: center; margin-top: 1.5rem; }
+.actions .button { margin: 0; }
+button.danger { background: #dc2626; margin: 0; color: #fff; border: 0; border-radius: 8px; padding: .55rem 1rem; font: inherit; cursor: pointer; }
+.pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; color: var(--muted); }
+.pagination a { color: var(--accent); }
+.empty { color: var(--muted); text-align: center; padding: 2rem 0; }

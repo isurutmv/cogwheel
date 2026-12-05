@@ -217,6 +217,9 @@ func TestEndToEnd(t *testing.T) {
 		{"make:command", "SendReports"},
 		{"make:model", "Product", "--migration", "--factory", "--seeder"},
 		{"make:migration", "add_sku_to_products_table"},
+		{"make:view", "products.index"},
+		{"make:view", "badge", "--component"},
+		{"make:session-table"},
 	} {
 		if code, out := runCLI(t, ctx, args...); code != 0 {
 			t.Fatalf("%v failed:\n%s", args, out)
@@ -228,7 +231,8 @@ func TestEndToEnd(t *testing.T) {
 	if code, _ := runCLI(t, ctx, "make:migration", "add_sku_to_products_table"); code == 0 {
 		t.Fatal("duplicate migration names must be rejected")
 	}
-	for _, f := range []string{"app/models/product_gen.go", "database/factories/product_factory.go", "database/seeders/product_seeder.go"} {
+	for _, f := range []string{"app/models/product_gen.go", "database/factories/product_factory.go", "database/seeders/product_seeder.go",
+		"resources/views/products/index.html", "resources/views/components/badge.html"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("make:model didn't create %s", f)
 		}
@@ -287,7 +291,7 @@ func TestEndToEnd(t *testing.T) {
 	if out := runBin("migrate", "--seed"); !strings.Contains(out, "create_users_table") || !strings.Contains(out, "DatabaseSeeder") {
 		t.Errorf("migrate --seed: %s", out)
 	}
-	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 3 {
+	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 4 {
 		t.Errorf("migrate:status: %s", out)
 	}
 	if out := runBin("db:show", "--counts"); !strings.Contains(out, "users") || !strings.Contains(out, "10") {

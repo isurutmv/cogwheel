@@ -2,22 +2,13 @@
 package routes
 
 import (
-	"io/fs"
-
 	"github.com/isurutmv/torque/http"
 
-	[[.Package]] "[[.Module]]"
 	"[[.Module]]/app/http/controllers"
 )
 
-// Web registers the routes for your web interface.
+// Web registers the routes for your web interface. Files in public/ (assets,
+// favicon, robots.txt) are served automatically; see bootstrap/app.go.
 func Web(r *http.Router) {
 	r.Get("/", controllers.HomeController{}.Index).Name("home")
-
-	public := [[.Package]].Public()
-	if assets, err := fs.Sub(public, "assets"); err == nil {
-		r.StaticFS("/assets", assets)
-	}
-	r.Get("/favicon.ico", func(c *http.Context) error { return c.FileFS(public, "favicon.svg") })
-	r.Get("/robots.txt", func(c *http.Context) error { return c.FileFS(public, "robots.txt") })
 }

@@ -1,0 +1,40 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}{{.post.Title}}{{end}}
+
+{{define "content"}}
+<article class="post">
+  <h1>{{.post.Title}}</h1>
+  <p class="meta">{{with .post.Author}}{{.Name}} · {{end}}{{.post.CreatedAt | date "January 2, 2006"}}</p>
+  <p class="tags">{{range .post.Tags}}<a class="tag" href="{{route "posts.index"}}?tag={{.Name}}">#{{.Name}}</a>{{end}}</p>
+  <div class="body">{{nl2br .post.Body}}</div>
+  <div class="actions">
+    <a class="button" href="{{route "posts.edit" .post.ID}}">{{.lang.T "posts.edit"}}</a>
+    <form method="POST" action="{{route "posts.destroy" .post.ID}}" onsubmit="return confirm('{{.lang.T "posts.confirm_delete"}}')">
+      {{.csrf_field}}
+      {{method_field "DELETE"}}
+      <button class="danger">{{.lang.T "posts.delete"}}</button>
+    </form>
+  </div>
+</article>
+
+<section id="comments">
+  <h2>{{.lang.Choice "comments.count" (len .post.Comments)}}</h2>
+  {{range .post.Comments}}
+    <div class="comment"><strong>{{.AuthorName}}</strong> <span class="meta">{{ago .CreatedAt}}</span><p>{{.Body}}</p></div>
+  {{end}}
+
+  <form class="form" method="POST" action="{{route "posts.comments.store" .post.ID}}">
+    {{.csrf_field}}
+    <label>{{.lang.T "comments.name"}}
+      <input name="author_name" value="{{.old.Get "author_name"}}">
+    </label>
+    {{if .errors.Has "author_name"}}<p class="error">{{.errors.First "author_name"}}</p>{{end}}
+    <label>{{.lang.T "comments.body"}}
+      <textarea name="body" rows="3">{{.old.Get "body"}}</textarea>
+    </label>
+    {{if .errors.Has "body"}}<p class="error">{{.errors.First "body"}}</p>{{end}}
+    <button>{{.lang.T "comments.add"}}</button>
+  </form>
+</section>
+{{end}}

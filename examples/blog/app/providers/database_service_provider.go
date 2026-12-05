@@ -9,6 +9,7 @@ import (
 	"github.com/isurutmv/torque/database/migrate"
 	"github.com/isurutmv/torque/foundation"
 	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/torque/validation"
 
 	"github.com/isurutmv/torque/examples/blog/config"
 	"github.com/isurutmv/torque/examples/blog/database/migrations"
@@ -28,6 +29,7 @@ func (p *DatabaseServiceProvider) Register(app *foundation.Application) error {
 	)
 	container.Instance(app.Container(), manager)
 	orm.Use(manager)
+	validation.UsePresenceVerifier(manager) // the unique and exists rules
 	app.OnShutdown(func(context.Context) error { return manager.Close() })
 	return nil
 }
