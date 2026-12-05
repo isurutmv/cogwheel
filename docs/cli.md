@@ -94,6 +94,7 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque make:controller Admin/UserController` | a controller in the `admin` package |
 | `torque make:middleware EnsureTokenIsValid` | middleware in `app/http/middleware` |
 | `torque make:request StorePostRequest` | an input struct in `app/http/requests` |
+| `torque make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
 | `torque make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
 | `torque make:command SendReports` | a console command, registered in `bootstrap/commands.go` |
 | `torque make:model Post` | a model in `app/models`, plus its typed code |
