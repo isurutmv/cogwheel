@@ -1,0 +1,47 @@
+package [[.Package]]
+
+import (
+	"context"
+
+	"[[.Module]]/app/models"
+)
+
+// [[.Name]] decides what users may do with [[.Model]] models. Its methods are
+// named after abilities, and checked in handlers and templates:
+//
+//	if err := authz.Authorize(c, "update", [[.Var]]); err != nil {
+//		return err // 403
+//	}
+//
+//	{{if .auth.Can "update" .[[.Var]]}}<a href="...">Edit</a>{{end}}
+//
+// Abilities that need no [[.Model]] pass a typed nil:
+// authz.Allows(c, "create", (*models.[[.Model]])(nil)). Return false, or an error
+// such as authz.Forbidden("...") or authz.NotFound(), to deny. Guests are always
+// denied. Delete the methods you don't need.
+type [[.Name]] struct{}
+
+// ViewAny decides whether the user may list [[.Model]] models.
+func ([[.Name]]) ViewAny(ctx context.Context, user *models.User) bool {
+	return true
+}
+
+// View decides whether the user may see the [[.Model]].
+func ([[.Name]]) View(ctx context.Context, user *models.User, [[.Var]] *models.[[.Model]]) bool {
+	return true
+}
+
+// Create decides whether the user may create [[.Model]] models.
+func ([[.Name]]) Create(ctx context.Context, user *models.User) bool {
+	return true
+}
+
+// Update decides whether the user may update the [[.Model]].
+func ([[.Name]]) Update(ctx context.Context, user *models.User, [[.Var]] *models.[[.Model]]) bool {
+	return false // e.g. [[.Var]].UserID == user.ID
+}
+
+// Delete decides whether the user may delete the [[.Model]].
+func ([[.Name]]) Delete(ctx context.Context, user *models.User, [[.Var]] *models.[[.Model]]) bool {
+	return false
+}
