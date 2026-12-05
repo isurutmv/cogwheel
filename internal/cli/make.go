@@ -159,30 +159,58 @@ func insertAboveMarker(file, marker, line string, imports ...string) (bool, erro
 	return true, os.WriteFile(file, out, 0o644) //nolint:gosec // a file inside the developer's own project
 }
 
-// addImports adds import paths missing from a Go file's import block.
+// addImports adds import paths missing from a Go file's import block. Each goes
+// next to the import it shares the longest path prefix with, so it lands in the
+// right group (framework imports with framework imports, the app's with the
+// app's).
 func addImports(src string, paths []string) string {
-	var missing []string
 	for _, p := range paths {
-		if !strings.Contains(src, `"`+p+`"`) {
-			missing = append(missing, "\t\""+p+"\"\n")
+		if strings.Contains(src, `"`+p+`"`) {
+			continue
 		}
-	}
-	if len(missing) == 0 {
-		return src
-	}
-	if i := strings.Index(src, "import (\n"); i >= 0 {
-		at := i + len("import (\n")
-		return src[:at] + strings.Join(missing, "") + src[at:]
-	}
-	if i := strings.Index(src, "import \""); i >= 0 {
-		end := i + strings.IndexByte(src[i:], '\n')
-		single := "\t" + strings.TrimPrefix(src[i:end], "import ") + "\n"
-		return src[:i] + "import (\n" + single + strings.Join(missing, "") + ")" + src[end:]
-	}
-	if i := strings.Index(src, "\n"); i >= 0 { // after the package clause
-		return src[:i+1] + "\nimport (\n" + strings.Join(missing, "") + ")\n" + src[i+1:]
+		src = addImport(src, p)
 	}
 	return src
+}
+
+func addImport(src, path string) string {
+	line := "\t\"" + path + "\"\n"
+	start := strings.Index(src, "import (\n")
+	if start < 0 {
+		if i := strings.Index(src, "import \""); i >= 0 {
+			end := i + strings.IndexByte(src[i:], '\n')
+			single := "\t" + strings.TrimPrefix(src[i:end], "import ") + "\n"
+			return src[:i] + "import (\n" + single + line + ")" + src[end:]
+		}
+		if i := strings.Index(src, "\n"); i >= 0 { // after the package clause
+			return src[:i+1] + "\nimport (\n" + line + ")\n" + src[i+1:]
+		}
+		return src
+	}
+	body := start + len("import (\n")
+	end := body + strings.Index(src[body:], ")")
+	insertAt, best := end, 0
+	pos := body
+	for _, l := range strings.SplitAfter(src[body:end], "\n") {
+		if q := strings.Index(l, `"`); q >= 0 {
+			existing := strings.Trim(strings.TrimSpace(l[q:]), `"`)
+			if n := sharedSegments(existing, path); n > best {
+				best, insertAt = n, pos+len(l)
+			}
+		}
+		pos += len(l)
+	}
+	return src[:insertAt] + line + src[insertAt:]
+}
+
+// sharedSegments counts the leading path segments a and b have in common.
+func sharedSegments(a, b string) int {
+	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
+	n := 0
+	for n < len(as) && n < len(bs) && as[n] == bs[n] {
+		n++
+	}
+	return n
 }
 
 func isIdent(s string) bool {
