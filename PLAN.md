@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 next (realtime and frontend stacks)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 next (testing and developer tools)
 
 ## 1. Vision
 
@@ -424,12 +424,42 @@ Each phase ends with something usable and released (tagged `v0.x`).
     listeners registered twice when an app boots twice, a generator mistaking a comment for a
     registration, and the preview frame refused by X-Frame-Options.
 
-### Phase 7 — Realtime and frontend stacks
+### Phase 7 — Realtime and frontend stacks ✅
 - Broadcasting: built-in WebSocket server, private/presence channels, SSE; JS client
 - Inertia.js adapter (React/Vue/Svelte starter kits)
 - HTMX helpers (partials, `HX-*` headers)
 - `torque new` options: templ+HTMX, Inertia+React, Inertia+Vue, API-only
 - **Done when:** each starter kit ships with auth and a demo page
+  (result: `torque new --stack=htmx|react|vue|api`, and `--auth` for the default web stack, create
+  projects with login, registration, password reset and email verification, and a notes dashboard
+  that updates live in every open tab over a private channel. Each kit ships tests for all of it;
+  an end-to-end test generates all five and runs them, and each was also checked in a browser,
+  including `torque dev` with Vite hot reload for React and Vue)
+- Design notes:
+  - Still no third-party dependencies. The WebSocket implementation (RFC 6455: handshake, framing,
+    masking, fragmentation, ping/pong, close codes, origin checks, read limits) is our own, in
+    `websocket`, with a client `Dial` used by the tests.
+  - The broadcasting server speaks the Pusher protocol, as Laravel Reverb does: channel
+    authorizations are HMAC signatures bound to one connection, presence members are tracked per
+    user across tabs, and other services can publish through the Pusher REST API. Rules for private
+    and presence channels are Go functions in `routes/channels.go`. With several servers, events go
+    through Redis pub/sub and presence lives in Redis. Pages that only listen can use Server-Sent
+    Events instead.
+  - The JavaScript client is served by the app at `/broadcasting/client.js`, so the htmx kit needs
+    no build step. It reconnects with backoff and resubscribes.
+  - The Inertia adapter implements protocol v2: partial reloads, optional, deferred, always and
+    merge props, history encryption flags, and asset versions from a hash of Vite's manifest.
+    Validation errors reach Inertia's XHRs as a redirect with the errors in the session, as it
+    expects, through a new `c.ExpectHTML()`.
+  - htmx support renders one `{{block}}` of a page for partial requests (`c.ViewBlock`), so a page
+    and its fragments share one template.
+  - The kits are overlays (`skeleton/stacks`) composed over the base skeleton and the `make:auth`
+    files, so all the generated code is ordinary project code. Svelte works with the adapter but has
+    no kit yet.
+  - Building the kits found real bugs, now fixed and tested: templ renders with a context derived
+    from the request, which hid the session and user from it (`http.FromContext` now finds the
+    request through any wrapping); laravel-vite-plugin writes its manifest where the asset version
+    wasn't looking; React's fast refresh needs a preamble in development (`{{viteReactRefresh}}`).
 
 ### Phase 8 — Testing and developer tools
 - Testing package: HTTP client with assertions, `RefreshDatabase`, factories, fakes for mail/queue/events/storage/time
