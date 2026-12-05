@@ -15,6 +15,7 @@ func App() *foundation.Application {
 	return foundation.New(config.App()).
 		WithProviders(Providers()...).
 		WithCommands(Commands()...).
+		WithSchedule(routes.Schedule).
 		WithMiddleware(
 			middleware.SecureHeaders(),
 			middleware.Gzip(),

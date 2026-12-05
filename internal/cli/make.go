@@ -142,8 +142,10 @@ func insertAboveMarker(file, marker, line string, imports ...string) (bool, erro
 		return false, nil //nolint:nilerr // a missing file means "not registered"
 	}
 	src := string(data)
-	if strings.Contains(src, line) {
-		return true, nil // already registered
+	for _, l := range strings.Split(src, "\n") {
+		if strings.TrimSpace(l) == strings.TrimSpace(line) {
+			return true, nil // already registered (a comment mentioning it doesn't count)
+		}
 	}
 	idx := strings.Index(src, marker)
 	if idx < 0 {
@@ -451,4 +453,82 @@ func (*makeAuthCommand) Handle(c *console.Context) error {
 	c.Println("Verification and password reset links are written to the log until mail is set up.")
 	c.Println("Tests: %s", c.Bold("go test ./tests"))
 	return nil
+}
+
+type makeJobCommand struct{}
+
+func (*makeJobCommand) Signature() string {
+	return `make:job
+		{name : Job name, e.g. SendWelcomeEmail}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeJobCommand) Description() string { return "Create a new queued job" }
+func (*makeJobCommand) Handle(c *console.Context) error {
+	return generate(c, genSpec{
+		kind: "Job", dir: "app/jobs", stub: "job",
+		register: &registration{file: "app/jobs/jobs.go", marker: "// torque:jobs", line: "&%s{},"},
+	})
+}
+
+type makeEventCommand struct{}
+
+func (*makeEventCommand) Signature() string {
+	return `make:event
+		{name : Event name, e.g. UserRegistered}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeEventCommand) Description() string { return "Create a new event" }
+func (*makeEventCommand) Handle(c *console.Context) error {
+	return generate(c, genSpec{kind: "Event", dir: "app/events", stub: "event"})
+}
+
+type makeListenerCommand struct{}
+
+func (*makeListenerCommand) Signature() string {
+	return `make:listener
+		{name : Listener name, e.g. SendWelcomeEmail}
+		{--e|event= : The event it listens to, e.g. UserRegistered}
+		{--queued : Run it on a queue worker}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeListenerCommand) Description() string { return "Create a new event listener" }
+func (*makeListenerCommand) Handle(c *console.Context) error {
+	ev := studly(c.Option("event"))
+	if ev == "" {
+		return fmt.Errorf("name the event: --event=UserRegistered")
+	}
+	queued := c.Flag("queued")
+	imports := []string{"github.com/isurutmv/torque/event", "MODULE/app/listeners"}
+	if queued {
+		imports = append(imports, "MODULE/app/events") // named in the registration line
+	}
+	return generate(c, genSpec{
+		kind: "Listener", dir: "app/listeners", stub: "listener",
+		extra: func(string) map[string]any { return map[string]any{"Event": ev, "Queued": queued} },
+		register: &registration{
+			file: "app/providers/event_service_provider.go", marker: "// torque:listeners",
+			lineFn: func(name, _ string) string {
+				if queued {
+					return fmt.Sprintf("event.ListenQueued[events.%s](&listeners.%s{})", ev, name)
+				}
+				return fmt.Sprintf("event.Listen((&listeners.%s{}).Handle)", name)
+			},
+			imports: imports,
+		},
+	})
+}
+
+type makeNotificationCommand struct{}
+
+func (*makeNotificationCommand) Signature() string {
+	return `make:notification
+		{name : Notification name, e.g. InvoicePaid}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeNotificationCommand) Description() string { return "Create a new notification" }
+func (*makeNotificationCommand) Handle(c *console.Context) error {
+	return generate(c, genSpec{
+		kind: "Notification", dir: "app/notifications", stub: "notification",
+		register: &registration{file: "app/notifications/notifications.go", marker: "// torque:notifications", line: "&%s{},"},
+	})
 }

@@ -1,12 +1,15 @@
 package providers
 
 import (
+	"context"
+
 	"github.com/isurutmv/torque/auth"
 	"github.com/isurutmv/torque/authz"
 	"github.com/isurutmv/torque/container"
 	"github.com/isurutmv/torque/crypt"
 	"github.com/isurutmv/torque/foundation"
 	"github.com/isurutmv/torque/hash"
+	"github.com/isurutmv/torque/mail"
 	"github.com/isurutmv/torque/view"
 
 	"github.com/isurutmv/torque/examples/blog/app/models"
@@ -41,8 +44,7 @@ func (p *AuthServiceProvider) Register(app *foundation.Application) error {
 		VerifyExpiry:     cfg.VerificationExpiry,
 		JWTTTL:           cfg.JWTTTL,
 		Issuer:           app.Config().URL,
-		// Links for password resets and email verification are logged until
-		// the mail package arrives; replace the Notifier to send them.
+		Notifier:         authMail{},
 	})
 	if err != nil {
 		return err
@@ -64,4 +66,29 @@ func (p *AuthServiceProvider) Boot(app *foundation.Application) error {
 	authz.Policy[*models.Post](policies.PostPolicy{})
 	// torque:policies
 	return nil
+}
+
+// authMail emails password reset and verification links, rendered from
+// resources/views/emails.
+type authMail struct{}
+
+func (authMail) send(ctx context.Context, u auth.Authenticatable, subject, view, link string) error {
+	user, _ := u.(*models.User)
+	if user == nil {
+		return nil
+	}
+	return mail.Send(ctx, &mail.Message{
+		To:      []mail.Address{mail.Addr(user.Email, user.Name)},
+		Subject: subject,
+		View:    view,
+		Data:    map[string]any{"user": user, "link": link},
+	})
+}
+
+func (m authMail) PasswordResetLink(ctx context.Context, u auth.Authenticatable, link string) error {
+	return m.send(ctx, u, "Reset your password", "emails/reset-password", link)
+}
+
+func (m authMail) VerificationLink(ctx context.Context, u auth.Authenticatable, link string) error {
+	return m.send(ctx, u, "Verify your email address", "emails/verify-email", link)
 }

@@ -11,8 +11,10 @@ import (
 func Providers() []foundation.Provider {
 	return []foundation.Provider{
 		&providers.DatabaseServiceProvider{},
+		&providers.InfrastructureServiceProvider{},
 		&providers.WebServiceProvider{},
 		&providers.AuthServiceProvider{},
+		&providers.EventServiceProvider{},
 		&providers.AppServiceProvider{},
 		// torque:providers
 	}

@@ -32,6 +32,17 @@
 - [Database and query builder](database.md): connections, queries, transactions, replicas
 - [Migrations, seeders and factories](migrations.md): schema builder, migrate commands, fake data
 - [ORM](orm.md): typed models, relations, eager loading, scopes, soft deletes, pagination
+- [Redis](redis.md): the Redis client, commands, Lua scripts
+
+**Infrastructure**
+
+- [Cache](cache.md): file, memory, database and Redis stores; Remember, tags, atomic locks
+- [Queues](queues.md): jobs, workers, retries, chains, batches, failed jobs
+- [Events](events.md): events, listeners, queued listeners
+- [Task scheduling](scheduling.md): a timetable in Go, schedule:run and schedule:work, overlap locks
+- [Mail](mail.md): SMTP, SES, Mailgun, Postmark, Resend; templates, queued mail, local preview
+- [Notifications](notifications.md): mail, database inbox and Slack channels, queued
+- [File storage](storage.md): local disks and S3-compatible buckets, uploads, temporary URLs
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

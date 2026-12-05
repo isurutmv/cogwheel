@@ -38,6 +38,7 @@ import (
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/http/middleware"
 	"github.com/isurutmv/torque/logging"
+	"github.com/isurutmv/torque/schedule"
 )
 
 // Provider registers services in the container. Register runs for every provider
@@ -98,6 +99,8 @@ type Application struct {
 
 	providers     []Provider
 	commands      []console.Command
+	schedule      func(s *schedule.Schedule)
+	sched         *schedule.Schedule
 	routing       Routing
 	middleware    []http.Middleware
 	noDefaultMW   bool
@@ -119,6 +122,13 @@ func New(cfg Config) *Application {
 		router:    http.NewRouter(),
 		logger:    slog.Default(),
 	}
+}
+
+// WithSchedule sets the function that schedules tasks; it adds the
+// schedule:run, schedule:work, schedule:list and schedule:test commands.
+func (a *Application) WithSchedule(fn func(s *schedule.Schedule)) *Application {
+	a.schedule = fn
+	return a
 }
 
 // WithProviders appends service providers. They register and boot in order.

@@ -186,6 +186,42 @@ func (*makeSessionTableCommand) Handle(c *console.Context) error {
 	return makeMigrationWith(c, "create_sessions_table", "", "", "migration.sessions")
 }
 
+// ---- make:cache-table -----------------------------------------------------------
+
+type makeCacheTableCommand struct{}
+
+func (*makeCacheTableCommand) Signature() string { return "make:cache-table" }
+func (*makeCacheTableCommand) Description() string {
+	return "Create a migration for the database cache driver"
+}
+func (*makeCacheTableCommand) Handle(c *console.Context) error {
+	return makeMigrationWith(c, "create_cache_table", "", "", "migration.cache")
+}
+
+// ---- make:queue-table -----------------------------------------------------------
+
+type makeQueueTableCommand struct{}
+
+func (*makeQueueTableCommand) Signature() string { return "make:queue-table" }
+func (*makeQueueTableCommand) Description() string {
+	return "Create a migration for the database queue driver (jobs, batches, failed jobs)"
+}
+func (*makeQueueTableCommand) Handle(c *console.Context) error {
+	return makeMigrationWith(c, "create_jobs_table", "", "", "migration.queue")
+}
+
+// ---- make:notifications-table -----------------------------------------------------
+
+type makeNotificationsTableCommand struct{}
+
+func (*makeNotificationsTableCommand) Signature() string { return "make:notifications-table" }
+func (*makeNotificationsTableCommand) Description() string {
+	return "Create a migration for the database notification channel"
+}
+func (*makeNotificationsTableCommand) Handle(c *console.Context) error {
+	return makeMigrationWith(c, "create_notifications_table", "", "", "migration.notifications")
+}
+
 func makeMigration(c *console.Context, rawName, create, table string) error {
 	return makeMigrationWith(c, rawName, create, table, "")
 }

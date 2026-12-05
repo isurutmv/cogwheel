@@ -14,12 +14,13 @@ import (
 	"github.com/isurutmv/torque/crypt"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/redis"
 	"github.com/isurutmv/torque/validation"
 )
 
 // Config configures sessions.
 type Config struct {
-	// Driver is "file" (default), "cookie", "database" or "memory".
+	// Driver is "file" (default), "cookie", "database", "redis" or "memory".
 	Driver string
 	// Lifetime is how long an idle session lives (default 2 hours).
 	Lifetime time.Duration
@@ -45,6 +46,7 @@ type Manager struct {
 	store Store
 	enc   *crypt.Encrypter
 	db    func() (*database.DB, error)
+	redis func() (*redis.Client, error)
 }
 
 // Option configures a Manager.
@@ -55,6 +57,11 @@ func WithEncrypter(e *crypt.Encrypter) Option { return func(m *Manager) { m.enc 
 
 // WithDatabase supplies the connection for the database driver.
 func WithDatabase(db func() (*database.DB, error)) Option { return func(m *Manager) { m.db = db } }
+
+// WithRedis supplies the connection for the redis driver.
+func WithRedis(client func() (*redis.Client, error)) Option {
+	return func(m *Manager) { m.redis = client }
+}
 
 // WithStore uses a custom store, whatever Config.Driver says.
 func WithStore(s Store) Option { return func(m *Manager) { m.store = s } }
@@ -94,12 +101,17 @@ func NewManager(cfg Config, opts ...Option) (*Manager, error) {
 			return nil, errors.New("session: the database driver needs session.WithDatabase")
 		}
 		m.store = NewDatabaseStore(m.db, cfg.Table, cfg.Lifetime)
+	case "redis":
+		if m.redis == nil {
+			return nil, errors.New("session: the redis driver needs session.WithRedis")
+		}
+		m.store = NewRedisStore(m.redis)
 	case "cookie":
 		if m.enc == nil {
 			return nil, errors.New("session: the cookie driver needs session.WithEncrypter (it encrypts with APP_KEY)")
 		}
 	default:
-		return nil, fmt.Errorf("session: unknown driver %q (use file, cookie, database or memory)", cfg.Driver)
+		return nil, fmt.Errorf("session: unknown driver %q (use file, cookie, database, redis or memory)", cfg.Driver)
 	}
 	return m, nil
 }

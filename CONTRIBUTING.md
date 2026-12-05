@@ -4,8 +4,9 @@
 
 - **Docs first.** A new public API starts as a docs page with examples. Agree on the
   API there before implementing it.
-- **No third-party dependencies in core packages.** Drivers that need SDKs (S3, Redis,
-  and so on) live in their own Go modules.
+- **No third-party dependencies in core packages.** Drivers that need SDKs live in their
+  own Go modules (`hash/xcrypto` for bcrypt and argon2id). Protocols simple enough to
+  speak directly, like Redis, S3 and the mail APIs, are implemented in the framework.
 - **Performance is a feature.** Anything on the request path needs a benchmark. CI
   fails a pull request that adds allocations to an existing benchmark or slows it by
   more than 15%.
@@ -17,7 +18,7 @@
 ```bash
 make test race lint bench
 
-# database layer: SQLite only, or all three databases in Docker
+# database layer: SQLite only, or PostgreSQL, MySQL and Redis in Docker
 make test-sqlite
 make db-up && make test-integration && make db-down
 ```

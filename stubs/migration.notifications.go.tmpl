@@ -1,0 +1,25 @@
+package [[.Package]]
+
+import "github.com/isurutmv/torque/database/schema"
+
+// [[.Name]] creates the table of the database notification channel.
+type [[.Name]] struct{}
+
+// Up runs the migration.
+func ([[.Name]]) Up(s *schema.Builder) error {
+	return s.Create("notifications", func(t *schema.Blueprint) {
+		t.String("id").Primary()
+		t.String("type")
+		t.String("notifiable_type")
+		t.String("notifiable_id")
+		t.Text("data")
+		t.Timestamp("read_at").Nullable()
+		t.Timestamp("created_at").UseCurrent()
+		t.Index("notifiable_type", "notifiable_id")
+	})
+}
+
+// Down reverses the migration.
+func ([[.Name]]) Down(s *schema.Builder) error {
+	return s.DropIfExists("notifications")
+}

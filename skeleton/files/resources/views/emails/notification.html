@@ -1,0 +1,9 @@
+{{extends "layouts/email"}}
+
+{{define "title"}}{{.title}}{{end}}
+
+{{define "content"}}
+  <h1 style="margin:0 0 16px;font-size:22px;">{{.title}}</h1>
+  {{range .lines}}<p style="margin:0 0 12px;">{{.}}</p>{{end}}
+  {{with .action}}{{template "components/email-button" .}}{{end}}
+{{end}}
