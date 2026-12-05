@@ -245,6 +245,24 @@ func (e *Engine) Render(c *http.Context, w io.Writer, name string, data any) err
 	return e.execute(w, name, e.data(c, data))
 }
 
+// RenderBlock renders one {{define}} block of a page for a request. It
+// implements http.BlockRenderer.
+func (e *Engine) RenderBlock(c *http.Context, w io.Writer, name, block string, data any) error {
+	set, err := e.templates()
+	if err != nil {
+		return err
+	}
+	name = e.normalize(name)
+	p, ok := set.pages[name]
+	if !ok {
+		return fmt.Errorf("view: template %q not found", name)
+	}
+	if p.t.Lookup(block) == nil {
+		return fmt.Errorf("view: %q has no block %q", name, block)
+	}
+	return p.t.ExecuteTemplate(w, block, e.data(c, data))
+}
+
 // Execute renders a template outside a request (for example an email body).
 func (e *Engine) Execute(w io.Writer, name string, data any) error {
 	return e.execute(w, name, e.data(nil, data))
