@@ -384,7 +384,7 @@ func TestQueueAndPreview(t *testing.T) {
 	}
 	code, page := get("/_torque/mail")
 	id := strings.TrimSuffix(filepath.Base(files[0]), ".eml")
-	if code != 200 || !strings.Contains(page, "Grüße from Acme") || !strings.Contains(page, "/_torque/mail/"+id+"/html") {
+	if code != 200 || !strings.Contains(page, "Grüße from Acme") || !strings.Contains(page, `<iframe sandbox srcdoc="&lt;p&gt;Hello &lt;b&gt;Ann&lt;/b&gt;&lt;/p&gt;"></iframe>`) {
 		t.Errorf("index = %d\n%s", code, page)
 	}
 	if code, body := get("/_torque/mail/" + id + "/html"); code != 200 || body != "<p>Hello <b>Ann</b></p>" {

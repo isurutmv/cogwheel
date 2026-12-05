@@ -84,9 +84,9 @@ pre{flex:1;margin:0;padding:20px;overflow:auto;white-space:pre-wrap}
 {{with $.Current.Message.Bcc}}<dt>Bcc</dt><dd>{{addrs .}}</dd>{{end}}
 <dt>Subject</dt><dd>{{$.Current.Message.Subject}}</dd>
 {{with $.Current.Message.Attachments}}<dt>Attachments</dt><dd>{{range .}}{{.Filename}} {{end}}</dd>{{end}}
-<dt></dt><dd><a href="{{$.Prefix}}/{{.}}/eml">Download .eml</a>{{if $.Current.Message.HTML}} · <a href="?text=1">Text version</a>{{end}}</dd>
+<dt></dt><dd><a href="{{$.Prefix}}/{{.}}/eml">Download .eml</a>{{if $.Current.Message.HTML}} · <a href="?text=1">Text version</a> · <a href="{{$.Prefix}}/{{.}}/html" target="_blank">Open in a tab</a>{{end}}</dd>
 </dl></header>
-{{if and $.Current.Message.HTML (not $.Text)}}<iframe sandbox src="{{$.Prefix}}/{{.}}/html"></iframe>{{else}}<pre>{{$.Current.Message.Text}}</pre>{{end}}
+{{if and $.Current.Message.HTML (not $.Text)}}<iframe sandbox {{$.HTMLDoc}}></iframe>{{else}}<pre>{{$.Current.Message.Text}}</pre>{{end}}
 {{else}}<p class="empty">{{if .Items}}Pick a message.{{else}}No mail yet. Messages sent with MAIL_MAILER=preview show up here.{{end}}</p>{{end}}
 </main></body></html>`))
 
@@ -97,6 +97,9 @@ func PreviewRoutes(r *http.Router, prefix, dir string) {
 		var b strings.Builder
 		err := previewPage.Execute(&b, map[string]any{
 			"Prefix": prefix, "Items": loadPreviews(dir), "Current": current, "Text": c.Query("text") != "",
+			// The message's own HTML, shown in a sandboxed frame (no scripts,
+			// an opaque origin), as a mail client would.
+			"HTMLDoc": template.HTMLAttr(`srcdoc="` + template.HTMLEscapeString(current.Message.HTML) + `"`), //nolint:gosec // escaped, and shown in a sandboxed iframe
 		})
 		if err != nil {
 			return err

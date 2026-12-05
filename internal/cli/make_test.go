@@ -19,6 +19,7 @@ import (
 
 func boot() {
 	_ = models.Users
+	// e.g. authz.Policy[*models.Post](policies.PostPolicy{})
 	// torque:policies
 }
 `
@@ -40,7 +41,7 @@ func boot() {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
-	if strings.Count(got, `"example.com/app/app/models"`) != 1 || strings.Count(got, line) != 1 {
+	if strings.Count(got, `"example.com/app/app/models"`) != 1 || strings.Count(got, "\t"+line+"\n") != 1 {
 		t.Errorf("duplicated lines:\n%s", got)
 	}
 	// Each import joins its group.
