@@ -113,6 +113,13 @@ r.APIResource("categories", &CategoryController{})        // no Create/Edit form
 r.Resource("people", ctrl, http.ResourceParam("person"))  // custom parameter name
 ```
 
+`http.Only` and `http.Except` pick actions, so some can get other middleware:
+
+```go
+r.Resource("posts", posts, http.Only("index", "show"))
+r.Middleware(auth.Authenticate()).Resource("posts", posts, http.Except("index", "show"))
+```
+
 ## Trailing slashes, OPTIONS and 405
 
 - If `/users` is registered and `/users/` is requested (or the reverse), the router
