@@ -186,6 +186,18 @@ func (*makeSessionTableCommand) Handle(c *console.Context) error {
 	return makeMigrationWith(c, "create_sessions_table", "", "", "migration.sessions")
 }
 
+// ---- make:cache-table -----------------------------------------------------------
+
+type makeCacheTableCommand struct{}
+
+func (*makeCacheTableCommand) Signature() string { return "make:cache-table" }
+func (*makeCacheTableCommand) Description() string {
+	return "Create a migration for the database cache driver"
+}
+func (*makeCacheTableCommand) Handle(c *console.Context) error {
+	return makeMigrationWith(c, "create_cache_table", "", "", "migration.cache")
+}
+
 func makeMigration(c *console.Context, rawName, create, table string) error {
 	return makeMigrationWith(c, rawName, create, table, "")
 }

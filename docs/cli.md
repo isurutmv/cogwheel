@@ -108,6 +108,7 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque generate` | regenerate the typed ORM code for `app/models` (`--dir=` for another directory) |
 | `torque make:view posts.index` | a page in `resources/views/posts/index.html` extending `layouts/app` (`--partial`, `--component`) |
 | `torque make:session-table` | the migration for the database session driver |
+| `torque make:cache-table` | the migration for the database cache driver |
 
 - Names are normalized: `post`, `Post` and `post_controller` all produce
   `PostController` in `post_controller.go`. Controllers, providers and requests get
