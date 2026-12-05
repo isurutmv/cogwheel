@@ -40,6 +40,7 @@ func newApp() *console.Application {
 		&makeSeederCommand{},
 		&makeFactoryCommand{},
 		&makeSessionTableCommand{},
+		&makeViewCommand{},
 		&generateCommand{},
 	)
 	app.Fallback = runProjectCommand
@@ -52,6 +53,10 @@ func runProjectCommand(ctx context.Context, args []string) (int, bool) {
 	p, err := findProject(mustGetwd())
 	if err != nil {
 		return 0, false
+	}
+	if _, err := p.generateTempl(ctx); err != nil && !errors.Is(err, errNoTempl) {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		return 1, true
 	}
 	if _, err := p.generateModels(); err != nil {
 		fmt.Fprintf(os.Stderr, "torque generate: %v\n", err)

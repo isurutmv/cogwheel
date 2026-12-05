@@ -19,6 +19,7 @@ func (*buildCommand) Signature() string {
 		{--o|output= : Output file (default: bin/<module name>)}
 		{--os= : Target operating system, e.g. linux (GOOS)}
 		{--arch= : Target architecture, e.g. arm64 (GOARCH)}
+		{--no-assets : Skip npm run build for Vite projects}
 		{--tags=* : Build tags}`
 }
 
@@ -47,8 +48,17 @@ func (*buildCommand) Handle(c *console.Context) error {
 		out = p.path(out)
 	}
 
+	if _, err := p.generateTempl(c.Context()); err != nil {
+		return err
+	}
 	if _, err := p.generateModels(); err != nil {
 		return fmt.Errorf("generating ORM code: %w", err)
+	}
+	if !c.Flag("no-assets") && p.viteConfig() != "" {
+		c.Info("Building frontend assets (npm run build).")
+		if err := p.buildAssets(c.Context(), c.Writer()); err != nil {
+			return err
+		}
 	}
 
 	args := []string{"build", "-trimpath", "-ldflags=-s -w"}

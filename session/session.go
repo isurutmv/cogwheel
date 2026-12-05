@@ -205,6 +205,24 @@ func (s *Session) Now(key string, value any) {
 	s.put(keyFlashOld, appendUnique(s.list(keyFlashOld), key))
 }
 
+// Flashed returns the flash values available in this request (flashed by the
+// previous request, or set with Now), without the reserved ones such as old input.
+func (s *Session) Flashed() map[string]any {
+	out := map[string]any{}
+	if s == nil {
+		return out
+	}
+	for _, k := range s.list(keyFlashOld) {
+		if k == keyOldInput || k == keyErrors {
+			continue
+		}
+		if v := s.Get(k); v != nil {
+			out[k] = v
+		}
+	}
+	return out
+}
+
 // Reflash keeps all of the current flash data for one more request.
 func (s *Session) Reflash() {
 	s.put(keyFlashNew, appendUnique(s.list(keyFlashNew), s.list(keyFlashOld)...))

@@ -364,3 +364,41 @@ func waitFor(t *testing.T, url string, ok func(status int, body string) bool) st
 	t.Fatalf("timed out waiting for %s; last body:\n%s", url, last)
 	return ""
 }
+
+func TestFrontendHelpers(t *testing.T) {
+	for path, want := range map[string]bool{
+		"resources/js/app.js": true, "resources/css/app.css": true, "public/build/x.js": true, "public/hot": true,
+		"resources/views/home.html": false, "app/models/post.go": false,
+	} {
+		if viteOwned(path) != want {
+			t.Errorf("viteOwned(%q) = %v", path, !want)
+		}
+	}
+	var buf bytes.Buffer
+	w := &prefixWriter{w: &buf, prefix: "vite"}
+	w.Write([]byte("ready in 200ms\n\npartial"))
+	w.Write([]byte(" line\n"))
+	if buf.String() != "  vite ready in 200ms\n  vite partial line\n" {
+		t.Errorf("prefixWriter = %q", buf.String())
+	}
+
+	dir := t.TempDir()
+	p := &project{root: dir, module: "x"}
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ntool github.com/a-h/templ/cmd/templ\n"), 0o644)
+	if argv, err := p.templCommand(); err != nil || strings.Join(argv, " ") != "go tool templ" {
+		t.Errorf("templCommand = %v, %v", argv, err)
+	}
+	if p.hasTemplFiles() || p.viteConfig() != "" {
+		t.Error("empty project has no templ files or vite config")
+	}
+	os.MkdirAll(filepath.Join(dir, "views"), 0o755)
+	os.WriteFile(filepath.Join(dir, "views", "home.templ"), []byte("package views"), 0o644)
+	os.WriteFile(filepath.Join(dir, "package.json"), []byte("{}"), 0o644)
+	os.WriteFile(filepath.Join(dir, "vite.config.js"), []byte(""), 0o644)
+	if !p.hasTemplFiles() || p.viteConfig() != "vite.config.js" {
+		t.Error("templ files or vite config not detected")
+	}
+	if classify([]string{"views/home.templ"}, true) != actionRestart {
+		t.Error(".templ changes must rebuild")
+	}
+}
