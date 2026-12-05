@@ -32,6 +32,7 @@
 - [Database and query builder](database.md): connections, queries, transactions, replicas
 - [Migrations, seeders and factories](migrations.md): schema builder, migrate commands, fake data
 - [ORM](orm.md): typed models, relations, eager loading, scopes, soft deletes, pagination
+- [Redis](redis.md): the Redis client, commands, Lua scripts
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).
