@@ -1,0 +1,82 @@
+package controllers
+
+import (
+	"context"
+	"strconv"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/broadcast"
+	"github.com/isurutmv/torque/htmx"
+	"github.com/isurutmv/torque/http"
+
+	"[[.Module]]/app/models"
+	"[[.Module]]/views"
+)
+
+// DashboardController shows the dashboard and its notes demo.
+type DashboardController struct{}
+
+func userNotes(ctx context.Context, user *models.User) ([]*models.Note, error) {
+	return models.Notes.Where(models.Notes.UserID.Eq(user.ID)).Latest().Get(ctx)
+}
+
+// notesChanged tells the user's other tabs to refresh their notes.
+func notesChanged(c *http.Context, user *models.User) {
+	_ = broadcast.Publish(c, []string{"private-users." + strconv.FormatInt(user.ID, 10)}, "NotesChanged", nil)
+}
+
+// Show renders the dashboard.
+func (DashboardController) Show(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	notes, err := userNotes(c, user)
+	if err != nil {
+		return err
+	}
+	return c.Render(http.StatusOK, views.Dashboard(user, notes))
+}
+
+// NotesController adds and deletes notes; htmx swaps the list in place.
+type NotesController struct{}
+
+// Index renders the list, for htmx to refresh it.
+func (NotesController) Index(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	notes, err := userNotes(c, user)
+	if err != nil {
+		return err
+	}
+	return c.Render(http.StatusOK, views.NoteList(notes))
+}
+
+// Store adds a note and answers with the new list.
+func (ctl NotesController) Store(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	var in struct {
+		Body string `form:"body" validate:"required|max:500"`
+	}
+	if err := c.Validate(&in); err != nil {
+		// htmx doesn't swap error statuses: show the message where it belongs.
+		htmx.Retarget(c, "#note-error")
+		htmx.Reswap(c, "innerHTML")
+		return c.String(http.StatusOK, "Write something first.")
+	}
+	if err := models.Notes.Save(c, &models.Note{UserID: user.ID, Body: in.Body}); err != nil {
+		return err
+	}
+	notesChanged(c, user)
+	return ctl.Index(c)
+}
+
+// Destroy deletes one of the user's notes.
+func (ctl NotesController) Destroy(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	id, err := c.ParamInt("note")
+	if err != nil {
+		return http.ErrNotFound
+	}
+	if _, err := models.Notes.Where(models.Notes.ID.Eq(int64(id)), models.Notes.UserID.Eq(user.ID)).Delete(c); err != nil {
+		return err
+	}
+	notesChanged(c, user)
+	return ctl.Index(c)
+}

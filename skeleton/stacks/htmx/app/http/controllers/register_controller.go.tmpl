@@ -1,0 +1,42 @@
+package controllers
+
+import (
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/hash"
+	"github.com/isurutmv/torque/http"
+
+	"[[.Module]]/app/http/requests"
+	"[[.Module]]/app/models"
+	"[[.Module]]/views"
+)
+
+// RegisterController creates accounts.
+type RegisterController struct{}
+
+// Show renders the registration form.
+func (RegisterController) Show(c *http.Context) error {
+	return c.Render(http.StatusOK, views.Register())
+}
+
+// Store creates the account, sends the verification link and logs in.
+func (RegisterController) Store(c *http.Context) error {
+	var req requests.RegisterRequest
+	if err := c.Validate(&req); err != nil {
+		return err
+	}
+	password, err := hash.Make(req.Password)
+	if err != nil {
+		return err
+	}
+	user := &models.User{Name: req.Name, Email: req.Email, Password: password}
+	if err := models.Users.Save(c, user); err != nil {
+		return err
+	}
+	if err := auth.Default().SendVerificationLink(c, user); err != nil {
+		return err
+	}
+	if err := auth.Login(c, user, false); err != nil {
+		return err
+	}
+	return c.Redirect("/dashboard")
+}

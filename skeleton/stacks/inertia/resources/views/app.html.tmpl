@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="{{.locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{.csrf_token}}">
+  <title>{{.appName}}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{asset "assets/app.css"}}">
+  <script src="/broadcasting/client.js" defer></script>
+  [[if eq .Stack "react"]]{{viteReactRefresh}}
+  [[end]]{{vite "[[if eq .Stack "vue"]]resources/js/app.js[[else]]resources/js/app.jsx[[end]]"}}
+</head>
+<body>
+  <div id="app" data-page="{{.page}}"></div>
+</body>
+</html>

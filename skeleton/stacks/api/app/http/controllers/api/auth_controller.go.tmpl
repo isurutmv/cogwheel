@@ -1,0 +1,152 @@
+// Package api holds the controllers for the JSON API under /api.
+package api
+
+import (
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/hash"
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/i18n"
+	"github.com/isurutmv/torque/ratelimit"
+	"github.com/isurutmv/torque/validation"
+
+	"[[.Module]]/app/http/requests"
+	"[[.Module]]/app/models"
+)
+
+// AuthController registers users and issues the API tokens clients send as
+// "Authorization: Bearer <token>".
+type AuthController struct{}
+
+// tokenResponse is what registering and logging in answer with.
+func tokenResponse(c *http.Context, code int, user *models.User, device string) error {
+	if device == "" {
+		device = "api"
+	}
+	token, _, err := auth.Default().CreateToken(c, user, device, nil, time.Time{})
+	if err != nil {
+		return err
+	}
+	return c.JSON(code, http.Map{"token": token, "user": user})
+}
+
+// Register creates an account, emails the verification link and answers with
+// a token.
+func (AuthController) Register(c *http.Context) error {
+	var req requests.RegisterRequest
+	if err := c.Validate(&req); err != nil {
+		return err
+	}
+	password, err := hash.Make(req.Password)
+	if err != nil {
+		return err
+	}
+	user := &models.User{Name: req.Name, Email: req.Email, Password: password}
+	if err := models.Users.Save(c, user); err != nil {
+		return err
+	}
+	if err := auth.Default().SendVerificationLink(c, user); err != nil {
+		return err
+	}
+	return tokenResponse(c, http.StatusCreated, user, c.Header("X-Device-Name"))
+}
+
+// Login checks the credentials and answers with a new token. Five failed
+// attempts a minute for one email address and IP lock that pair out for the
+// rest of the minute.
+func (AuthController) Login(c *http.Context) error {
+	var req requests.LoginRequest
+	if err := c.Validate(&req); err != nil {
+		return err
+	}
+	key := "login:" + strings.ToLower(req.Email) + "|" + c.IP()
+	if ratelimit.TooManyAttempts(c, key, 5) {
+		seconds := int(ratelimit.AvailableIn(c, key).Seconds()) + 1
+		return fieldError("email", i18n.T(c, "Too many login attempts. Please try again in :seconds seconds.", "seconds", seconds))
+	}
+	u, err := auth.Default().Validate(c, req.Email, req.Password)
+	if errors.Is(err, auth.ErrInvalidCredentials) || errors.Is(err, auth.ErrUserNotFound) {
+		if _, err := ratelimit.Hit(c, key, time.Minute); err != nil {
+			return err
+		}
+		return fieldError("email", i18n.T(c, "These credentials do not match our records."))
+	}
+	if err != nil {
+		return err
+	}
+	if err := ratelimit.Clear(c, key); err != nil {
+		return err
+	}
+	return tokenResponse(c, http.StatusOK, u.(*models.User), c.Header("X-Device-Name"))
+}
+
+// Logout revokes the token the request was made with.
+func (AuthController) Logout(c *http.Context) error {
+	if t := auth.CurrentToken(c); t != nil {
+		if err := auth.Default().RevokeToken(c, auth.Current(c), t.ID); err != nil {
+			return err
+		}
+	}
+	return c.NoContent(http.StatusNoContent)
+}
+
+// User answers with the logged-in user.
+func (AuthController) User(c *http.Context) error {
+	return c.JSON(http.StatusOK, http.Map{"user": auth.User[*models.User](c)})
+}
+
+// ForgotPassword emails a password reset link. The answer is the same whether
+// or not the address has an account, so it doesn't reveal who is registered.
+func (AuthController) ForgotPassword(c *http.Context) error {
+	var req requests.ForgotPasswordRequest
+	if err := c.Validate(&req); err != nil {
+		return err
+	}
+	err := auth.Default().SendResetLink(c, req.Email)
+	if err != nil && !errors.Is(err, auth.ErrUserNotFound) && !errors.Is(err, auth.ErrResetThrottled) {
+		return err
+	}
+	return c.JSON(http.StatusOK, http.Map{"message": i18n.T(c, "If that address has an account, we have emailed it a password reset link.")})
+}
+
+// ResetPassword sets a new password with the token from the reset link, and
+// logs the user out everywhere.
+func (AuthController) ResetPassword(c *http.Context) error {
+	var req requests.ResetPasswordRequest
+	if err := c.Validate(&req); err != nil {
+		return err
+	}
+	u, err := auth.Default().ResetPassword(c, req.Email, req.Token, req.Password)
+	if errors.Is(err, auth.ErrInvalidResetToken) || errors.Is(err, auth.ErrUserNotFound) {
+		return fieldError("email", i18n.T(c, "This password reset link is invalid or has expired."))
+	}
+	if err != nil {
+		return err
+	}
+	if err := auth.Default().RevokeTokens(c, u); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, http.Map{"message": i18n.T(c, "Your password has been reset. You can log in with it now.")})
+}
+
+// ResendVerification emails a new verification link.
+func (AuthController) ResendVerification(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	if !user.AuthEmailVerified() {
+		if err := auth.Default().SendVerificationLink(c, user); err != nil {
+			return err
+		}
+	}
+	return c.JSON(http.StatusAccepted, http.Map{"message": i18n.T(c, "A new verification link has been sent to your email address.")})
+}
+
+// fieldError fails a request with a message on one field, answered as 422
+// like other validation errors.
+func fieldError(field, message string) error {
+	errs := validation.NewErrors()
+	errs.Add(field, message)
+	return errs
+}

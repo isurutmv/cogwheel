@@ -157,10 +157,14 @@ in the layout:
   `VITE_DEV_SERVER_URL` is set, the tags point at the Vite dev server with hot
   module replacement. `torque dev` starts `npm run dev` for you when the project
   has a `vite.config.js`.
-- In production, the helper reads `public/build/.vite/manifest.json` and links the
+- In production, the helper reads Vite's manifest (`public/build/.vite/manifest.json`,
+  or `public/build/manifest.json` as `laravel-vite-plugin` writes it) and links the
   hashed files, their CSS and module preloads. `torque build` runs
   `npm run build` first (skip with `--no-assets`). Serve `public/build` with
   `r.StaticFS("/build", ...)`.
+- React apps put `{{viteReactRefresh}}` before `{{vite ...}}`: it adds the
+  preamble `@vitejs/plugin-react` needs for fast refresh while the dev server
+  runs, and nothing in production.
 
 ## templ
 

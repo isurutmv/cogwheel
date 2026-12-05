@@ -1,0 +1,39 @@
+package routes
+
+import (
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/ratelimit"
+
+	"[[.Module]]/app/http/controllers/api"
+)
+
+// API registers routes under /api. Errors on these routes are always rendered
+// as JSON. Clients authenticate with "Authorization: Bearer <token>", the token
+// from /api/register or /api/login.
+func API(r *http.Router) {
+	r.Get("/health", func(c *http.Context) error {
+		return c.JSON(http.StatusOK, http.Map{"status": "ok"})
+	}).Name("health")
+
+	account := api.AuthController{}
+	notes := api.NotesController{}
+	sixPerMinute := ratelimit.PerMinute(6)
+
+	r.Post("/register", account.Register).Name("api.register")
+	r.Post("/login", account.Login).Name("api.login") // throttled per email address in the controller
+	r.Middleware(ratelimit.Middleware("password-email", sixPerMinute)).
+		Post("/forgot-password", account.ForgotPassword).Name("api.password.email")
+	r.Post("/reset-password", account.ResetPassword).Name("api.password.store")
+
+	user := r.Middleware(auth.Authenticate("api"))
+	user.Get("/user", account.User).Name("api.user")
+	user.Post("/logout", account.Logout).Name("api.logout")
+	user.Middleware(ratelimit.Middleware("verification-send", sixPerMinute)).
+		Post("/email/verification-notification", account.ResendVerification).Name("api.verification.send")
+
+	verified := user.Middleware(auth.Verified())
+	verified.Get("/notes", notes.Index).Name("api.notes.index")
+	verified.Post("/notes", notes.Store).Name("api.notes.store")
+	verified.Delete("/notes/{note}", notes.Destroy).Name("api.notes.destroy")
+}

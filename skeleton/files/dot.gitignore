@@ -9,3 +9,8 @@
 .idea/
 .vscode/
 .DS_Store
+
+# Frontend (Vite)
+node_modules/
+public/build/
+public/hot

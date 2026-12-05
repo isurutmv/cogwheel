@@ -3,6 +3,7 @@
 **Getting started**
 
 - [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
+- [Starter kits](starter-kits.md): `torque new --stack=htmx|react|vue|api`, with auth and a live demo
 
 **The basics**
 

@@ -248,6 +248,10 @@ func TestManifestVersion(t *testing.T) {
 	if got := v(); len(got) != 16 || got != v() {
 		t.Errorf("version = %q", got)
 	}
+	plugin := inertia.ManifestVersion(fstest.MapFS{"build/manifest.json": {Data: []byte(`{"a":1}`)}})
+	if plugin() != v() {
+		t.Error("laravel-vite-plugin's build/manifest.json should be read too")
+	}
 	if inertia.ManifestVersion(fstest.MapFS{})() != "" || inertia.ManifestVersion(nil)() != "" {
 		t.Error("no manifest means no version")
 	}

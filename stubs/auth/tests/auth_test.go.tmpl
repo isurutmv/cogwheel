@@ -93,8 +93,10 @@ func TestPasswordReset(t *testing.T) {
 
 	link := a.links.last(t)
 	assertSee(t, b.get(link), "Choose a new password")
-	r = b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {"forged"},
-		"password": {"new password"}, "password_confirmation": {"new password"}})
+	if r := b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {"forged"},
+		"password": {"new password"}, "password_confirmation": {"new password"}}); r.Code < 300 || r.Code > 399 {
+		t.Fatalf("a forged token: got %d, want a redirect back to the form", r.Code)
+	}
 	assertSee(t, b.get(link), "This password reset link is invalid or has expired.")
 
 	r = b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {tokenOf(t, link)},

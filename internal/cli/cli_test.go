@@ -424,3 +424,43 @@ func TestFrontendHelpers(t *testing.T) {
 		t.Error(".templ changes must rebuild")
 	}
 }
+
+// TestStarterKits creates a project with each starter kit and runs the tests the
+// kit ships with (auth flows and the notes demo). The htmx kit downloads templ.
+func TestStarterKits(t *testing.T) {
+	if testing.Short() {
+		t.Skip("compiles generated projects")
+	}
+	framework := frameworkSourceRoot()
+	if framework == "" {
+		t.Skip("framework source not available")
+	}
+	kits := []struct {
+		stack string
+		args  []string
+		files []string
+	}{
+		{"web", []string{"--auth"}, []string{"routes/auth.go", "resources/views/auth/login.html", "tests/auth_test.go"}},
+		{"htmx", nil, []string{"views/auth.templ", "views/auth_templ.go", "public/assets/htmx.min.js", "tests/notes_test.go"}},
+		{"react", []string{"--no-npm"}, []string{"package.json", "resources/js/Pages/Dashboard.jsx", "app/providers/inertia_service_provider.go"}},
+		{"vue", []string{"--no-npm"}, []string{"package.json", "resources/js/Pages/Dashboard.vue", "resources/views/app.html"}},
+		{"api", nil, []string{"app/http/controllers/api/auth_controller.go", "routes/auth.go", "tests/api_test.go"}},
+	}
+	for _, kit := range kits {
+		t.Run(kit.stack, func(t *testing.T) {
+			t.Parallel()
+			dir := filepath.Join(t.TempDir(), "kit-"+kit.stack)
+			args := append([]string{"new", dir, "--stack=" + kit.stack, "--framework=" + framework, "--no-git"}, kit.args...)
+			if code, out := runCLI(t, context.Background(), args...); code != 0 {
+				t.Fatalf("new failed (%d):\n%s", code, out)
+			}
+			for _, f := range kit.files {
+				if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+					t.Errorf("missing %s", f)
+				}
+			}
+			goCmd(t, dir, "vet", "./...")
+			goCmd(t, dir, "test", "-count=1", "./tests")
+		})
+	}
+}

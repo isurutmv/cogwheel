@@ -376,28 +376,27 @@ func (*makePolicyCommand) Handle(c *console.Context) error {
 
 type makeAuthCommand struct{}
 
-func (*makeAuthCommand) Signature() string {
-	return `make:auth
-		{--force : Overwrite files that already exist}`
+// authRegistrations are the lines make:auth adds to existing files.
+var authRegistrations = []struct{ file, marker, line string }{
+	{"routes/web.go", "// torque:routes", "Auth(r)"},
+	{"resources/views/layouts/app.html", "{{/* torque:nav */}}", `{{template "partials/auth-nav" .}}`},
 }
-func (*makeAuthCommand) Description() string {
-	return "Add login, registration, password reset and email verification pages"
-}
-func (*makeAuthCommand) Handle(c *console.Context) error {
-	p, err := findProject(mustGetwd())
-	if err != nil {
-		return err
-	}
+
+// writeAuthKit writes the make:auth files into a project, those include
+// accepts (nil: all), keeping existing files unless force.
+func writeAuthKit(root, module string, include func(rel string) bool, force bool) (created, skipped []string, err error) {
 	kit := stubs.AuthKit()
-	data := skeleton.Data{Module: p.module}
-	var created, skipped []string
+	data := skeleton.Data{Module: module}
 	err = fs.WalkDir(kit, ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
 		out := skeleton.OutputPath(rel)
-		target := p.path(filepath.FromSlash(out))
-		if _, err := os.Stat(target); err == nil && !c.Flag("force") {
+		if include != nil && !include(out) {
+			return nil
+		}
+		target := filepath.Join(root, filepath.FromSlash(out))
+		if _, err := os.Stat(target); err == nil && !force {
 			skipped = append(skipped, out)
 			return nil
 		}
@@ -415,7 +414,7 @@ func (*makeAuthCommand) Handle(c *console.Context) error {
 				content = formatted
 			}
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //nolint:gosec // the developer's own project
 			return err
 		}
 		if err := os.WriteFile(target, content, 0o644); err != nil { //nolint:gosec // a file inside the developer's own project
@@ -424,6 +423,22 @@ func (*makeAuthCommand) Handle(c *console.Context) error {
 		created = append(created, out)
 		return nil
 	})
+	return created, skipped, err
+}
+
+func (*makeAuthCommand) Signature() string {
+	return `make:auth
+		{--force : Overwrite files that already exist}`
+}
+func (*makeAuthCommand) Description() string {
+	return "Add login, registration, password reset and email verification pages"
+}
+func (*makeAuthCommand) Handle(c *console.Context) error {
+	p, err := findProject(mustGetwd())
+	if err != nil {
+		return err
+	}
+	created, skipped, err := writeAuthKit(p.root, p.module, nil, c.Flag("force"))
 	if err != nil {
 		return err
 	}
@@ -433,11 +448,7 @@ func (*makeAuthCommand) Handle(c *console.Context) error {
 	for _, f := range skipped {
 		c.Println("  %s %s (exists; --force overwrites it)", c.Yellow("skipped"), f)
 	}
-
-	for _, reg := range []struct{ file, marker, line string }{
-		{"routes/web.go", "// torque:routes", "Auth(r)"},
-		{"resources/views/layouts/app.html", "{{/* torque:nav */}}", `{{template "partials/auth-nav" .}}`},
-	} {
+	for _, reg := range authRegistrations {
 		ok, err := insertAboveMarker(p.path(filepath.FromSlash(reg.file)), reg.marker, reg.line)
 		if err != nil {
 			return err

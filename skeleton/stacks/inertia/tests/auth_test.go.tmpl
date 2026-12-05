@@ -1,0 +1,107 @@
+package tests
+
+import (
+	"context"
+	"net/url"
+	"strconv"
+	"testing"
+
+	"[[.Module]]/database/factories"
+)
+
+func TestRegistrationAndEmailVerification(t *testing.T) {
+	a := newApp(t)
+	b := a.browser()
+	assertComponent(t, b.get("/register"), "Auth/Register")
+
+	p := b.visit("POST", "/register", map[string]any{"name": "Ann", "email": "ann@example.com", "password": "short", "password_confirmation": "nope"})
+	assertRedirect(t, p, "/register")
+	p = b.visit("GET", "/register", nil)
+	if errorsOf(p)["password"] != "The password field must be at least 8 characters." {
+		t.Fatalf("errors = %v", p.Props["errors"])
+	}
+
+	p = b.visit("POST", "/register", map[string]any{"name": "Ann", "email": "Ann@Example.com", "password": "correct horse", "password_confirmation": "correct horse"})
+	assertRedirect(t, p, "/dashboard")
+	assertRedirect(t, b.visit("GET", "/dashboard", nil), "/verify-email")
+	p = b.visit("GET", "/verify-email", nil)
+	assertComponent(t, p, "Auth/VerifyEmail")
+	if p.Props["email"] != "ann@example.com" {
+		t.Errorf("email prop = %v", p.Props["email"])
+	}
+	b.visit("GET", a.links.last(t), nil)
+	p = b.visit("GET", "/dashboard", nil)
+	assertComponent(t, p, "Dashboard")
+	user := p.Props["auth"].(map[string]any)["user"].(map[string]any)
+	if user["name"] != "Ann" || user["verified"] != true {
+		t.Errorf("auth.user = %v", user)
+	}
+}
+
+func TestLoginAndLogout(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+	assertRedirect(t, b.get("/dashboard"), "/login")
+	b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "wrong"})
+	if p := b.visit("GET", "/login", nil); errorsOf(p)["email"] != "These credentials do not match our records." {
+		t.Fatalf("errors = %v", p.Props["errors"])
+	}
+	assertRedirect(t, b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "password"}), "/dashboard")
+	assertComponent(t, b.visit("GET", "/dashboard", nil), "Dashboard")
+	// Logging out reloads the whole page.
+	if p := b.visit("POST", "/logout", map[string]any{}); p.Code != 409 || p.Location != "/" {
+		t.Errorf("logout = %d %q", p.Code, p.Location)
+	}
+	assertRedirect(t, b.visit("GET", "/dashboard", nil), "/login")
+}
+
+func TestPasswordReset(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+	b.get("/forgot-password")
+	assertRedirect(t, b.visit("POST", "/forgot-password", map[string]any{"email": user.Email}), "/forgot-password")
+	p := b.visit("GET", "/forgot-password", nil)
+	if p.Props["flash"].(map[string]any)["status"] == "" {
+		t.Error("no status message")
+	}
+	link := a.links.last(t)
+	p = b.visit("GET", link, nil)
+	assertComponent(t, p, "Auth/ResetPassword")
+	u, _ := url.Parse(link)
+	token := u.Path[len("/reset-password/"):]
+	if p.Props["token"] != token || p.Props["email"] != user.Email {
+		t.Errorf("reset props = %v", p.Props)
+	}
+	assertRedirect(t, b.visit("POST", "/reset-password", map[string]any{"token": token, "email": user.Email,
+		"password": "new password", "password_confirmation": "new password"}), "/login")
+	assertRedirect(t, b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "new password"}), "/dashboard")
+}
+
+func TestNotesDemo(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+	b.get("/login")
+	b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "password"})
+
+	b.visit("POST", "/notes", map[string]any{"body": ""})
+	if p := b.visit("GET", "/dashboard", nil); errorsOf(p)["body"] == nil {
+		t.Errorf("empty note errors = %v", p.Props["errors"])
+	}
+	assertRedirect(t, b.visit("POST", "/notes", map[string]any{"body": "Buy milk"}), "/dashboard")
+	p := b.visit("GET", "/dashboard", nil)
+	notes := p.Props["notes"].([]any)
+	if len(notes) != 1 || notes[0].(map[string]any)["body"] != "Buy milk" {
+		t.Fatalf("notes = %v", notes)
+	}
+	id := int(notes[0].(map[string]any)["id"].(float64))
+	// After DELETE the redirect is a 303, so the browser follows with a GET.
+	if p := b.visit("DELETE", "/notes/"+strconv.Itoa(id), nil); p.Code != 303 {
+		t.Errorf("delete = %d", p.Code)
+	}
+	if p := b.visit("GET", "/dashboard", nil); len(p.Props["notes"].([]any)) != 0 {
+		t.Error("note not deleted")
+	}
+}
