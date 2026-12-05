@@ -452,3 +452,18 @@ func (*makeAuthCommand) Handle(c *console.Context) error {
 	c.Println("Tests: %s", c.Bold("go test ./tests"))
 	return nil
 }
+
+type makeJobCommand struct{}
+
+func (*makeJobCommand) Signature() string {
+	return `make:job
+		{name : Job name, e.g. SendWelcomeEmail}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeJobCommand) Description() string { return "Create a new queued job" }
+func (*makeJobCommand) Handle(c *console.Context) error {
+	return generate(c, genSpec{
+		kind: "Job", dir: "app/jobs", stub: "job",
+		register: &registration{file: "app/jobs/jobs.go", marker: "// torque:jobs", line: "&%s{},"},
+	})
+}

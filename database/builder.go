@@ -497,6 +497,15 @@ func (b *Builder) LockForUpdate() *Builder {
 	return b
 }
 
+// SkipLocked makes a FOR UPDATE skip rows other transactions have locked
+// instead of waiting for them (FOR UPDATE SKIP LOCKED; PostgreSQL, MySQL 8 and
+// MariaDB 10.6+). Queue workers use it to take different jobs.
+func (b *Builder) SkipLocked() *Builder {
+	b.LockForUpdate()
+	b.lock = "update-skip"
+	return b
+}
+
 // SharedLock adds FOR SHARE / LOCK IN SHARE MODE (ignored on SQLite).
 func (b *Builder) SharedLock() *Builder {
 	b.lock = "share"

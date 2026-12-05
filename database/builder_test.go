@@ -164,6 +164,10 @@ func TestLocksAndRandom(t *testing.T) {
 	expect(t, q, nil, "SELECT * FROM `a` ORDER BY RAND() LOCK IN SHARE MODE")
 	q, _ = sqlOf(t, lit.Table("a").LockForUpdate().InRandomOrder())
 	expect(t, q, nil, `SELECT * FROM "a" ORDER BY RANDOM()`)
+	q, _ = sqlOf(t, pg.Table("jobs").OrderBy("id").Limit(1).SkipLocked())
+	expect(t, q, nil, `SELECT * FROM "jobs" ORDER BY "id" ASC LIMIT 1 FOR UPDATE SKIP LOCKED`)
+	q, _ = sqlOf(t, lit.Table("jobs").SkipLocked())
+	expect(t, q, nil, `SELECT * FROM "jobs"`)
 }
 
 func TestAggregates(t *testing.T) {
