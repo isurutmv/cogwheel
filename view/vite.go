@@ -105,6 +105,20 @@ func isCSS(name string) bool {
 	return false
 }
 
+// viteReactRefresh renders the preamble @vitejs/plugin-react needs for fast
+// refresh while the Vite dev server runs, and nothing otherwise. Put
+// {{viteReactRefresh}} before {{vite ...}} in React apps.
+func (e *Engine) viteReactRefresh() template.HTML {
+	dev := e.viteDevServer()
+	if dev == "" {
+		return ""
+	}
+	src, _ := json.Marshal(dev + "/@react-refresh")
+	return template.HTML(`<script type="module">import RefreshRuntime from ` + string(src) + `;` + //nolint:gosec // a JSON string
+		`RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$ = () => {};` +
+		`window.$RefreshSig$ = () => (type) => type;window.__vite_plugin_react_preamble_installed__ = true;</script>`)
+}
+
 func (e *Engine) viteDevServer() string {
 	if e.cfg.ViteDevServer != "" {
 		return strings.TrimRight(e.cfg.ViteDevServer, "/")

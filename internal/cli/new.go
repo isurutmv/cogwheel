@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,6 +30,9 @@ func (*newCommand) Signature() string {
 		{name : Directory to create; its name is also the default module path}
 		{--module= : Go module path, e.g. github.com/you/blog}
 		{--database=sqlite : Default database: sqlite, postgres or mysql}
+		{--stack=web : Starter kit: web, htmx (templ + htmx), react or vue (Inertia), or api (JSON + tokens)}
+		{--auth : Add login, registration and password reset pages to the web stack (the other stacks include them)}
+		{--no-npm : Skip npm install for the react and vue stacks}
 		{--framework= : Path to a local Torque checkout to use instead of a published version}
 		{--no-git : Do not initialize a git repository}
 		{--force : Create the project even if the directory is not empty}`
@@ -71,6 +75,15 @@ func (*newCommand) Handle(c *console.Context) error {
 		return fmt.Errorf("unsupported database %q (use sqlite, postgres or mysql)", c.Option("database"))
 	}
 
+	stack := strings.ToLower(c.Option("stack"))
+	if stack == "" {
+		stack = "web"
+	}
+	if !slices.Contains(skeleton.Stacks, stack) {
+		return fmt.Errorf("unknown stack %q (use %s)", c.Option("stack"), strings.Join(skeleton.Stacks, ", "))
+	}
+	withAuth := stack != "web" || c.Flag("auth")
+
 	framework, err := resolveFramework(c.Option("framework"))
 	if err != nil {
 		return err
@@ -83,6 +96,7 @@ func (*newCommand) Handle(c *console.Context) error {
 		GoVersion:     goVersion,
 		TorqueVersion: foundation.Version,
 		Database:      db,
+		Stack:         stack,
 	}
 
 	c.Println("")
@@ -103,6 +117,11 @@ func (*newCommand) Handle(c *console.Context) error {
 	if err := step("Copying application skeleton", func() error {
 		if _, err := skeleton.Render(dir, data); err != nil {
 			return err
+		}
+		if withAuth {
+			if err := composeStack(dir, module, stack, data); err != nil {
+				return err
+			}
 		}
 		_, err := ormgen.Generate(filepath.Join(dir, "app", "models"))
 		return err
@@ -131,6 +150,19 @@ func (*newCommand) Handle(c *console.Context) error {
 		return err
 	}
 
+	if stack == "htmx" {
+		// templ is a tool of the project (go tool templ); its generated files must
+		// exist before go mod tidy can see what the views import.
+		if err := step("Adding templ and generating views", func() error {
+			if err := run(dir, "go", "get", "-tool", "github.com/a-h/templ/cmd/templ@"+templVersion); err != nil {
+				return err
+			}
+			return run(dir, "go", "tool", "templ", "generate")
+		}); err != nil {
+			return err
+		}
+	}
+
 	if err := step("Resolving dependencies (go mod tidy)", func() error {
 		return run(dir, "go", "mod", "tidy")
 	}); err != nil {
@@ -149,6 +181,22 @@ func (*newCommand) Handle(c *console.Context) error {
 		return os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600) //nolint:gosec // dir is the developer's own argument
 	}); err != nil {
 		return err
+	}
+
+	npmSkipped := ""
+	if stack == "react" || stack == "vue" {
+		switch _, err := exec.LookPath("npm"); {
+		case c.Flag("no-npm"):
+			npmSkipped = "--no-npm"
+		case err != nil:
+			npmSkipped = "npm isn't installed"
+		default:
+			if err := step("Installing frontend packages (npm install)", func() error {
+				return run(dir, "npm", "install", "--no-audit", "--no-fund")
+			}); err != nil {
+				return err
+			}
+		}
 	}
 
 	if !c.Flag("no-git") {
@@ -177,13 +225,92 @@ func (*newCommand) Handle(c *console.Context) error {
 	c.Println("  %s", c.Dim("Next steps:"))
 	c.Println("")
 	c.Println("    cd %s", quoteIfNeeded(rel))
+	if npmSkipped != "" {
+		c.Println("    npm install %s", c.Dim("# skipped: "+npmSkipped))
+	}
 	if db != "sqlite" {
 		c.Println("    %s", c.Dim("# create the database and set DB_* in .env"))
 	}
 	c.Println("    torque migrate")
 	c.Println("    torque dev")
 	c.Println("")
+	switch {
+	case stack == "api":
+		c.Println("  %s", c.Dim("Then POST /api/register or /api/login for a token, and send it as \"Authorization: Bearer <token>\"."))
+		c.Println("")
+	case withAuth:
+		c.Println("  %s", c.Dim("Then open /register. Verification links are written to the log until mail is set up."))
+		c.Println("")
+	}
 	return nil
+}
+
+// templVersion is the templ release the htmx stack is generated and tested with.
+const templVersion = "v0.3.1118"
+
+// composeStack adds a starter kit to a freshly rendered skeleton: the parts of
+// the make:auth kit it uses, the notes demo, and the stack's own overlay.
+func composeStack(dir, module, stack string, data skeleton.Data) error {
+	// The make:auth files each stack keeps; the overlays replace the rest.
+	var include func(rel string) bool
+	switch stack {
+	case "htmx":
+		include = func(rel string) bool {
+			return strings.HasPrefix(rel, "app/http/requests/") || strings.HasPrefix(rel, "tests/") ||
+				rel == "routes/auth.go" || rel == "resources/views/partials/auth-nav.html"
+		}
+	case "react", "vue":
+		include = func(rel string) bool {
+			return strings.HasPrefix(rel, "app/http/requests/") || rel == "routes/auth.go" ||
+				rel == "resources/views/partials/auth-nav.html"
+		}
+	case "api":
+		include = func(rel string) bool { return strings.HasPrefix(rel, "app/http/requests/") }
+	}
+	if _, _, err := writeAuthKit(dir, module, include, true); err != nil {
+		return err
+	}
+	register := func(file, marker, line string) error {
+		ok, err := insertAboveMarker(filepath.Join(dir, filepath.FromSlash(file)), marker, line)
+		if err == nil && !ok {
+			err = fmt.Errorf("could not register %s in %s", line, file)
+		}
+		return err
+	}
+	for _, reg := range authRegistrations {
+		if stack == "api" && strings.HasSuffix(reg.file, ".html") {
+			continue // no login pages to link to
+		}
+		if err := register(reg.file, reg.marker, reg.line); err != nil {
+			return err
+		}
+	}
+	if stack == "web" {
+		return nil
+	}
+
+	if _, err := skeleton.RenderStack(dir, "demo", data); err != nil {
+		return err
+	}
+	if err := register("database/migrations/migrations.go", "// torque:migrations",
+		`{Name: "2026_01_01_000000_create_notes_table", Migration: CreateNotesTable{}},`); err != nil {
+		return err
+	}
+	if stack != "api" {
+		if err := register("routes/web.go", "// torque:routes", "Demo(r)"); err != nil {
+			return err
+		}
+	}
+	if stack == "react" || stack == "vue" {
+		if _, err := skeleton.RenderStack(dir, "inertia", data); err != nil {
+			return err
+		}
+		if err := register("bootstrap/providers.go", "// torque:providers", "&providers.InertiaServiceProvider{},"); err != nil {
+			return err
+		}
+	}
+	_, err := skeleton.RenderStack(dir, stack, data)
+	return err
 }
 
 // resolveFramework returns an absolute path to a local framework checkout, or ""

@@ -23,6 +23,7 @@ go install ./cmd/torque
 ```bash
 torque new blog
 torque new blog --module=github.com/you/blog --database=postgres
+torque new blog --stack=react   # a starter kit: auth pages and a live demo
 cd blog
 torque migrate
 torque dev
@@ -34,12 +35,16 @@ torque dev
    factory and seeder) and generates the typed model code,
 2. writes `go.mod` and runs `go mod tidy`, which adds the database driver,
 3. creates `.env` from `.env.example` with a fresh `APP_KEY`,
-4. runs `git init` (skip with `--no-git`).
+4. for the react and vue kits, runs `npm install`,
+5. runs `git init` (skip with `--no-git`).
 
 | Option | Meaning |
 |---|---|
 | `--module=` | Go module path. Default: the directory name |
 | `--database=` | `sqlite` (default, a file in `database/`), `postgres` or `mysql` |
+| `--stack=` | Starter kit: `web` (default), `htmx`, `react`, `vue` or `api`; see [starter kits](starter-kits.md) |
+| `--auth` | Add the login, registration and password reset pages to the `web` stack (the other kits include them) |
+| `--no-npm` | Skip `npm install` for the `react` and `vue` kits |
 | `--framework=` | Use a local Torque checkout (adds a `replace` directive) |
 | `--no-git` | Don't initialize a git repository |
 | `--force` | Create the project in a directory that isn't empty |

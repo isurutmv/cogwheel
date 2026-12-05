@@ -413,8 +413,9 @@ func Middleware() http.Middleware { return Default().Middleware() }
 func Share(fn SharedFunc) { Default().Share(fn) }
 
 // ManifestVersion returns a VersionFunc that hashes Vite's manifest
-// (build/.vite/manifest.json in public), so every frontend build gets a new
-// version. Without a manifest (the Vite dev server) the version is "".
+// (build/.vite/manifest.json or build/manifest.json in public), so every
+// frontend build gets a new version. Without a manifest (the Vite dev server)
+// the version is "".
 func ManifestVersion(public fs.FS) func() string {
 	var once sync.Once
 	var version string
@@ -425,7 +426,10 @@ func ManifestVersion(public fs.FS) func() string {
 			}
 			b, err := fs.ReadFile(public, "build/.vite/manifest.json")
 			if err != nil {
-				return
+				// laravel-vite-plugin writes it here.
+				if b, err = fs.ReadFile(public, "build/manifest.json"); err != nil {
+					return
+				}
 			}
 			sum := sha256.Sum256(b)
 			version = hex.EncodeToString(sum[:8])

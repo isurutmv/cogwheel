@@ -1,0 +1,42 @@
+package routes
+
+import (
+	"net/url"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/ratelimit"
+)
+
+// Auth registers the pages the links in password reset and verification emails
+// open in a browser. With FRONTEND_URL set they send the browser on to your
+// frontend; otherwise they answer with JSON.
+func Auth(r *http.Router) {
+	frontend := env.String("FRONTEND_URL", "")
+
+	// The reset link carries the token your frontend posts to /api/reset-password.
+	r.Get("/reset-password/{token}", func(c *http.Context) error {
+		if frontend != "" {
+			return c.Redirect(frontend + "/reset-password/" + url.PathEscape(c.Param("token")) + "?email=" + url.QueryEscape(c.Query("email")))
+		}
+		return c.JSON(http.StatusOK, http.Map{
+			"message": "POST token, email, password and password_confirmation to /api/reset-password.",
+			"token":   c.Param("token"),
+			"email":   c.Query("email"),
+		})
+	}).Name("password.reset")
+
+	// The verification link works without logging in: it is signed, and names
+	// the user.
+	r.Middleware(auth.ValidSignature(), ratelimit.Middleware("verification-verify", ratelimit.PerMinute(6))).
+		Get("/verify-email/{id}/{hash}", func(c *http.Context) error {
+			if _, err := auth.Default().VerifyLink(c); err != nil {
+				return err
+			}
+			if frontend != "" {
+				return c.Redirect(frontend + "/?verified=1")
+			}
+			return c.JSON(http.StatusOK, http.Map{"message": "Thanks! Your email address is verified."})
+		}).Name("verification.verify")
+}

@@ -49,6 +49,7 @@ The root view renders the page object and the Vite tags:
 <html>
 <head>
   <meta name="csrf-token" content="{{.csrf_token}}">
+  {{viteReactRefresh}} <!-- React only: fast refresh with the dev server -->
   {{vite "resources/js/app.jsx"}}
 </head>
 <body>

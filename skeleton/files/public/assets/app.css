@@ -30,6 +30,8 @@ body {
   color: var(--text);
   font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+/* Inertia's mount point: lay its pages out like server-rendered ones. */
+#app { display: contents; }
 
 .welcome { width: min(960px, 100% - 48px); padding: 64px 0; }
 
@@ -96,3 +98,18 @@ footer { margin-top: 48px; text-align: center; color: var(--muted); font-size: 1
   background: var(--accent); color: #fff; cursor: pointer;
 }
 .button:hover { filter: brightness(1.05); }
+
+/* Dashboard demo (starter kits) */
+.card.wide { width: min(640px, 100% - 48px); }
+.note-form { display: flex; gap: 8px; margin: 16px 0 4px; }
+.note-form input {
+  flex: 1; font: inherit; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+}
+.notes { list-style: none; padding: 0; margin: 8px 0 0; }
+.notes li {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 15px;
+}
+.notes .empty { color: var(--muted); justify-content: center; }
+.hint { color: var(--muted); font-size: 13px; margin-top: 16px; }

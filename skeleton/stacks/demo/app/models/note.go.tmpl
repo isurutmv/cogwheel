@@ -1,0 +1,11 @@
+package models
+
+import "github.com/isurutmv/torque/orm"
+
+// Note is a short note on the dashboard, the starter kit's demo: each user
+// sees their own, and other open tabs update live.
+type Note struct {
+	orm.Model
+	UserID int64  `json:"user_id"`
+	Body   string `json:"body"`
+}

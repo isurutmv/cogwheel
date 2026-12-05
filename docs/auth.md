@@ -44,8 +44,9 @@ It adds:
 | Dashboard | `GET /dashboard` (verified users only) | `dashboard` |
 
 Login allows five failed attempts a minute per email address and IP; the reset
-and verification emails are limited to six requests a minute. Until the mail
-package arrives (Phase 6), reset and verification links are written to the log.
+and verification emails are limited to six requests a minute. New projects send
+those emails through the [mail](mail.md) package; with the default
+`MAIL_MAILER=preview` they appear at `/_torque/mail` in development.
 The files are yours to change; `--force` overwrites ones that already exist.
 
 ## The user model
@@ -112,7 +113,7 @@ Other options, with their defaults:
 |---|---|---|
 | `Hasher` | the hash package's default manager | |
 | `DB` | the ORM's default connection | stores API tokens and password resets |
-| `Notifier` | logs links | delivers reset and verification links (email arrives in Phase 6) |
+| `Notifier` | logs links | delivers reset and verification links (new projects email them) |
 | `RememberLifetime` | 400 days | |
 | `SecureCookies` | false | send the remember cookie over HTTPS only |
 | `LoginRoute`, `NoticeRoute`, `VerifyRoute`, `ResetRoute` | `login`, `verification.notice`, `verification.verify`, `password.reset` | route names auth links to |
@@ -308,6 +309,19 @@ r.Middleware(auth.Default().Signer().Middleware(), auth.Authenticate()).
 
 The link is a signed URL that expires after `VerifyExpiry`. `VerifyEmail` checks
 that it belongs to the logged-in user, then marks their email verified.
+
+For users who open the link without being logged in (API clients reading mail
+on another device), `VerifyLink` loads the user the link names instead. Keep
+the route behind the signature check:
+
+```go
+r.Middleware(auth.ValidSignature()).Get("/verify-email/{id}/{hash}", func(c *http.Context) error {
+	if _, err := auth.Default().VerifyLink(c); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, http.Map{"message": "Verified."})
+}).Name("verification.verify")
+```
 
 ## Signed URLs
 

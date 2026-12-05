@@ -1,0 +1,23 @@
+package routes
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/broadcast"
+)
+
+// Channels authorizes private and presence broadcast channels. Browsers ask
+// POST /broadcasting/auth before subscribing; return false to refuse.
+//
+//	broadcast.Presence("chat.{room}", func(ctx context.Context, u auth.Authenticatable, p broadcast.Params) (any, bool) {
+//		user := u.(*models.User)
+//		return map[string]any{"name": user.Name}, true
+//	})
+func Channels() {
+	// Each user's own channel: echo.private("users." + userId).
+	broadcast.Private("users.{id}", func(ctx context.Context, u auth.Authenticatable, p broadcast.Params) bool {
+		return fmt.Sprint(u.AuthID()) == p["id"]
+	})
+}

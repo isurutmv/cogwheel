@@ -28,6 +28,8 @@ func (e *Engine) builtinFuncs() template.FuncMap {
 		},
 		"asset": e.asset,
 		"vite":  e.viteTags,
+		// {{viteReactRefresh}}: the preamble React's fast refresh needs in development.
+		"viteReactRefresh": e.viteReactRefresh,
 		"method_field": func(m string) template.HTML {
 			return template.HTML(`<input type="hidden" name="_method" value="` + template.HTMLEscapeString(strings.ToUpper(m)) + `">`) //nolint:gosec // escaped
 		},

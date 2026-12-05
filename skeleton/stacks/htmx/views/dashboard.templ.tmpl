@@ -1,0 +1,54 @@
+package views
+
+import (
+	"strconv"
+
+	"[[.Module]]/app/models"
+	"[[.Module]]/config"
+)
+
+// Dashboard is the demo page: notes added with htmx, updated live in every
+// open tab through broadcasting.
+templ Dashboard(user *models.User, notes []*models.Note) {
+	@Layout("Dashboard") {
+		<main class="card wide">
+			<h1>Dashboard</h1>
+			<p class="lead">You're logged in as <strong>{ user.Name }</strong> ({ user.Email }).</p>
+			<form class="note-form" hx-post="/notes" hx-target="#notes" hx-swap="outerHTML" hx-on::before-request="document.getElementById('note-error').textContent = ''" hx-on::after-request="if (event.detail.successful) this.reset()">
+				<input name="body" placeholder="Write a note…" maxlength="500" aria-label="New note"/>
+				<button class="button">Add</button>
+			</form>
+			<p id="note-error" class="error"></p>
+			@NoteList(notes)
+			<p class="hint">Open this page in another tab: new notes show up there too.</p>
+		</main>
+		<div id="live" data-key={ config.Broadcasting().Key } data-user={ strconv.FormatInt(user.ID, 10) }></div>
+		<script src="/broadcasting/client.js"></script>
+		<script>
+			(function () {
+				var live = document.getElementById("live");
+				if (!live || window.__torqueEcho) return;
+				window.__torqueEcho = new TorqueEcho({ key: live.dataset.key });
+				window.__torqueEcho.private("users." + live.dataset.user).listen("NotesChanged", function () {
+					var list = document.getElementById("notes");
+					if (list) htmx.trigger(list, "refresh");
+				});
+			})();
+		</script>
+	}
+}
+
+// NoteList is the part of the dashboard htmx swaps.
+templ NoteList(notes []*models.Note) {
+	<ul id="notes" class="notes" hx-get="/notes" hx-trigger="refresh" hx-swap="outerHTML">
+		for _, note := range notes {
+			<li>
+				<span>{ note.Body }</span>
+				<button class="link-button" hx-delete={ "/notes/" + strconv.FormatInt(note.ID, 10) } hx-target="#notes" hx-swap="outerHTML" hx-confirm="Delete this note?">Delete</button>
+			</li>
+		}
+		if len(notes) == 0 {
+			<li class="empty">No notes yet.</li>
+		}
+	</ul>
+}

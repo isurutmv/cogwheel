@@ -1,0 +1,64 @@
+package api
+
+import (
+	"strconv"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/broadcast"
+	"github.com/isurutmv/torque/http"
+
+	"[[.Module]]/app/models"
+)
+
+// NotesController is the starter kit's demo resource: each user's own notes.
+type NotesController struct{}
+
+// notesChanged tells the user's clients listening on private-users.{id}.
+func notesChanged(c *http.Context, user *models.User) {
+	_ = broadcast.Publish(c, []string{"private-users." + strconv.FormatInt(user.ID, 10)}, "NotesChanged", nil)
+}
+
+// Index lists the user's notes, newest first.
+func (NotesController) Index(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	notes, err := models.Notes.Where(models.Notes.UserID.Eq(user.ID)).Latest().Get(c)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, http.Map{"data": notes})
+}
+
+// Store adds a note.
+func (NotesController) Store(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	var in struct {
+		Body string `json:"body" validate:"required|max:500"`
+	}
+	if err := c.Validate(&in); err != nil {
+		return err
+	}
+	note := &models.Note{UserID: user.ID, Body: in.Body}
+	if err := models.Notes.Save(c, note); err != nil {
+		return err
+	}
+	notesChanged(c, user)
+	return c.JSON(http.StatusCreated, http.Map{"data": note})
+}
+
+// Destroy deletes one of the user's notes.
+func (NotesController) Destroy(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	id, err := c.ParamInt("note")
+	if err != nil {
+		return http.ErrNotFound
+	}
+	n, err := models.Notes.Where(models.Notes.ID.Eq(int64(id)), models.Notes.UserID.Eq(user.ID)).Delete(c)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return http.ErrNotFound
+	}
+	notesChanged(c, user)
+	return c.NoContent(http.StatusNoContent)
+}

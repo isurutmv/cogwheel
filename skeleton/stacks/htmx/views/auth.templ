@@ -1,0 +1,141 @@
+package views
+
+import "github.com/isurutmv/torque/view"
+
+templ Login() {
+	@Layout("Log in") {
+		<main class="card">
+			<h1>Log in</h1>
+			<p class="lead">Welcome back.</p>
+			<form method="POST" action="/login">
+				@templ.Raw(view.CSRFField(ctx))
+				<label class="field">
+					Email
+					<input type="email" name="email" value={ view.Old(ctx, "email") } required autofocus autocomplete="username"/>
+					@FieldError("email")
+				</label>
+				<label class="field">
+					Password
+					<input type="password" name="password" required autocomplete="current-password"/>
+					@FieldError("password")
+				</label>
+				<label class="check">
+					<input type="checkbox" name="remember" value="1"/> Remember me
+				</label>
+				<div class="actions">
+					<a href="/forgot-password">Forgot your password?</a>
+					<button class="button">Log in</button>
+				</div>
+			</form>
+			<p class="lead">New here? <a href="/register">Create an account</a></p>
+		</main>
+	}
+}
+
+templ Register() {
+	@Layout("Register") {
+		<main class="card">
+			<h1>Create an account</h1>
+			<p class="lead">It takes a few seconds.</p>
+			<form method="POST" action="/register">
+				@templ.Raw(view.CSRFField(ctx))
+				<label class="field">
+					Name
+					<input name="name" value={ view.Old(ctx, "name") } required autofocus autocomplete="name"/>
+					@FieldError("name")
+				</label>
+				<label class="field">
+					Email
+					<input type="email" name="email" value={ view.Old(ctx, "email") } required autocomplete="username"/>
+					@FieldError("email")
+				</label>
+				<label class="field">
+					Password
+					<input type="password" name="password" required minlength="8" autocomplete="new-password"/>
+					@FieldError("password")
+				</label>
+				<label class="field">
+					Confirm password
+					<input type="password" name="password_confirmation" required autocomplete="new-password"/>
+				</label>
+				<div class="actions">
+					<a href="/login">Already registered?</a>
+					<button class="button">Register</button>
+				</div>
+			</form>
+		</main>
+	}
+}
+
+templ ForgotPassword() {
+	@Layout("Forgot your password?") {
+		<main class="card">
+			<h1>Forgot your password?</h1>
+			<p class="lead">Enter your email address and we'll send you a link to choose a new one.</p>
+			<form method="POST" action="/forgot-password">
+				@templ.Raw(view.CSRFField(ctx))
+				<label class="field">
+					Email
+					<input type="email" name="email" value={ view.Old(ctx, "email") } required autofocus autocomplete="username"/>
+					@FieldError("email")
+				</label>
+				<div class="actions">
+					<a href="/login">Back to log in</a>
+					<button class="button">Email reset link</button>
+				</div>
+			</form>
+		</main>
+	}
+}
+
+templ ResetPassword(token, email string) {
+	@Layout("Choose a new password") {
+		<main class="card">
+			<h1>Choose a new password</h1>
+			<form method="POST" action="/reset-password">
+				@templ.Raw(view.CSRFField(ctx))
+				<input type="hidden" name="token" value={ view.Old(ctx, "token", token) }/>
+				<label class="field">
+					Email
+					<input type="email" name="email" value={ view.Old(ctx, "email", email) } required autocomplete="username"/>
+					@FieldError("email")
+				</label>
+				<label class="field">
+					New password
+					<input type="password" name="password" required minlength="8" autofocus autocomplete="new-password"/>
+					@FieldError("password")
+				</label>
+				<label class="field">
+					Confirm password
+					<input type="password" name="password_confirmation" required autocomplete="new-password"/>
+				</label>
+				<div class="actions">
+					<span></span>
+					<button class="button">Reset password</button>
+				</div>
+			</form>
+		</main>
+	}
+}
+
+templ VerifyEmail(email string) {
+	@Layout("Verify your email") {
+		<main class="card">
+			<h1>Verify your email</h1>
+			<p class="lead">
+				Thanks for signing up! We sent a link to <strong>{ email }</strong>.
+				Click it to confirm the address. No email? We'll send another.
+			</p>
+			<div class="actions">
+				<form method="POST" action="/email/verification-notification">
+					@templ.Raw(view.CSRFField(ctx))
+					<button class="button">Resend the link</button>
+				</form>
+				<form method="POST" action="/logout">
+					@templ.Raw(view.CSRFField(ctx))
+					<button class="link-button">Log out</button>
+				</form>
+			</div>
+		</main>
+	}
+}

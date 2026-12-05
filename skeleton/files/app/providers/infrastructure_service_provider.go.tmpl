@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/broadcast"
 	"github.com/isurutmv/torque/cache"
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/container"
@@ -27,6 +28,7 @@ import (
 	"[[.Module]]/app/jobs"
 	"[[.Module]]/app/notifications"
 	"[[.Module]]/config"
+	"[[.Module]]/routes"
 )
 
 // InfrastructureServiceProvider sets up Redis, the cache, queues, mail, file
@@ -128,12 +130,39 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 	app.Router().Middleware(validSignature(c)).
 		Get("/storage-temp/{disk}/{path...}", storage.TemporaryHandler(p.files))
 
+	// Broadcasting: the WebSocket server at /app/{key} and its JavaScript
+	// client at /broadcasting/client.js (POST /broadcasting/auth and the SSE
+	// stream are web routes; see routes/web.go). Channel rules are in
+	// routes/channels.go.
+	bc := config.Broadcasting()
+	if bc.Secret == "" {
+		bc.Secret = app.Config().Key // signs channel authorizations
+	}
+	server := broadcast.New(bc)
+	if env.String("BROADCAST_CONNECTION", "local") == "redis" {
+		conn := func() (*redis.Client, error) { return p.redis.Connection("") }
+		server.UseBus(broadcast.NewRedisBus(server, conn, config.Redis()["default"].Prefix))
+		server.UsePresence(broadcast.NewRedisPresence(conn, config.Redis()["default"].Prefix))
+	}
+	broadcast.Use(server)
+	container.Instance(c, server)
+	server.Routes(app.Router())
+
 	// Rate limits shared by every server when RATE_LIMIT_STORE=redis.
 	if env.String("RATE_LIMIT_STORE", "memory") == "redis" {
 		ratelimit.Use(ratelimit.New(ratelimit.NewRedisStore(func() (*redis.Client, error) {
 			return p.redis.Connection("")
 		})))
 	}
+	return nil
+}
+
+// Boot loads the channel rules and starts the broadcast bus.
+func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error {
+	routes.Channels()
+	ctx, stop := context.WithCancel(context.Background())
+	go broadcast.Default().Run(ctx)
+	app.OnShutdown(func(context.Context) error { stop(); return nil })
 	return nil
 }
 

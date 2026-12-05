@@ -1,0 +1,65 @@
+package controllers
+
+import (
+	"context"
+	"strconv"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/broadcast"
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/inertia"
+
+	"[[.Module]]/app/models"
+)
+
+// DashboardController shows the dashboard and its notes demo.
+type DashboardController struct{}
+
+// Show renders resources/js/Pages/Dashboard. notes is a function, so a
+// partial reload (router.reload({ only: ["notes"] })) runs only that query.
+func (DashboardController) Show(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	return inertia.Render(c, "Dashboard", inertia.Props{
+		"notes": func(ctx context.Context) (any, error) {
+			return models.Notes.Where(models.Notes.UserID.Eq(user.ID)).Latest().Get(ctx)
+		},
+	})
+}
+
+// NotesController adds and deletes notes.
+type NotesController struct{}
+
+// notesChanged tells the user's other tabs to reload their notes.
+func notesChanged(c *http.Context, user *models.User) {
+	_ = broadcast.Publish(c, []string{"private-users." + strconv.FormatInt(user.ID, 10)}, "NotesChanged", nil)
+}
+
+// Store adds a note.
+func (NotesController) Store(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	var in struct {
+		Body string `form:"body" json:"body" validate:"required|max:500"`
+	}
+	if err := c.Validate(&in); err != nil {
+		return err
+	}
+	if err := models.Notes.Save(c, &models.Note{UserID: user.ID, Body: in.Body}); err != nil {
+		return err
+	}
+	notesChanged(c, user)
+	return c.Redirect("/dashboard")
+}
+
+// Destroy deletes one of the user's notes.
+func (NotesController) Destroy(c *http.Context) error {
+	user := auth.User[*models.User](c)
+	id, err := c.ParamInt("note")
+	if err != nil {
+		return http.ErrNotFound
+	}
+	if _, err := models.Notes.Where(models.Notes.ID.Eq(int64(id)), models.Notes.UserID.Eq(user.ID)).Delete(c); err != nil {
+		return err
+	}
+	notesChanged(c, user)
+	return c.Redirect("/dashboard")
+}

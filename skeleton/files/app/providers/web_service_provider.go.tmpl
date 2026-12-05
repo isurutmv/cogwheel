@@ -81,6 +81,7 @@ func (p *WebServiceProvider) Register(app *foundation.Application) error {
 		return err
 	}
 	views.Share("appName", cfg.Name)
+	views.Share("broadcastKey", config.Broadcasting().Key) // for new TorqueEcho({key: ...})
 	views.Composer(lang.ViewComposer())
 	app.Router().SetRenderer(views)
 	container.Instance(app.Container(), views)

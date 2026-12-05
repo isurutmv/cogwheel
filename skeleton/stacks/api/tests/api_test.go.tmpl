@@ -1,0 +1,279 @@
+// Package tests holds end-to-end tests that drive the JSON API the way a client
+// does: requests with bearer tokens, answered with JSON.
+package tests
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	nethttp "net/http"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/container"
+	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/torque/database/migrate"
+	"github.com/isurutmv/torque/ratelimit"
+
+	"[[.Module]]/bootstrap"
+	"[[.Module]]/database/migrations"
+)
+
+type app struct {
+	t     *testing.T
+	url   string
+	links *links
+}
+
+// newApp boots the application with a fresh SQLite database and serves it.
+func newApp(t *testing.T) *app {
+	t.Helper()
+	t.Setenv("APP_ENV", "testing")
+	t.Setenv("APP_DEBUG", "false")
+	t.Setenv("APP_KEY", "base64:"+strings.Repeat("A", 43)+"=")
+	t.Setenv("LOG_LEVEL", "error")
+	t.Setenv("DB_CONNECTION", "sqlite")
+	t.Setenv("DB_DATABASE", filepath.Join(t.TempDir(), "test.sqlite"))
+	t.Setenv("CACHE_STORE", "memory")
+	t.Setenv("QUEUE_CONNECTION", "sync")
+	t.Setenv("MAIL_MAILER", "array")
+	t.Setenv("FRONTEND_URL", "")
+	t.Setenv("HASH_PBKDF2_ITERATIONS", "1000")
+	ratelimit.Use(nil)
+
+	a := bootstrap.App()
+	h, err := a.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = a.Shutdown(context.Background()) })
+	db, err := container.MustMake[*database.Manager](a.Container()).Connection("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrate.New(db, migrations.All()).Fresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	l := &links{}
+	auth.Default().SetNotifier(l)
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	return &app{t: t, url: srv.URL, links: l}
+}
+
+// links records the reset and verification links the app sends.
+type links struct {
+	mu   sync.Mutex
+	sent []string
+}
+
+func (l *links) PasswordResetLink(_ context.Context, _ auth.Authenticatable, link string) error {
+	l.mu.Lock()
+	l.sent = append(l.sent, link)
+	l.mu.Unlock()
+	return nil
+}
+
+func (l *links) VerificationLink(_ context.Context, _ auth.Authenticatable, link string) error {
+	return l.PasswordResetLink(context.Background(), nil, link)
+}
+
+func (l *links) last(t *testing.T) *url.URL {
+	t.Helper()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.sent) == 0 {
+		t.Fatal("no link was sent")
+	}
+	u, _ := url.Parse(l.sent[len(l.sent)-1])
+	return u
+}
+
+type response struct {
+	Code int
+	Body map[string]any
+}
+
+// call makes a JSON request, with a bearer token when token isn't empty.
+func (a *app) call(method, path, token string, data map[string]any) response {
+	a.t.Helper()
+	var body io.Reader
+	if data != nil {
+		raw, _ := json.Marshal(data)
+		body = strings.NewReader(string(raw))
+	}
+	req, _ := nethttp.NewRequest(method, a.url+path, body)
+	req.Header.Set("Accept", "application/json")
+	if data != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := nethttp.DefaultClient.Do(req)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	out := response{Code: resp.StatusCode}
+	raw, _ := io.ReadAll(resp.Body)
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &out.Body); err != nil {
+			a.t.Fatalf("%s %s: %v\n%s", method, path, err, raw)
+		}
+	}
+	return out
+}
+
+func expect(t *testing.T, r response, code int) {
+	t.Helper()
+	if r.Code != code {
+		t.Fatalf("got %d %v, want %d", r.Code, r.Body, code)
+	}
+}
+
+func register(t *testing.T, a *app, email string) string {
+	t.Helper()
+	r := a.call("POST", "/api/register", "", map[string]any{
+		"name": "Ann", "email": email, "password": "correct-horse", "password_confirmation": "correct-horse",
+	})
+	expect(t, r, 201)
+	token, _ := r.Body["token"].(string)
+	if token == "" {
+		t.Fatalf("no token in %v", r.Body)
+	}
+	return token
+}
+
+func TestRegisterVerifyAndUseNotes(t *testing.T) {
+	a := newApp(t)
+	token := register(t, a, "Ann@Example.com")
+
+	r := a.call("GET", "/api/user", token, nil)
+	expect(t, r, 200)
+	if user, _ := r.Body["user"].(map[string]any); user["email"] != "ann@example.com" || user["password"] != nil {
+		t.Fatalf("user = %v", r.Body["user"])
+	}
+
+	// Notes need a verified address.
+	expect(t, a.call("GET", "/api/notes", token, nil), 403)
+
+	// The verification link works in a browser with no token...
+	link := a.links.last(t)
+	resp, err := nethttp.Get(a.url + link.RequestURI())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("verification link: %d", resp.StatusCode)
+	}
+	// ...but not when tampered with.
+	resp, err = nethttp.Get(a.url + strings.Replace(link.RequestURI(), "/verify-email/1/", "/verify-email/2/", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Fatalf("tampered verification link: %d", resp.StatusCode)
+	}
+
+	expect(t, a.call("POST", "/api/notes", token, map[string]any{"body": ""}), 422)
+	r = a.call("POST", "/api/notes", token, map[string]any{"body": "Buy milk"})
+	expect(t, r, 201)
+	note, _ := r.Body["data"].(map[string]any)
+	id, _ := note["id"].(float64)
+
+	r = a.call("GET", "/api/notes", token, nil)
+	expect(t, r, 200)
+	if list, _ := r.Body["data"].([]any); len(list) != 1 {
+		t.Fatalf("notes = %v", r.Body)
+	}
+
+	// Another user can't delete it.
+	other := register(t, a, "bob@example.com")
+	resp, err = nethttp.Get(a.url + a.links.last(t).RequestURI())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	expect(t, a.call("DELETE", "/api/notes/"+jsonInt(id), other, nil), 404)
+	expect(t, a.call("DELETE", "/api/notes/"+jsonInt(id), token, nil), 204)
+}
+
+func TestLoginAndLogout(t *testing.T) {
+	a := newApp(t)
+	register(t, a, "ann@example.com")
+
+	r := a.call("POST", "/api/login", "", map[string]any{"email": "ann@example.com", "password": "wrong-password"})
+	expect(t, r, 422)
+
+	r = a.call("POST", "/api/login", "", map[string]any{"email": "ANN@example.com", "password": "correct-horse"})
+	expect(t, r, 200)
+	token, _ := r.Body["token"].(string)
+	expect(t, a.call("GET", "/api/user", token, nil), 200)
+
+	expect(t, a.call("POST", "/api/logout", token, nil), 204)
+	expect(t, a.call("GET", "/api/user", token, nil), 401)
+	expect(t, a.call("GET", "/api/user", "", nil), 401)
+}
+
+func TestLoginIsThrottled(t *testing.T) {
+	a := newApp(t)
+	register(t, a, "ann@example.com")
+	for range 5 {
+		a.call("POST", "/api/login", "", map[string]any{"email": "ann@example.com", "password": "wrong-password"})
+	}
+	r := a.call("POST", "/api/login", "", map[string]any{"email": "ann@example.com", "password": "correct-horse"})
+	expect(t, r, 422)
+	if !strings.Contains(r.Body["message"].(string)+jsonString(r.Body["errors"]), "Too many") {
+		t.Fatalf("got %v, want a lockout", r.Body)
+	}
+}
+
+func TestPasswordReset(t *testing.T) {
+	a := newApp(t)
+	oldToken := register(t, a, "ann@example.com")
+
+	expect(t, a.call("POST", "/api/forgot-password", "", map[string]any{"email": "nobody@example.com"}), 200)
+	expect(t, a.call("POST", "/api/forgot-password", "", map[string]any{"email": "ann@example.com"}), 200)
+
+	// The emailed link opens a page that hands over the token.
+	resp, err := nethttp.Get(a.url + a.links.last(t).RequestURI())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page map[string]any
+	_ = json.NewDecoder(resp.Body).Decode(&page)
+	_ = resp.Body.Close()
+	resetToken, _ := page["token"].(string)
+	if resetToken == "" || page["email"] != "ann@example.com" {
+		t.Fatalf("reset page = %v", page)
+	}
+
+	expect(t, a.call("POST", "/api/reset-password", "", map[string]any{
+		"token": "wrong", "email": "ann@example.com", "password": "new-password", "password_confirmation": "new-password",
+	}), 422)
+	expect(t, a.call("POST", "/api/reset-password", "", map[string]any{
+		"token": resetToken, "email": "ann@example.com", "password": "new-password", "password_confirmation": "new-password",
+	}), 200)
+
+	// Old tokens stop working; the new password works.
+	expect(t, a.call("GET", "/api/user", oldToken, nil), 401)
+	expect(t, a.call("POST", "/api/login", "", map[string]any{"email": "ann@example.com", "password": "new-password"}), 200)
+}
+
+func jsonInt(f float64) string {
+	b, _ := json.Marshal(int64(f))
+	return string(b)
+}
+
+func jsonString(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}

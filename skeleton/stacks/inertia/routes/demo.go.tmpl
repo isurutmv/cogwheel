@@ -1,0 +1,17 @@
+package routes
+
+import (
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/http"
+
+	"[[.Module]]/app/http/controllers"
+)
+
+// Demo registers the dashboard's notes demo.
+func Demo(r *http.Router) {
+	notes := controllers.NotesController{}
+	r.Middleware(auth.Authenticate(), auth.Verified()).Group("/notes", func(r *http.Router) {
+		r.Post("", notes.Store).Name("notes.store")
+		r.Delete("/{note}", notes.Destroy).Name("notes.destroy")
+	})
+}
