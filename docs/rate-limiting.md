@@ -108,13 +108,17 @@ The login and password reset forms of `torque make:auth` are throttled this way.
 ## Stores
 
 Counts live in a `ratelimit.Store`. The default memory store is right for a
-single server and for tests. When several servers share the traffic, they need a
-shared store; a Redis store arrives with the cache package (Phase 6). Any type
-implementing `Store` (`Hit`, `Get`, `Clear`) can be installed:
+single server and for tests. When several servers share the traffic, use the
+Redis store, which counts atomically with a Lua script:
 
 ```go
-ratelimit.Use(ratelimit.New(myStore))
+ratelimit.Use(ratelimit.New(ratelimit.NewRedisStore(func() (*redis.Client, error) {
+	return redisManager.Connection("")
+})))
 ```
+
+New projects do this when `RATE_LIMIT_STORE=redis`. Any type implementing
+`Store` (`Hit`, `Get`, `Clear`) can be installed the same way.
 
 `ratelimit.New` also makes separate limiters, for tests or for limits that
 should not share counts with the rest of the app.

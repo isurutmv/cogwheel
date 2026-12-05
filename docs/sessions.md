@@ -25,10 +25,12 @@ Drivers:
 | `file` | `storage/framework/sessions`, one file per session |
 | `cookie` | the cookie itself, encrypted with `APP_KEY` (AES-256-GCM). No server storage, but browsers cap cookies at 4 KB |
 | `database` | a `sessions` table; create it with `torque make:session-table && torque migrate` |
+| `redis` | [Redis](redis.md), which expires sessions itself; servers behind a load balancer share them |
 | `memory` | memory, for tests |
 
 Custom drivers implement `session.Store` (`Read`, `Write`, `Destroy`, `GC`) and
-are passed with `session.WithStore`.
+are passed with `session.WithStore`. The `redis` driver needs
+`session.WithRedis(...)`, which new projects pass.
 
 ## Using the session
 
