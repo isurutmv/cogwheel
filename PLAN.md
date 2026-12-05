@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 next (async and infrastructure services)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 next (realtime and frontend stacks)
 
 ## 1. Vision
 
@@ -89,14 +89,15 @@ torque/                         (github.com/isurutmv/torque)
 ├── integration/                # Separate module: database tests on SQLite, PostgreSQL, MySQL (keeps drivers out of go.mod)
 ├── auth/                       # Guards (session, token, JWT), users, password reset, email verification
 ├── authz/                      # Gates and policies
-├── session/                    # cookie, file, database, memory drivers (redis in Phase 6), CSRF
+├── session/                    # cookie, file, database, redis, memory drivers, CSRF
+├── redis/                      # Redis client (RESP2, pooling, TLS, Lua scripts)
 ├── cache/                      # memory, redis, file, database; Remember, tags, atomic locks
-├── queue/                      # redis, database, sync drivers; workers, retries, batches, chains, failed jobs
-├── events/                     # Dispatcher, sync + queued listeners
+├── queue/                      # redis, database, sync, memory drivers; workers, retries, batches, chains, failed jobs
+├── event/                      # Events, sync + queued listeners
 ├── schedule/                   # Cron-style task scheduler, overlap protection, single-server locks
-├── mail/                       # Mailables, SMTP + API drivers, queued mail, preview
-├── notification/               # mail, database, slack, SMS channels
-├── storage/                    # Filesystem abstraction: local (+ s3, gcs as sub-modules)
+├── mail/                       # SMTP + API transports (SES, Mailgun, Postmark, Resend), queued mail, preview
+├── notify/                     # mail, database, slack channels
+├── storage/                    # Local disks (os.Root) and S3-compatible buckets (S3, R2, MinIO, GCS)
 ├── broadcast/                  # WebSocket hub, channels, presence, SSE
 ├── view/                       # templ + html/template engines, layouts, Vite manifest
 ├── inertia/                    # Inertia.js server adapter
@@ -388,7 +389,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
     driver reads back, and resources take `http.Only`/`http.Except` so actions can get different
     middleware.
 
-### Phase 6 — Async and infrastructure services
+### Phase 6 — Async and infrastructure services ✅
 - Cache (memory, redis, file, database; Remember, tags, locks)
 - Queues + `queue:work` (redis, database, sync; retries, backoff, delays, batches, chains, failed jobs, graceful drain)
 - Events + listeners (sync and queued)
@@ -397,6 +398,31 @@ Each phase ends with something usable and released (tagged `v0.x`).
 - Notifications (mail, database, Slack)
 - Storage (local; S3/R2/MinIO and GCS as sub-modules; temporary URLs)
 - **Done when:** the reference app sends queued welcome emails and runs scheduled reports
+  (result: in `examples/blog`, registering announces `UserRegistered` and a queued listener sends
+  the welcome email from a worker; `blog:report` is scheduled daily and emails the numbers through
+  a notification. A test checks both on SQLite, PostgreSQL and MySQL, and `torque dev` runs the
+  worker and the scheduler inside the dev server)
+- Design notes:
+  - The framework still has no third-party dependencies. Redis is a small RESP2 client of our own
+    (pooling, TLS, ACL auth, Lua scripts, cancellable blocking commands); the mail APIs and S3 are
+    plain HTTP, with an in-house AWS Signature V4 signer checked against AWS's published examples.
+    So S3, R2, MinIO and GCS (through its S3-compatible API with HMAC keys) live in the framework
+    instead of sub-modules.
+  - Jobs are registered Go types stored as JSON; workers find them by name. Queued listeners, mail
+    and notifications are jobs too. The redis driver bumps the attempt count with a string edit in
+    Lua instead of cjson, which would turn empty JSON arrays into objects.
+  - The database queue takes jobs with `FOR UPDATE SKIP LOCKED` (added to the query builder as
+    `SkipLocked()`); every driver passes the same conformance suite (`queuetest`), as every cache
+    store passes `cachetest`.
+  - Workers run jobs in goroutines with per-job timeouts; on SIGTERM they stop taking jobs and let
+    running ones finish. A job that ignores its context past the timeout is reported and left to
+    finish, since a goroutine can't be killed.
+  - Mail renders before queueing, so workers don't need the data a message was built from. Local
+    mail goes to a preview at `/_torque/mail`, shown in a sandboxed frame.
+  - Local disks use `os.Root` (Go 1.24+), so paths and symlinks can't leave the disk.
+  - Wiring it into the blog found real bugs, now fixed and tested: SQLite time round-trips (Phase 5),
+    listeners registered twice when an app boots twice, a generator mistaking a comment for a
+    registration, and the preview frame refused by X-Frame-Options.
 
 ### Phase 7 — Realtime and frontend stacks
 - Broadcasting: built-in WebSocket server, private/presence channels, SSE; JS client

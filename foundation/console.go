@@ -23,7 +23,7 @@ import (
 )
 
 // Version is the Torque framework version.
-const Version = "0.5.0-dev"
+const Version = "0.6.0-dev"
 
 // WithCommands registers console commands, available as `./app <name>`.
 func (a *Application) WithCommands(cmds ...console.Command) *Application {
