@@ -220,6 +220,8 @@ func TestEndToEnd(t *testing.T) {
 		{"make:view", "products.index"},
 		{"make:view", "badge", "--component"},
 		{"make:session-table"},
+		{"make:policy", "Product"},
+		{"make:auth"},
 	} {
 		if code, out := runCLI(t, ctx, args...); code != 0 {
 			t.Fatalf("%v failed:\n%s", args, out)
@@ -253,6 +255,11 @@ func TestEndToEnd(t *testing.T) {
 	os.WriteFile(routes, src, 0o644)
 
 	goCmd(t, dir, "vet", "./...")
+	// make:auth's tests: registration, verification, login, throttling, resets.
+	goCmd(t, dir, "test", "./tests")
+	if src, _ := os.ReadFile(filepath.Join(dir, "app", "providers", "auth_service_provider.go")); !strings.Contains(string(src), "authz.Policy[*models.Product](policies.ProductPolicy{})") {
+		t.Errorf("make:policy didn't register the policy:\n%s", src)
+	}
 
 	// build and run the binary's own commands
 	if code, out := runCLI(t, ctx, "build"); code != 0 {
@@ -291,7 +298,7 @@ func TestEndToEnd(t *testing.T) {
 	if out := runBin("migrate", "--seed"); !strings.Contains(out, "create_users_table") || !strings.Contains(out, "DatabaseSeeder") {
 		t.Errorf("migrate --seed: %s", out)
 	}
-	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 4 {
+	if out := runBin("migrate:status"); strings.Count(out, "Ran") != 5 {
 		t.Errorf("migrate:status: %s", out)
 	}
 	if out := runBin("db:show", "--counts"); !strings.Contains(out, "users") || !strings.Contains(out, "10") {

@@ -11,4 +11,5 @@ import (
 // favicon, robots.txt) are served automatically; see bootstrap/app.go.
 func Web(r *http.Router) {
 	r.Get("/", controllers.HomeController{}.Index).Name("home")
+	// torque:routes
 }

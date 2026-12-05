@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"go/format"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -341,4 +342,85 @@ func (*makePolicyCommand) Handle(c *console.Context) error {
 			imports: []string{"github.com/isurutmv/torque/authz", "MODULE/app/models", "MODULE/app/policies"},
 		},
 	})
+}
+
+type makeAuthCommand struct{}
+
+func (*makeAuthCommand) Signature() string {
+	return `make:auth
+		{--force : Overwrite files that already exist}`
+}
+func (*makeAuthCommand) Description() string {
+	return "Add login, registration, password reset and email verification pages"
+}
+func (*makeAuthCommand) Handle(c *console.Context) error {
+	p, err := findProject(mustGetwd())
+	if err != nil {
+		return err
+	}
+	kit := stubs.AuthKit()
+	data := skeleton.Data{Module: p.module}
+	var created, skipped []string
+	err = fs.WalkDir(kit, ".", func(rel string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		out := skeleton.OutputPath(rel)
+		target := p.path(filepath.FromSlash(out))
+		if _, err := os.Stat(target); err == nil && !c.Flag("force") {
+			skipped = append(skipped, out)
+			return nil
+		}
+		content, err := fs.ReadFile(kit, rel)
+		if err != nil {
+			return err
+		}
+		if strings.HasSuffix(rel, ".tmpl") {
+			if content, err = skeleton.Execute(rel, string(content), data); err != nil {
+				return err
+			}
+		}
+		if strings.HasSuffix(out, ".go") {
+			if formatted, err := format.Source(content); err == nil {
+				content = formatted
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(target, content, 0o644); err != nil { //nolint:gosec // a file inside the developer's own project
+			return err
+		}
+		created = append(created, out)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, f := range created {
+		c.Println("  %s %s", c.Green("created"), f)
+	}
+	for _, f := range skipped {
+		c.Println("  %s %s (exists; --force overwrites it)", c.Yellow("skipped"), f)
+	}
+
+	for _, reg := range []struct{ file, marker, line string }{
+		{"routes/web.go", "// torque:routes", "Auth(r)"},
+		{"resources/views/layouts/app.html", "{{/* torque:nav */}}", `{{template "partials/auth-nav" .}}`},
+	} {
+		ok, err := insertAboveMarker(p.path(filepath.FromSlash(reg.file)), reg.marker, reg.line)
+		if err != nil {
+			return err
+		}
+		if ok {
+			c.Println("  %s %s", c.Green("updated"), reg.file)
+		} else {
+			c.Warn("Add %s to %s.", c.Bold(reg.line), reg.file)
+		}
+	}
+	c.Println("")
+	c.Info("Authentication scaffolding added. Run %s, then open %s.", c.Bold("torque migrate"), c.Bold("/register"))
+	c.Println("Verification and password reset links are written to the log until mail is set up.")
+	c.Println("Tests: %s", c.Bold("go test ./tests"))
+	return nil
 }

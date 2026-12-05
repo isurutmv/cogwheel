@@ -1,0 +1,31 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Log in · {{.appName}}{{end}}
+
+{{define "content"}}
+<main class="card">
+  <h1>Log in</h1>
+  <p class="lead">Welcome back to {{.appName}}.</p>
+
+  <form method="POST" action="{{route "login"}}">
+    {{.csrf_field}}
+    <label class="field">Email
+      <input type="email" name="email" value="{{.old.Get "email" ""}}" required autofocus autocomplete="username">
+      {{if .errors.Has "email"}}<p class="error">{{.errors.First "email"}}</p>{{end}}
+    </label>
+    <label class="field">Password
+      <input type="password" name="password" required autocomplete="current-password">
+      {{if .errors.Has "password"}}<p class="error">{{.errors.First "password"}}</p>{{end}}
+    </label>
+    <label class="check">
+      <input type="checkbox" name="remember" value="1" {{if .old.Is "remember" "1"}}checked{{end}}> Remember me
+    </label>
+    <div class="actions">
+      <a href="{{route "password.request"}}">Forgot your password?</a>
+      <button class="button">Log in</button>
+    </div>
+  </form>
+
+  <p class="lead">New here? <a href="{{route "register"}}">Create an account</a></p>
+</main>
+{{end}}

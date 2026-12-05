@@ -197,6 +197,10 @@ func (m *Manager) needsRehash(encoded string) bool {
 	return hash.NeedsRehash(encoded)
 }
 
+// SetNotifier replaces how reset and verification links are delivered, for
+// example with a mailer, or with a recorder in tests.
+func (m *Manager) SetNotifier(n Notifier) { m.o.Notifier = n }
+
 // Provider returns the user provider.
 func (m *Manager) Provider() Provider { return m.o.Provider }
 

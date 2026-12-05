@@ -5,6 +5,7 @@ import (
 
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/torque/signedurl"
 )
 
 const intendedKey = "url.intended"
@@ -127,6 +128,20 @@ func Abilities(abilities ...string) http.Middleware {
 				if !TokenCan(c, a) {
 					return http.NewError(http.StatusForbidden, "This token can't "+a+".")
 				}
+			}
+			return next(c)
+		}
+	}
+}
+
+// ValidSignature rejects requests whose URL isn't signed by the default
+// manager's signer (or has expired) with 403, as email verification links need.
+func ValidSignature() http.Middleware {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(c *http.Context) error {
+			m := Default()
+			if m == nil || m.signer == nil || !m.signer.Valid(c.Request()) {
+				return signedurl.ErrInvalidSignature
 			}
 			return next(c)
 		}
