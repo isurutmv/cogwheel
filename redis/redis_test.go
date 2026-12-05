@@ -237,3 +237,25 @@ func TestManager(t *testing.T) {
 	}
 	_ = m.Close()
 }
+
+func TestPubSub(t *testing.T) {
+	c := client(t)
+	ctx := context.Background()
+	sub, err := c.Subscribe(ctx, "news", "alerts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sub.Close()
+	if n, err := c.Publish(ctx, "alerts", "fire"); err != nil || n != 1 {
+		t.Fatalf("publish = %d %v", n, err)
+	}
+	m, err := sub.Receive(ctx)
+	if err != nil || m.Channel != "alerts" || m.Payload != "fire" {
+		t.Fatalf("receive = %+v %v", m, err)
+	}
+	cctx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	if _, err := sub.Receive(cctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("receive with nothing published = %v", err)
+	}
+}
