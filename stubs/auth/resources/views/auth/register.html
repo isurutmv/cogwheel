@@ -1,0 +1,33 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Register · {{.appName}}{{end}}
+
+{{define "content"}}
+<main class="card">
+  <h1>Create an account</h1>
+  <p class="lead">It takes a few seconds.</p>
+
+  <form method="POST" action="{{route "register"}}">
+    {{.csrf_field}}
+    <label class="field">Name
+      <input name="name" value="{{.old.Get "name" ""}}" required autofocus autocomplete="name">
+      {{if .errors.Has "name"}}<p class="error">{{.errors.First "name"}}</p>{{end}}
+    </label>
+    <label class="field">Email
+      <input type="email" name="email" value="{{.old.Get "email" ""}}" required autocomplete="username">
+      {{if .errors.Has "email"}}<p class="error">{{.errors.First "email"}}</p>{{end}}
+    </label>
+    <label class="field">Password
+      <input type="password" name="password" required minlength="8" autocomplete="new-password">
+      {{if .errors.Has "password"}}<p class="error">{{.errors.First "password"}}</p>{{end}}
+    </label>
+    <label class="field">Confirm password
+      <input type="password" name="password_confirmation" required autocomplete="new-password">
+    </label>
+    <div class="actions">
+      <a href="{{route "login"}}">Already registered?</a>
+      <button class="button">Register</button>
+    </div>
+  </form>
+</main>
+{{end}}

@@ -1,13 +1,4 @@
 {{.csrf_field}}
-<label>{{.lang.T "posts.author"}}
-  <select name="user_id">
-    <option value="">—</option>
-    {{$selected := .old.Get "user_id" .post.UserID}}
-    {{range .users}}<option value="{{.ID}}" {{if eq (print .ID) $selected}}selected{{end}}>{{.Name}}</option>{{end}}
-  </select>
-</label>
-{{if .errors.Has "user_id"}}<p class="error">{{.errors.First "user_id"}}</p>{{end}}
-
 <label>{{.lang.T "posts.title_label"}}
   <input name="title" value="{{.old.Get "title" .post.Title}}" autofocus>
 </label>

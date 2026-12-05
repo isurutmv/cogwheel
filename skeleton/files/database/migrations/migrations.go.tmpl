@@ -9,6 +9,7 @@ import "github.com/isurutmv/torque/database/migrate"
 func All() []migrate.Entry {
 	return []migrate.Entry{
 		{Name: "0001_01_01_000000_create_users_table", Migration: CreateUsersTable{}},
+		{Name: "0001_01_01_000001_create_personal_access_tokens_table", Migration: CreatePersonalAccessTokensTable{}},
 		// torque:migrations
 	}
 }

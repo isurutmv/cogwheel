@@ -11,6 +11,7 @@ import (
 func Commands() []console.Command {
 	return []console.Command{
 		&commands.Inspire{},
+		&commands.CreateToken{},
 		// torque:commands
 	}
 }

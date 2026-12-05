@@ -12,6 +12,7 @@ func Providers() []foundation.Provider {
 	return []foundation.Provider{
 		&providers.DatabaseServiceProvider{},
 		&providers.WebServiceProvider{},
+		&providers.AuthServiceProvider{},
 		&providers.AppServiceProvider{},
 		// torque:providers
 	}

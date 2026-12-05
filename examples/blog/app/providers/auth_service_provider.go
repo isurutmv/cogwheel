@@ -1,0 +1,67 @@
+package providers
+
+import (
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/authz"
+	"github.com/isurutmv/torque/container"
+	"github.com/isurutmv/torque/crypt"
+	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/hash"
+	"github.com/isurutmv/torque/view"
+
+	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/torque/examples/blog/app/policies"
+	"github.com/isurutmv/torque/examples/blog/config"
+)
+
+// AuthServiceProvider sets up password hashing, authentication (sessions, API
+// tokens, JWTs) and authorization policies.
+type AuthServiceProvider struct{}
+
+// Register builds the hasher and the auth manager.
+func (p *AuthServiceProvider) Register(app *foundation.Application) error {
+	hasher, err := hash.New(config.Hashing())
+	if err != nil {
+		return err
+	}
+	hash.Use(hasher)
+
+	cfg := config.Auth()
+	enc, _ := container.Make[*crypt.Encrypter](app.Container()) // nil without APP_KEY
+	m, err := auth.NewManager(auth.Options{
+		Provider:         auth.ORM(models.Users.Table),
+		Hasher:           hasher,
+		Encrypter:        enc,
+		Router:           app.Router(),
+		BaseURL:          app.Config().URL,
+		SecureCookies:    config.Session().Secure,
+		RememberLifetime: cfg.RememberLifetime,
+		ResetExpiry:      cfg.PasswordResetExpiry,
+		ResetThrottle:    cfg.PasswordResetThrottle,
+		VerifyExpiry:     cfg.VerificationExpiry,
+		JWTTTL:           cfg.JWTTTL,
+		Issuer:           app.Config().URL,
+		// Links for password resets and email verification are logged until
+		// the mail package arrives; replace the Notifier to send them.
+	})
+	if err != nil {
+		return err
+	}
+	auth.Use(m)
+	container.Instance(app.Container(), m)
+
+	// .auth in templates: {{if .auth.Check}}, {{.auth.User.Name}}, {{.auth.Can "update" .post}}.
+	if views, err := container.Make[*view.Engine](app.Container()); err == nil {
+		views.Composer(auth.ViewComposer())
+	}
+	return nil
+}
+
+// Boot registers gates and policies. `torque make:policy` adds policies here.
+//
+//	authz.Define("view-reports", func(ctx context.Context, user *models.User) bool { ... })
+func (p *AuthServiceProvider) Boot(app *foundation.Application) error {
+	authz.Policy[*models.Post](policies.PostPolicy{})
+	// torque:policies
+	return nil
+}

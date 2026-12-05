@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="{{asset "assets/app.css"}}">
 </head>
 <body>
-  {{with .flash.status}}<div class="flash">{{.}}</div>{{end}}
+  {{/* torque:nav */}}
+  {{with .flash.status}}<div class="flash" role="status">{{.}}</div>{{end}}
   {{block "content" .}}{{end}}
 </body>
 </html>

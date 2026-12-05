@@ -2,6 +2,7 @@
 package routes
 
 import (
+	"github.com/isurutmv/torque/auth"
 	"github.com/isurutmv/torque/http"
 
 	"github.com/isurutmv/torque/examples/blog/app/http/controllers"
@@ -12,6 +13,11 @@ import (
 func Web(r *http.Router) {
 	r.Get("/", controllers.HomeController{}.Index).Name("home")
 
-	r.Resource("posts", &controllers.PostController{})
+	// Reading is public; writing needs a verified user (PostPolicy has the rest).
+	posts := &controllers.PostController{}
+	r.Resource("posts", posts, http.Only("index", "show"))
+	r.Middleware(auth.Authenticate(), auth.Verified()).Resource("posts", posts, http.Except("index", "show"))
 	r.Post("/posts/{post}/comments", (&controllers.CommentController{}).Store).Name("posts.comments.store")
+	Auth(r)
+	// torque:routes
 }

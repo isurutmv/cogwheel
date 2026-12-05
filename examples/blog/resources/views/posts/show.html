@@ -8,14 +8,18 @@
   <p class="meta">{{with .post.Author}}{{.Name}} · {{end}}{{.post.CreatedAt | date "January 2, 2006"}}</p>
   <p class="tags">{{range .post.Tags}}<a class="tag" href="{{route "posts.index"}}?tag={{.Name}}">#{{.Name}}</a>{{end}}</p>
   <div class="body">{{nl2br .post.Body}}</div>
+  {{if .auth.Can "update" .post}}
   <div class="actions">
     <a class="button" href="{{route "posts.edit" .post.ID}}">{{.lang.T "posts.edit"}}</a>
+    {{if .auth.Can "delete" .post}}
     <form method="POST" action="{{route "posts.destroy" .post.ID}}" onsubmit="return confirm('{{.lang.T "posts.confirm_delete"}}')">
       {{.csrf_field}}
       {{method_field "DELETE"}}
       <button class="danger">{{.lang.T "posts.delete"}}</button>
     </form>
+    {{end}}
   </div>
+  {{end}}
 </article>
 
 <section id="comments">

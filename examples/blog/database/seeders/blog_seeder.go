@@ -10,7 +10,7 @@ import (
 	"github.com/isurutmv/torque/examples/blog/database/factories"
 )
 
-// BlogSeeder creates authors, tagged posts and comments.
+// BlogSeeder creates authors (one you can log in as), tagged posts and comments.
 type BlogSeeder struct{}
 
 // Run seeds the blog.
@@ -23,10 +23,18 @@ func (BlogSeeder) Run(ctx context.Context, db *database.DB) error {
 		}
 		tagIDs = append(tagIDs, tag.ID)
 	}
-	users, err := factories.User().CreateMany(ctx, 3)
+	// A known account to log in with: demo@example.com / password.
+	demo, err := factories.User().State(func(u *models.User) {
+		u.Name, u.Email = "Demo Author", "demo@example.com"
+	}).Create(ctx)
 	if err != nil {
 		return err
 	}
+	others, err := factories.User().CreateMany(ctx, 2)
+	if err != nil {
+		return err
+	}
+	users := append([]*models.User{demo}, others...)
 	f := fake.New()
 	for _, u := range users {
 		posts, err := factories.PostBy(u).CreateMany(ctx, 4)

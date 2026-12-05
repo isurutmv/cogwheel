@@ -1,7 +1,11 @@
 // Package providers holds the application's service providers.
 package providers
 
-import "github.com/isurutmv/torque/foundation"
+import (
+	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/ratelimit"
+)
 
 // AppServiceProvider is the place to register and boot your own services.
 type AppServiceProvider struct{}
@@ -18,5 +22,9 @@ func (p *AppServiceProvider) Register(app *foundation.Application) error {
 
 // Boot runs after all providers are registered; other services are available here.
 func (p *AppServiceProvider) Boot(app *foundation.Application) error {
+	// The /api routes allow 60 requests a minute per user (or per IP for guests).
+	ratelimit.For("api", func(c *http.Context) ratelimit.Limit {
+		return ratelimit.PerMinute(60)
+	})
 	return nil
 }

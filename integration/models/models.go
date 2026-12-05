@@ -107,3 +107,27 @@ type Setting struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
+
+// Member is an authenticatable user, for the auth tests.
+type Member struct {
+	orm.Model
+	Name            string     `json:"name"`
+	Email           string     `json:"email"`
+	Password        string     `json:"-"`
+	RememberToken   *string    `json:"-"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at"`
+}
+
+func (m *Member) AuthID() any              { return m.ID }
+func (m *Member) AuthPassword() string     { return m.Password }
+func (m *Member) SetAuthPassword(h string) { m.Password = h }
+func (m *Member) AuthEmail() string        { return m.Email }
+func (m *Member) AuthEmailVerified() bool  { return m.EmailVerifiedAt != nil }
+func (m *Member) MarkAuthEmailVerified()   { now := time.Now(); m.EmailVerifiedAt = &now }
+func (m *Member) AuthRememberToken() string {
+	if m.RememberToken == nil {
+		return ""
+	}
+	return *m.RememberToken
+}
+func (m *Member) SetAuthRememberToken(t string) { m.RememberToken = &t }

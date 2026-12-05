@@ -64,6 +64,9 @@ jobs:
       - name: Database integration tests
         working-directory: integration
         run: go test -race -count=1 ./...
+      - name: bcrypt and argon2id module
+        working-directory: hash/xcrypto
+        run: go test -race -count=1 ./...
       - name: Example blog on every database
         working-directory: examples/blog
         run: go test -count=1 ./...

@@ -12,12 +12,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/isurutmv/torque/auth"
 	"github.com/isurutmv/torque/container"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/database/migrate"
 	"github.com/isurutmv/torque/database/seed"
 
+	"github.com/isurutmv/torque/examples/blog/app/models"
 	"github.com/isurutmv/torque/examples/blog/bootstrap"
 	"github.com/isurutmv/torque/examples/blog/database/migrations"
 	"github.com/isurutmv/torque/examples/blog/database/seeders"
@@ -37,8 +40,9 @@ func targets(t *testing.T) []target {
 }
 
 type client struct {
-	t *testing.T
-	h http.Handler
+	t     *testing.T
+	h     http.Handler
+	token string // sent as a Bearer token when set
 }
 
 func (c client) do(method, path string, body any) (int, map[string]any) {
@@ -53,6 +57,9 @@ func (c client) do(method, path string, body any) (int, map[string]any) {
 	req := httptest.NewRequest(method, path, rd)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
 	rec := httptest.NewRecorder()
 	c.h.ServeHTTP(rec, req)
 	var out map[string]any
@@ -94,7 +101,22 @@ func TestBlogAPI(t *testing.T) {
 			if err := seed.Call(ctx, db, seeders.DatabaseSeeder{}); err != nil {
 				t.Fatal(err)
 			}
-			api := client{t, h}
+			// API tokens: user 1 can write posts; a read-only token; user 2 can write too.
+			token := func(id int64, abilities ...string) string {
+				u, err := models.Users.Find(ctx, id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				plain, _, err := auth.Default().CreateToken(ctx, u, "tests", abilities, time.Time{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return plain
+			}
+			api := client{t, h, token(1, "posts:write")}
+			guest := client{t, h, ""}
+			readOnly := client{t, h, token(1, "posts:read")}
+			other := client{t, h, token(2, "posts:write")}
 
 			code, list := api.do("GET", "/api/posts?drafts=1&per_page=5", nil)
 			meta := list["meta"].(map[string]any)
@@ -106,12 +128,18 @@ func TestBlogAPI(t *testing.T) {
 				t.Errorf("index didn't eager load: %v", first)
 			}
 
-			code, body := api.do("POST", "/api/posts", map[string]any{"user_id": 1, "title": " "})
+			if code, _ := guest.do("POST", "/api/posts", map[string]any{"title": "x", "body": "y"}); code != 401 {
+				t.Errorf("store without a token = %d, want 401", code)
+			}
+			if code, _ := readOnly.do("POST", "/api/posts", map[string]any{"title": "x", "body": "y"}); code != 403 {
+				t.Errorf("store with a read-only token = %d, want 403", code)
+			}
+			code, body := api.do("POST", "/api/posts", map[string]any{"title": " "})
 			if code != 422 || !strings.Contains(fmt.Sprint(body), "required") {
 				t.Errorf("invalid store: %d %v", code, body)
 			}
 			code, body = api.do("POST", "/api/posts", map[string]any{
-				"user_id": 1, "title": "Typed queries in Go", "body": "100% compile-time checked.",
+				"title": "Typed queries in Go", "body": "100% compile-time checked.",
 				"published": true, "tags": []string{"Go", "orm"},
 			})
 			if code != 201 {
@@ -123,6 +151,9 @@ func TestBlogAPI(t *testing.T) {
 				t.Errorf("stored post = %v", post)
 			}
 
+			if code, _ := other.do("PATCH", fmt.Sprintf("/api/posts/%d", id), map[string]any{"title": "Mine now"}); code != 403 {
+				t.Errorf("someone else's post = %d, want 403", code)
+			}
 			code, body = api.do("PATCH", fmt.Sprintf("/api/posts/%d", id), map[string]any{"title": "Typed queries, revisited", "tags": []string{"go"}})
 			post = body["data"].(map[string]any)
 			if code != 200 || post["title"] != "Typed queries, revisited" || len(post["tags"].([]any)) != 1 {

@@ -5,6 +5,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/authz"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/orm"
@@ -12,12 +14,13 @@ import (
 	"github.com/isurutmv/torque/examples/blog/app/models"
 )
 
-// PostController is the posts API: r.APIResource("posts", &api.PostController{}).
+// PostController is the posts API. Reading is public; writing needs an API token
+// with the posts:write ability, and PostPolicy decides who may change a post.
 type PostController struct{}
 
-// PostInput is the body of store and update requests.
+// PostInput is the body of store and update requests. The author is the user
+// whose API token made the request.
 type PostInput struct {
-	UserID    int64    `json:"user_id"`
 	Title     *string  `json:"title"`
 	Body      *string  `json:"body"`
 	Published *bool    `json:"published"`
@@ -72,13 +75,8 @@ func (ctl *PostController) Store(c *http.Context) error {
 	if in.Title == nil || strings.TrimSpace(*in.Title) == "" || in.Body == nil {
 		return http.Abort(http.StatusUnprocessableEntity, "title and body are required")
 	}
-	if ok, err := models.Users.Where(models.Users.ID.Eq(in.UserID)).Exists(c); err != nil || !ok {
-		if err != nil {
-			return err
-		}
-		return http.Abort(http.StatusUnprocessableEntity, "user_id doesn't match a user")
-	}
-	post := &models.Post{UserID: in.UserID, Title: *in.Title, Body: *in.Body, Published: in.Published != nil && *in.Published}
+	author := auth.User[*models.User](c)
+	post := &models.Post{UserID: author.ID, Title: *in.Title, Body: *in.Body, Published: in.Published != nil && *in.Published}
 	err := orm.Transaction(c, func(ctx context.Context) error {
 		if err := models.Posts.Insert(ctx, post); err != nil {
 			return err
@@ -98,6 +96,9 @@ func (ctl *PostController) Store(c *http.Context) error {
 func (ctl *PostController) Update(c *http.Context) error {
 	post, err := findPost(c)
 	if err != nil {
+		return err
+	}
+	if err := authz.Authorize(c, "update", post); err != nil {
 		return err
 	}
 	var in PostInput
@@ -134,6 +135,9 @@ func (ctl *PostController) Update(c *http.Context) error {
 func (ctl *PostController) Destroy(c *http.Context) error {
 	post, err := findPost(c)
 	if err != nil {
+		return err
+	}
+	if err := authz.Authorize(c, "delete", post); err != nil {
 		return err
 	}
 	if err := models.Posts.Delete(c, post); err != nil {

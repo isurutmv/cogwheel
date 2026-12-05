@@ -1,0 +1,126 @@
+package tests
+
+import (
+	"context"
+	"net/url"
+	"testing"
+
+	"[[.Module]]/app/models"
+	"[[.Module]]/database/factories"
+)
+
+func TestRegistrationAndEmailVerification(t *testing.T) {
+	a := newApp(t)
+	b := a.browser()
+
+	assertSee(t, b.get("/register"), "Create an account")
+	r := b.submit("/register", "/register", url.Values{"name": {"Ann"}, "email": {"ann@example.com"},
+		"password": {"short"}, "password_confirmation": {"different"}})
+	assertRedirect(t, r, "/register")
+	assertSee(t, b.get("/register"), "The password field must be at least 8 characters.", `value="ann@example.com"`)
+
+	r = b.submit("/register", "/register", url.Values{"name": {"Ann"}, "email": {"Ann@Example.com"},
+		"password": {"correct horse"}, "password_confirmation": {"correct horse"}})
+	assertRedirect(t, r, "/dashboard")
+
+	// The dashboard needs a verified address.
+	assertRedirect(t, b.get("/dashboard"), "/verify-email")
+	assertSee(t, b.get("/verify-email"), "ann@example.com")
+	b.get(a.links.last(t))
+	r = b.get("/dashboard")
+	assertSee(t, r, "Dashboard", "Ann")
+
+	// The address is taken now.
+	other := a.browser()
+	other.submit("/register", "/register", url.Values{"name": {"Imposter"}, "email": {"ann@example.com"},
+		"password": {"correct horse"}, "password_confirmation": {"correct horse"}})
+	assertSee(t, other.get("/register"), "The email has already been taken.")
+}
+
+func TestVerificationLinksCannotBeForged(t *testing.T) {
+	a := newApp(t)
+	user := factories.UnverifiedUser().MustCreate(context.Background())
+	b := a.browser()
+	b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
+	b.submit("/verify-email", "/email/verification-notification", url.Values{})
+	link := a.links.last(t)
+	if r := b.get(link + "x"); r.Code != 403 {
+		t.Errorf("tampered link = %d, want 403", r.Code)
+	}
+	assertRedirect(t, b.get(link), "/dashboard")
+}
+
+func TestLoginAndLogout(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+
+	// Guests are sent to the login page, and back after logging in.
+	assertRedirect(t, b.get("/dashboard"), "/login")
+	r := b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"wrong"}})
+	assertRedirect(t, r, "/login")
+	assertSee(t, b.get("/login"), "These credentials do not match our records.")
+
+	r = b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
+	assertRedirect(t, r, "/dashboard")
+	assertSee(t, b.get("/dashboard"), user.Name)
+	assertRedirect(t, b.get("/login"), "/dashboard") // guests only
+
+	assertRedirect(t, b.submit("/dashboard", "/logout", url.Values{}), "/")
+	assertRedirect(t, b.get("/dashboard"), "/login")
+}
+
+func TestLoginIsThrottled(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+	for range 5 {
+		b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"wrong"}})
+	}
+	// Even the right password is refused until the minute is up.
+	b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
+	assertSee(t, b.get("/login"), "Too many login attempts.")
+}
+
+func TestPasswordReset(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+
+	r := b.submit("/forgot-password", "/forgot-password", url.Values{"email": {user.Email}})
+	assertRedirect(t, r, "/forgot-password")
+	assertSee(t, b.get("/forgot-password"), "we have emailed it a password reset link")
+
+	link := a.links.last(t)
+	assertSee(t, b.get(link), "Choose a new password")
+	r = b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {"forged"},
+		"password": {"new password"}, "password_confirmation": {"new password"}})
+	assertSee(t, b.get(link), "This password reset link is invalid or has expired.")
+
+	r = b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {tokenOf(t, link)},
+		"password": {"new password"}, "password_confirmation": {"new password"}})
+	assertRedirect(t, r, "/login")
+
+	r = b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"new password"}})
+	assertRedirect(t, r, "/dashboard")
+}
+
+func TestUnknownAddressesGetTheSameAnswer(t *testing.T) {
+	a := newApp(t)
+	b := a.browser()
+	b.submit("/forgot-password", "/forgot-password", url.Values{"email": {"nobody@example.com"}})
+	assertSee(t, b.get("/forgot-password"), "we have emailed it a password reset link")
+	if n, _ := models.Users.Query().Count(context.Background()); n != 0 {
+		t.Errorf("%d users", n)
+	}
+}
+
+// tokenOf returns the token in a /reset-password/{token}?email=... link.
+func tokenOf(t *testing.T, link string) string {
+	t.Helper()
+	u, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.Path[len("/reset-password/"):]
+}

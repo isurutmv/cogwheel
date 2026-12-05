@@ -1,0 +1,11 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Dashboard · {{.appName}}{{end}}
+
+{{define "content"}}
+<main class="card">
+  <h1>Dashboard</h1>
+  <p class="lead">You're logged in as <strong>{{.auth.User.Name}}</strong> ({{.auth.User.Email}}).</p>
+  <p>This page is <code>resources/views/dashboard.html</code>, and only verified users can see it.</p>
+</main>
+{{end}}

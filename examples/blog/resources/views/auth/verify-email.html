@@ -1,0 +1,24 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Verify your email{{end}}
+
+{{define "content"}}
+<main class="card">
+  <h1>Verify your email</h1>
+  <p class="lead">
+    Thanks for signing up! We sent a link to <strong>{{.auth.User.Email}}</strong>.
+    Click it to confirm the address. No email? We'll send another.
+  </p>
+
+  <div class="actions">
+    <form method="POST" action="{{route "verification.send"}}">
+      {{.csrf_field}}
+      <button class="button">Resend the link</button>
+    </form>
+    <form method="POST" action="{{route "logout"}}">
+      {{.csrf_field}}
+      <button class="link-button">Log out</button>
+    </form>
+  </div>
+</main>
+{{end}}

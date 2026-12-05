@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"go/format"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -30,6 +31,8 @@ type registration struct {
 	marker string                             // comment the new line is inserted above
 	line   string                             // fmt pattern; %s is the type name
 	lineFn func(name, fileBase string) string // overrides line
+	// imports the line needs; "MODULE" stands for the project's module path.
+	imports []string
 }
 
 // generate renders a stub for the name given on the command line.
@@ -113,7 +116,11 @@ func generateNamed(c *console.Context, spec genSpec, rawName string) (string, er
 		if spec.register.lineFn != nil {
 			line = spec.register.lineFn(name, fileBase)
 		}
-		ok, err := insertAboveMarker(p.path(filepath.FromSlash(spec.register.file)), spec.register.marker, line)
+		imports := make([]string, len(spec.register.imports))
+		for i, imp := range spec.register.imports {
+			imports[i] = strings.ReplaceAll(imp, "MODULE", p.module)
+		}
+		ok, err := insertAboveMarker(p.path(filepath.FromSlash(spec.register.file)), spec.register.marker, line, imports...)
 		if err != nil {
 			return "", err
 		}
@@ -127,8 +134,9 @@ func generateNamed(c *console.Context, spec genSpec, rawName string) (string, er
 }
 
 // insertAboveMarker adds line just above the marker comment, with the marker's
-// indentation. It reports false when the file or marker is missing.
-func insertAboveMarker(file, marker, line string) (bool, error) {
+// indentation, and the imports it needs. It reports false when the file or
+// marker is missing.
+func insertAboveMarker(file, marker, line string, imports ...string) (bool, error) {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return false, nil //nolint:nilerr // a missing file means "not registered"
@@ -143,12 +151,66 @@ func insertAboveMarker(file, marker, line string) (bool, error) {
 	}
 	lineStart := strings.LastIndexByte(src[:idx], '\n') + 1
 	indent := src[lineStart:idx]
-	updated := src[:lineStart] + indent + line + "\n" + src[lineStart:]
+	updated := addImports(src[:lineStart]+indent+line+"\n"+src[lineStart:], imports)
 	out := []byte(updated)
 	if formatted, err := format.Source(out); err == nil {
 		out = formatted
 	}
 	return true, os.WriteFile(file, out, 0o644) //nolint:gosec // a file inside the developer's own project
+}
+
+// addImports adds import paths missing from a Go file's import block. Each goes
+// next to the import it shares the longest path prefix with, so it lands in the
+// right group (framework imports with framework imports, the app's with the
+// app's).
+func addImports(src string, paths []string) string {
+	for _, p := range paths {
+		if strings.Contains(src, `"`+p+`"`) {
+			continue
+		}
+		src = addImport(src, p)
+	}
+	return src
+}
+
+func addImport(src, path string) string {
+	line := "\t\"" + path + "\"\n"
+	start := strings.Index(src, "import (\n")
+	if start < 0 {
+		if i := strings.Index(src, "import \""); i >= 0 {
+			end := i + strings.IndexByte(src[i:], '\n')
+			single := "\t" + strings.TrimPrefix(src[i:end], "import ") + "\n"
+			return src[:i] + "import (\n" + single + line + ")" + src[end:]
+		}
+		if i := strings.Index(src, "\n"); i >= 0 { // after the package clause
+			return src[:i+1] + "\nimport (\n" + line + ")\n" + src[i+1:]
+		}
+		return src
+	}
+	body := start + len("import (\n")
+	end := body + strings.Index(src[body:], ")")
+	insertAt, best := end, 0
+	pos := body
+	for _, l := range strings.SplitAfter(src[body:end], "\n") {
+		if q := strings.Index(l, `"`); q >= 0 {
+			existing := strings.Trim(strings.TrimSpace(l[q:]), `"`)
+			if n := sharedSegments(existing, path); n > best {
+				best, insertAt = n, pos+len(l)
+			}
+		}
+		pos += len(l)
+	}
+	return src[:insertAt] + line + src[insertAt:]
+}
+
+// sharedSegments counts the leading path segments a and b have in common.
+func sharedSegments(a, b string) int {
+	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
+	n := 0
+	for n < len(as) && n < len(bs) && as[n] == bs[n] {
+		n++
+	}
+	return n
 }
 
 func isIdent(s string) bool {
@@ -262,4 +324,131 @@ func (*makeCommandCommand) Handle(c *console.Context) error {
 		},
 		register: &registration{file: "bootstrap/commands.go", marker: "// torque:commands", line: "&commands.%s{},"},
 	})
+}
+
+type makePolicyCommand struct{}
+
+func (*makePolicyCommand) Signature() string {
+	return `make:policy
+		{name : Policy name, e.g. PostPolicy}
+		{--m|model= : The model it covers (default: the name without "Policy")}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makePolicyCommand) Description() string { return "Create a new authorization policy" }
+func (*makePolicyCommand) Handle(c *console.Context) error {
+	model := func(name string) string {
+		if m := studly(c.Option("model")); m != "" {
+			return m
+		}
+		if m := strings.TrimSuffix(name, "Policy"); m != "" {
+			return m
+		}
+		return "User"
+	}
+	return generate(c, genSpec{
+		kind: "Policy", dir: "app/policies", suffix: "Policy", stub: "policy",
+		extra: func(name string) map[string]any {
+			m := model(name)
+			v := words(m)
+			variable := strings.Join(v, "")
+			if len(v) > 1 {
+				variable = v[0]
+				for _, w := range v[1:] {
+					variable += studly(w)
+				}
+			}
+			if variable == "user" || variable == "ctx" {
+				variable = "model"
+			}
+			return map[string]any{"Model": m, "Var": variable}
+		},
+		register: &registration{
+			file: "app/providers/auth_service_provider.go", marker: "// torque:policies",
+			lineFn: func(name, _ string) string {
+				return fmt.Sprintf("authz.Policy[*models.%s](policies.%s{})", model(name), name)
+			},
+			imports: []string{"github.com/isurutmv/torque/authz", "MODULE/app/models", "MODULE/app/policies"},
+		},
+	})
+}
+
+type makeAuthCommand struct{}
+
+func (*makeAuthCommand) Signature() string {
+	return `make:auth
+		{--force : Overwrite files that already exist}`
+}
+func (*makeAuthCommand) Description() string {
+	return "Add login, registration, password reset and email verification pages"
+}
+func (*makeAuthCommand) Handle(c *console.Context) error {
+	p, err := findProject(mustGetwd())
+	if err != nil {
+		return err
+	}
+	kit := stubs.AuthKit()
+	data := skeleton.Data{Module: p.module}
+	var created, skipped []string
+	err = fs.WalkDir(kit, ".", func(rel string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		out := skeleton.OutputPath(rel)
+		target := p.path(filepath.FromSlash(out))
+		if _, err := os.Stat(target); err == nil && !c.Flag("force") {
+			skipped = append(skipped, out)
+			return nil
+		}
+		content, err := fs.ReadFile(kit, rel)
+		if err != nil {
+			return err
+		}
+		if strings.HasSuffix(rel, ".tmpl") {
+			if content, err = skeleton.Execute(rel, string(content), data); err != nil {
+				return err
+			}
+		}
+		if strings.HasSuffix(out, ".go") {
+			if formatted, err := format.Source(content); err == nil {
+				content = formatted
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(target, content, 0o644); err != nil { //nolint:gosec // a file inside the developer's own project
+			return err
+		}
+		created = append(created, out)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, f := range created {
+		c.Println("  %s %s", c.Green("created"), f)
+	}
+	for _, f := range skipped {
+		c.Println("  %s %s (exists; --force overwrites it)", c.Yellow("skipped"), f)
+	}
+
+	for _, reg := range []struct{ file, marker, line string }{
+		{"routes/web.go", "// torque:routes", "Auth(r)"},
+		{"resources/views/layouts/app.html", "{{/* torque:nav */}}", `{{template "partials/auth-nav" .}}`},
+	} {
+		ok, err := insertAboveMarker(p.path(filepath.FromSlash(reg.file)), reg.marker, reg.line)
+		if err != nil {
+			return err
+		}
+		if ok {
+			c.Println("  %s %s", c.Green("updated"), reg.file)
+		} else {
+			c.Warn("Add %s to %s.", c.Bold(reg.line), reg.file)
+		}
+	}
+	c.Println("")
+	c.Info("Authentication scaffolding added. Run %s, then open %s.", c.Bold("torque migrate"), c.Bold("/register"))
+	c.Println("Verification and password reset links are written to the log until mail is set up.")
+	c.Println("Tests: %s", c.Bold("go test ./tests"))
+	return nil
 }
