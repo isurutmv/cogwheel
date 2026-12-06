@@ -59,3 +59,30 @@ func (m *Manager) VerifyEmail(c *http.Context) error {
 	v.MarkAuthEmailVerified()
 	return m.o.Provider.Save(c, u, FieldEmailVerifiedAt)
 }
+
+// VerifyLink verifies the email address of the user a link's {id} names, for
+// apps whose users open the link without being logged in (API-only apps). Put
+// the route behind ValidSignature; the {hash} must match the user's address.
+func (m *Manager) VerifyLink(c *http.Context) (Authenticatable, error) {
+	u, err := m.o.Provider.ByID(c, c.Param("id"))
+	if errors.Is(err, ErrUserNotFound) {
+		return nil, http.NewError(http.StatusForbidden, "This verification link is invalid.")
+	}
+	if err != nil {
+		return nil, err
+	}
+	v, ok := u.(Verifiable)
+	if !ok {
+		return nil, fmt.Errorf("auth: %T doesn't implement Verifiable", u)
+	}
+	if subtle.ConstantTimeCompare([]byte(c.Param("hash")), []byte(emailHash(v.AuthEmail()))) != 1 {
+		return nil, http.NewError(http.StatusForbidden, "This verification link is invalid.")
+	}
+	if !v.AuthEmailVerified() {
+		v.MarkAuthEmailVerified()
+		if err := m.o.Provider.Save(c, u, FieldEmailVerifiedAt); err != nil {
+			return nil, err
+		}
+	}
+	return u, nil
+}

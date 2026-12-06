@@ -2,11 +2,13 @@
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
-> Status: **Phase 6 of 9.** The core runtime, the CLI, the database layer, the web
-> essentials, auth, and the async and infrastructure services are done: accounts,
-> forms and translations, a JSON API with tokens, queues and scheduled tasks, mail,
-> notifications, caching and file storage, on PostgreSQL, MySQL or SQLite. Not yet
-> ready for production; see [PLAN.md](PLAN.md) for the roadmap.
+> Status: **Phase 7 of 9.** The core runtime, the CLI, the database layer, the web
+> essentials, auth, the async and infrastructure services, and realtime and
+> frontend stacks are done: accounts, forms and translations, a JSON API with
+> tokens, queues and scheduled tasks, mail, notifications, caching, file storage,
+> live updates over WebSockets, and starter kits for htmx, React, Vue and APIs, on
+> PostgreSQL, MySQL or SQLite. Not yet ready for production; see [PLAN.md](PLAN.md)
+> for the roadmap.
 
 ```bash
 go install github.com/isurutmv/torque/cmd/torque@latest
@@ -19,6 +21,15 @@ torque dev                       # http://localhost:8000, reloads on save
 torque make:model Post --all     # model, migration, factory, seeder, controller
 torque route:list
 torque build                     # one static binary with views and assets embedded
+```
+
+Or start from a [starter kit](docs/starter-kits.md), with auth and a live demo
+built in:
+
+```bash
+torque new shop --stack=htmx     # templ + htmx
+torque new shop --stack=react    # React through Inertia (or --stack=vue)
+torque new shop --stack=api      # a JSON API with bearer tokens
 ```
 
 A form, validated Laravel-style (browsers go back with errors and input, JSON
@@ -96,7 +107,7 @@ func main() {
 
 | Area | Highlights |
 |---|---|
-| **CLI** | `torque new` scaffolds a project in under a second; `torque dev` rebuilds on save, keeps the port open during restarts, live-reloads the browser and shows build errors in it; `make:model/migration/seeder/factory/controller/middleware/request/policy/job/event/listener/notification/provider/command`; `make:auth` starter kit; `torque dev` also runs a queue worker and the scheduler; `torque build` for static, stripped binaries; unknown commands run in your app, Artisan style |
+| **CLI** | `torque new` scaffolds a project in under a second; `torque dev` rebuilds on save, keeps the port open during restarts, live-reloads the browser and shows build errors in it; `make:model/migration/seeder/factory/controller/middleware/request/policy/job/event/listener/notification/provider/command`; `make:auth`; starter kits (`--stack=htmx\|react\|vue\|api`); `torque dev` also runs Vite, a queue worker and the scheduler; `torque build` for static, stripped binaries; unknown commands run in your app, Artisan style |
 | **Database** | PostgreSQL, MySQL/MariaDB and SQLite (pure Go); fluent query builder with joins, subqueries, aggregates, upserts, chunking and streaming cursors; transactions carried in the context with automatic savepoints; read replicas; query logging |
 | **Migrations** | Go migrations compiled into the binary; Laravel-style schema builder; `migrate`, `rollback`, `fresh`, `refresh`, `status`, `--pretend`; transactional where the database allows; a lock so concurrent deploys are safe; seeders and factories with fake data |
 | **ORM** | Code-generated typed tables and columns from plain structs; belongsTo, hasOne, hasMany, manyToMany and polymorphic relations with eager loading and `Has` filters; scopes, soft deletes, timestamps, hooks, JSON columns, UUID keys; offset and cursor pagination |
@@ -113,7 +124,9 @@ func main() {
 | **Notifications** | Mail, database inbox and Slack channels, queued or not |
 | **Cache** | File, memory, database and Redis stores; `Remember` with stampede protection, tags, atomic locks |
 | **Storage** | Local disks (sandboxed with `os.Root`) and S3-compatible buckets (S3, R2, MinIO, Spaces, GCS); uploads, public and temporary URLs |
-| **Redis** | A built-in client (RESP2, pooling, TLS, Lua scripts) used by the cache, queues, sessions and rate limits |
+| **Redis** | A built-in client (RESP2, pooling, TLS, Lua scripts) used by the cache, queues, sessions, rate limits and broadcasting |
+| **Broadcasting** | A WebSocket server inside your app speaking the Pusher protocol; public, private and presence channels with rules in Go; client events; Server-Sent Events; a JS client served by the app; Redis pub/sub across servers |
+| **Frontend** | An Inertia.js adapter (partial reloads, deferred, optional and merge props, asset versioning); htmx helpers for `HX-*` headers and rendering one block of a template; Vite with hot reload |
 | **Translations** | JSON files per locale or group, `:placeholders`, plurals with per-language rules, locale from `?lang=`, session or `Accept-Language`, translated validation messages |
 | **Console** | Laravel-style command signatures (`mail:send {user} {--queue=default}`), help and listing, colored output, tables, prompts; built-in `serve`, `route:list`, `about`, `key:generate` |
 | **Router** | Radix tree + static-route map, zero allocations, `{param}` and `{path...}` segments, groups, named routes and URL generation, resource controllers, trailing-slash redirects, automatic `OPTIONS`/`405` with `Allow`, static files, mounting any `http.Handler` |

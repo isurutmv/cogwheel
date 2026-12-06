@@ -15,7 +15,9 @@ func (ctl *PostController) Index(c *http.Context) error {
 ```
 
 `c.View(name, data)` renders `resources/views/posts/index.html` with status 200;
-`c.ViewStatus(code, name, data)` picks the status. Names can use slashes or dots
+`c.ViewStatus(code, name, data)` picks the status, and
+`c.ViewBlock(code, name, block, data)` renders one `{{define}}` block of the page
+(see [htmx](htmx.md)). Names can use slashes or dots
 (`posts.index`). The page renders into a buffer first, so a template error shows
 a proper error page rather than half a page.
 
@@ -155,10 +157,14 @@ in the layout:
   `VITE_DEV_SERVER_URL` is set, the tags point at the Vite dev server with hot
   module replacement. `torque dev` starts `npm run dev` for you when the project
   has a `vite.config.js`.
-- In production, the helper reads `public/build/.vite/manifest.json` and links the
+- In production, the helper reads Vite's manifest (`public/build/.vite/manifest.json`,
+  or `public/build/manifest.json` as `laravel-vite-plugin` writes it) and links the
   hashed files, their CSS and module preloads. `torque build` runs
   `npm run build` first (skip with `--no-assets`). Serve `public/build` with
   `r.StaticFS("/build", ...)`.
+- React apps put `{{viteReactRefresh}}` before `{{vite ...}}`: it adds the
+  preamble `@vitejs/plugin-react` needs for fast refresh while the dev server
+  runs, and nothing in production.
 
 ## templ
 

@@ -1,0 +1,21 @@
+package migrations
+
+import "github.com/isurutmv/torque/database/schema"
+
+// CreateNotesTable creates the notes table of the dashboard demo.
+type CreateNotesTable struct{}
+
+// Up runs the migration.
+func (CreateNotesTable) Up(s *schema.Builder) error {
+	return s.Create("notes", func(t *schema.Blueprint) {
+		t.ID()
+		t.ForeignID("user_id").Constrained().CascadeOnDelete()
+		t.String("body", 500)
+		t.Timestamps()
+	})
+}
+
+// Down reverses the migration.
+func (CreateNotesTable) Down(s *schema.Builder) error {
+	return s.DropIfExists("notes")
+}

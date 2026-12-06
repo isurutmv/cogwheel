@@ -158,7 +158,7 @@ func (b *browser) do(method, path string, form url.Values) response {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	out, _ := io.ReadAll(resp.Body)
 	return response{Code: resp.StatusCode, Body: string(out), Location: resp.Header.Get("Location")}
 }

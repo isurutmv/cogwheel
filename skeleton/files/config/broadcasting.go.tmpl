@@ -1,0 +1,27 @@
+package config
+
+import (
+	"strings"
+	"time"
+
+	"github.com/isurutmv/torque/broadcast"
+	"github.com/isurutmv/torque/env"
+)
+
+// Broadcasting configures the built-in WebSocket server (served at
+// /app/{key}). BROADCAST_CONNECTION=redis shares events and presence between
+// servers.
+func Broadcasting() broadcast.Config {
+	var origins []string
+	if o := env.String("BROADCAST_ALLOWED_ORIGINS", ""); o != "" {
+		origins = strings.Split(o, ",")
+	}
+	return broadcast.Config{
+		AppID:           env.String("BROADCAST_APP_ID", "[[.Package]]"),
+		Key:             env.String("BROADCAST_APP_KEY", "[[.Package]]-key"),
+		Secret:          env.String("BROADCAST_APP_SECRET", ""),
+		Origins:         origins,
+		ClientEvents:    env.Bool("BROADCAST_CLIENT_EVENTS", false),
+		ActivityTimeout: 30 * time.Second,
+	}
+}

@@ -260,6 +260,16 @@ func TestVite(t *testing.T) {
 		t.Errorf("dev tags: %s", out)
 	}
 
+	refresh := fstest.MapFS{"page.html": {Data: []byte(`{{viteReactRefresh}}`)}}
+	e, _ = view.New(view.Config{FS: refresh, Public: public})
+	if out, _ := e.String("page", nil); !strings.Contains(out, `import RefreshRuntime from "http://localhost:5173/@react-refresh"`) {
+		t.Errorf("react refresh in dev: %s", out)
+	}
+	e, _ = view.New(view.Config{FS: refresh, Public: fstest.MapFS{}})
+	if out, _ := e.String("page", nil); out != "" {
+		t.Errorf("react refresh without a dev server: %q", out)
+	}
+
 	missing, _ := view.New(view.Config{FS: tmpl, Public: fstest.MapFS{}})
 	if _, err := missing.String("page", nil); err == nil || !strings.Contains(err.Error(), "npm run build") {
 		t.Errorf("missing manifest: %v", err)

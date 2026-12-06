@@ -322,12 +322,11 @@ func From(ctx context.Context) *Lang {
 	if ctx == nil {
 		return nil
 	}
-	if c, ok := ctx.(*http.Context); ok {
+	if c := http.FromContext(ctx); c != nil {
 		if v, ok := c.Get(contextKey); ok {
 			l, _ := v.(*Lang)
 			return l
 		}
-		return nil
 	}
 	l, _ := ctx.Value(ctxKey{}).(*Lang)
 	return l

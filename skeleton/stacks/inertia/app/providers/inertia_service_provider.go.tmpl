@@ -1,0 +1,40 @@
+package providers
+
+import (
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/inertia"
+	"github.com/isurutmv/torque/view"
+
+	[[.Package]] "[[.Module]]"
+	"[[.Module]]/app/models"
+	"[[.Module]]/config"
+)
+
+// InertiaServiceProvider sets up Inertia.js: pages are components in
+// resources/js/Pages, rendered from resources/views/app.html.
+type InertiaServiceProvider struct{}
+
+// Register configures the adapter and adds its middleware to the web routes.
+func (p *InertiaServiceProvider) Register(app *foundation.Application) error {
+	adapter := inertia.New(inertia.Config{
+		RootView:    "app",
+		VersionFunc: inertia.ManifestVersion([[.Package]].Public()), // a new version per frontend build
+	})
+	adapter.Share(inertia.SharedErrors) // validation errors as props.errors
+	adapter.Share(func(c *http.Context) (inertia.Props, error) {
+		var user any
+		if u := auth.User[*models.User](c); u != nil {
+			user = map[string]any{"id": u.ID, "name": u.Name, "email": u.Email, "verified": u.AuthEmailVerified()}
+		}
+		return inertia.Props{
+			"auth":         map[string]any{"user": user},
+			"flash":        map[string]string{"status": view.Flash(c, "status")},
+			"broadcastKey": config.Broadcasting().Key,
+		}, nil
+	})
+	inertia.Use(adapter)
+	app.UseWeb(adapter.Middleware())
+	return nil
+}

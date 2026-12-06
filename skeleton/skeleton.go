@@ -10,6 +10,7 @@ package skeleton
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -24,6 +25,13 @@ import (
 //go:embed files
 var files embed.FS
 
+//go:embed all:stacks
+var stacks embed.FS
+
+// Stacks are the starter kits torque new offers: the base skeleton plus an
+// overlay of files.
+var Stacks = []string{"web", "htmx", "react", "vue", "api"}
+
 // Data is available to templates.
 type Data struct {
 	Name          string // display name, e.g. "My Blog"
@@ -32,6 +40,7 @@ type Data struct {
 	GoVersion     string // e.g. "1.25"
 	TorqueVersion string
 	Database      string // default connection: "sqlite", "postgres" or "mysql"
+	Stack         string // starter kit: "web" (default), "htmx", "react", "vue" or "api"
 }
 
 // DriverImport returns the database/sql driver package for the database.
@@ -48,6 +57,18 @@ func (d Data) DriverImport() string {
 // Render writes the skeleton into dir and returns the relative paths it created.
 func Render(dir string, data Data) ([]string, error) {
 	return renderFS(files, "files", dir, data)
+}
+
+// RenderStack writes the overlay of files for a starter kit (stacks/<name>,
+// if it has one) over a rendered skeleton.
+func RenderStack(dir, name string, data Data) ([]string, error) {
+	root := "stacks/" + name
+	if _, err := fs.Stat(stacks, root); errors.Is(err, fs.ErrNotExist) {
+		return nil, nil // a stack with nothing of its own (web)
+	} else if err != nil {
+		return nil, err
+	}
+	return renderFS(stacks, root, dir, data)
 }
 
 // RenderFS renders any template tree with the same rules (used for stubs and tests).

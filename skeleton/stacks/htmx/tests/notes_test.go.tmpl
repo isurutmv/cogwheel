@@ -1,0 +1,70 @@
+package tests
+
+import (
+	"context"
+	"io"
+	nethttp "net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+
+	"[[.Module]]/database/factories"
+)
+
+var csrfMeta = regexp.MustCompile(`name="csrf-token" content="([^"]+)"`)
+
+// htmxDo sends a request the way htmx does: with HX-Request and the CSRF token
+// in a header.
+func (b *browser) htmxDo(method, path, token string, form url.Values) response {
+	b.t.Helper()
+	var body io.Reader
+	if form != nil {
+		body = strings.NewReader(form.Encode())
+	}
+	req, _ := nethttp.NewRequest(method, b.base+path, body)
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set("X-CSRF-TOKEN", token)
+	resp, err := b.client.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	out, _ := io.ReadAll(resp.Body)
+	return response{Code: resp.StatusCode, Body: string(out), Location: resp.Header.Get("HX-Retarget")}
+}
+
+func TestNotesWithHtmx(t *testing.T) {
+	a := newApp(t)
+	user := factories.User().MustCreate(context.Background())
+	b := a.browser()
+	b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
+
+	page := b.get("/dashboard")
+	assertSee(t, page, "No notes yet.", `hx-post="/notes"`, "/broadcasting/client.js")
+	token := csrfMeta.FindStringSubmatch(page.Body)[1]
+
+	// Adding a note answers with just the list, for htmx to swap.
+	r := b.htmxDo("POST", "/notes", token, url.Values{"body": {"Buy milk"}})
+	if r.Code != 200 || !strings.HasPrefix(r.Body, `<ul id="notes"`) || !strings.Contains(r.Body, "Buy milk") || strings.Contains(r.Body, "<html") {
+		t.Fatalf("add = %d\n%s", r.Code, r.Body)
+	}
+	// An empty note shows an error in place.
+	if r := b.htmxDo("POST", "/notes", token, url.Values{"body": {""}}); r.Location != "#note-error" {
+		t.Errorf("empty note retarget = %q", r.Location)
+	}
+	id := regexp.MustCompile(`hx-delete="/notes/(\d+)"`).FindStringSubmatch(r.Body)
+	if id == nil {
+		t.Fatalf("no delete button:\n%s", r.Body)
+	}
+	r = b.htmxDo("DELETE", "/notes/"+id[1], token, nil)
+	if !strings.Contains(r.Body, "No notes yet.") {
+		t.Errorf("after delete:\n%s", r.Body)
+	}
+	// Someone else's notes stay out of reach.
+	other := a.browser()
+	assertRedirect(t, other.get("/notes"), "/login")
+}

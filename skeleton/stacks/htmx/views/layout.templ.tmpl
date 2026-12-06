@@ -1,0 +1,51 @@
+package views
+
+import (
+	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/view"
+
+	"[[.Module]]/app/models"
+)
+
+// Layout is the page shell: assets, the top links, flash messages. htmx sends
+// the CSRF token with every request (hx-headers), and hx-boost turns links and
+// forms into fast page swaps.
+templ Layout(title string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="csrf-token" content={ view.CSRFToken(ctx) }/>
+			<title>{ title } · [[.Name]]</title>
+			<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+			<link rel="stylesheet" href="/assets/app.css"/>
+			<script src="/assets/htmx.min.js" defer></script>
+		</head>
+		<body hx-boost="true" hx-headers={ `{"X-CSRF-TOKEN": "` + view.CSRFToken(ctx) + `"}` }>
+			<nav class="top-nav">
+				if user := auth.User[*models.User](ctx); user != nil {
+					<a href="/dashboard">Dashboard</a>
+					<form method="POST" action="/logout">
+						@templ.Raw(view.CSRFField(ctx))
+						<button class="link-button">Log out</button>
+					</form>
+				} else {
+					<a href="/login">Log in</a>
+					<a href="/register">Register</a>
+				}
+			</nav>
+			if status := view.Flash(ctx, "status"); status != "" {
+				<div class="flash" role="status">{ status }</div>
+			}
+			{ children... }
+		</body>
+	</html>
+}
+
+// FieldError shows a field's first validation error.
+templ FieldError(field string) {
+	if errs := view.Errors(ctx); errs.Has(field) {
+		<p class="error">{ errs.First(field) }</p>
+	}
+}

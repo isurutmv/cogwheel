@@ -48,6 +48,7 @@ type Context struct {
 	store     map[string]any
 	handled   bool
 	wantsJSON bool
+	wantsHTML bool
 	allow     string
 	redirect  string
 }
@@ -64,6 +65,7 @@ func (c *Context) reset(w nethttp.ResponseWriter, r *nethttp.Request) {
 	c.query = nil
 	c.handled = false
 	c.wantsJSON = false
+	c.wantsHTML = false
 	c.allow = ""
 	c.redirect = ""
 }
@@ -100,7 +102,28 @@ func (c *Context) Done() <-chan struct{} { return c.stdContext().Done() }
 func (c *Context) Err() error { return c.stdContext().Err() }
 
 // Value implements context.Context.
-func (c *Context) Value(key any) any { return c.stdContext().Value(key) }
+func (c *Context) Value(key any) any {
+	if _, ok := key.(selfKey); ok {
+		return c
+	}
+	return c.stdContext().Value(key)
+}
+
+type selfKey struct{}
+
+// FromContext returns the request's *Context from ctx, which may be the
+// *Context itself or a context derived from it (templ, for one, wraps the
+// context components render with). It returns nil outside a request.
+func FromContext(ctx context.Context) *Context {
+	if c, ok := ctx.(*Context); ok {
+		return c
+	}
+	if ctx == nil {
+		return nil
+	}
+	c, _ := ctx.Value(selfKey{}).(*Context)
+	return c
+}
 
 // ---- Request ----------------------------------------------------------------
 
@@ -281,6 +304,9 @@ func (c *Context) IsJSON() bool {
 // header asking for JSON, made an XMLHttpRequest, or the route group was marked with
 // the ExpectJSON middleware (API routes are, by default).
 func (c *Context) WantsJSON() bool {
+	if c.wantsHTML {
+		return false
+	}
 	if c.wantsJSON {
 		return true
 	}
@@ -289,6 +315,14 @@ func (c *Context) WantsJSON() bool {
 		return true
 	}
 	return c.req.Header.Get("X-Requested-With") == "XMLHttpRequest"
+}
+
+// ExpectHTML makes WantsJSON report false for this request, whatever its
+// headers say: Inertia requests are XMLHttpRequests that still want redirects
+// and HTML error handling.
+func (c *Context) ExpectHTML() {
+	c.wantsHTML = true
+	c.wantsJSON = false
 }
 
 // ExpectJSON returns middleware that makes WantsJSON report true, so errors in the

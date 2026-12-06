@@ -3,6 +3,7 @@
 **Getting started**
 
 - [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
+- [Starter kits](starter-kits.md): `torque new --stack=htmx|react|vue|api`, with auth and a live demo
 
 **The basics**
 
@@ -43,6 +44,13 @@
 - [Mail](mail.md): SMTP, SES, Mailgun, Postmark, Resend; templates, queued mail, local preview
 - [Notifications](notifications.md): mail, database inbox and Slack channels, queued
 - [File storage](storage.md): local disks and S3-compatible buckets, uploads, temporary URLs
+
+**Realtime and frontend**
+
+- [Broadcasting](broadcasting.md): WebSockets and SSE, private and presence channels, a JS client
+- [WebSockets](websockets.md): the WebSocket implementation underneath
+- [htmx](htmx.md): partial page updates, HX-* request and response headers
+- [Inertia.js](inertia.md): React, Vue or Svelte pages from Go handlers
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

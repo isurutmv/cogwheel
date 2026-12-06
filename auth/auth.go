@@ -304,8 +304,7 @@ const (
 type cached struct{ u Authenticatable }
 
 func httpContext(ctx context.Context) *http.Context {
-	c, _ := ctx.(*http.Context)
-	return c
+	return http.FromContext(ctx)
 }
 
 func currentGuard(c *http.Context) Guard {
