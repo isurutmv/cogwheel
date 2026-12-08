@@ -1,4 +1,4 @@
-// Package apptest tests a Torque application the way Laravel's feature tests
+// Package apptest tests a Cogwheel application the way Laravel's feature tests
 // do: boot the app, make requests to it in-process, and assert on the
 // responses, the database, and faked mail, queues, events, storage and time.
 //
@@ -27,14 +27,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/migrate"
-	"github.com/isurutmv/torque/database/seed"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/ratelimit"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/migrate"
+	"github.com/isurutmv/cogwheel/database/seed"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/ratelimit"
 )
 
 // App is a booted application under test. It is a context.Context (the test's),

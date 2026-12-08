@@ -5,14 +5,14 @@ package admin
 import (
 	"context"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/i18n"
-	"github.com/isurutmv/torque/orm"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/i18n"
+	"github.com/isurutmv/cogwheel/orm"
+	"github.com/isurutmv/cogwheel/session"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // DashboardController shows the blog's numbers.

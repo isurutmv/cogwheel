@@ -6,9 +6,9 @@ A migration is a Go type with `Up` and `Down`. It is compiled into your binary,
 so a deploy carries its own schema changes.
 
 ```bash
-torque make:migration create_posts_table
-torque make:migration add_slug_to_posts_table
-torque make:model Post -m                    # a model and its migration
+cogwheel make:migration create_posts_table
+cogwheel make:migration add_slug_to_posts_table
+cogwheel make:model Post -m                    # a model and its migration
 ```
 
 ```go
@@ -40,7 +40,7 @@ func All() []migrate.Entry {
 	return []migrate.Entry{
 		{Name: "0001_01_01_000000_create_users_table", Migration: CreateUsersTable{}},
 		{Name: "2025_01_15_093000_create_posts_table", Migration: CreatePostsTable{}},
-		// torque:migrations
+		// cogwheel:migrations
 	}
 }
 ```
@@ -57,21 +57,21 @@ A migration that must run outside a transaction, such as PostgreSQL's
 
 | Command | Does |
 |---|---|
-| `torque migrate` | Run pending migrations (`--step` gives each its own batch, `--seed` seeds afterwards, `--pretend` prints the SQL) |
-| `torque migrate:rollback` | Undo the last batch (`--step=3` undoes three migrations, `--batch=2` a specific batch) |
-| `torque migrate:reset` | Undo every migration |
-| `torque migrate:refresh` | Undo every migration, then run them all (`--seed`) |
-| `torque migrate:fresh` | Drop **all** tables, then run every migration (`--seed`) |
-| `torque migrate:status` | Show which migrations ran, and in which batch |
-| `torque db:seed [Name]` | Run `DatabaseSeeder` or the named seeder |
-| `torque db:wipe` | Drop all tables |
-| `torque db:show` | Show the driver, version and tables (`--counts` adds row counts) |
+| `cogwheel migrate` | Run pending migrations (`--step` gives each its own batch, `--seed` seeds afterwards, `--pretend` prints the SQL) |
+| `cogwheel migrate:rollback` | Undo the last batch (`--step=3` undoes three migrations, `--batch=2` a specific batch) |
+| `cogwheel migrate:reset` | Undo every migration |
+| `cogwheel migrate:refresh` | Undo every migration, then run them all (`--seed`) |
+| `cogwheel migrate:fresh` | Drop **all** tables, then run every migration (`--seed`) |
+| `cogwheel migrate:status` | Show which migrations ran, and in which batch |
+| `cogwheel db:seed [Name]` | Run `DatabaseSeeder` or the named seeder |
+| `cogwheel db:wipe` | Drop all tables |
+| `cogwheel db:show` | Show the driver, version and tables (`--counts` adds row counts) |
 
 In production (`APP_ENV=production`) the commands that change data ask for
 confirmation, and refuse when there is no terminal, unless you pass `--force`.
 
 ```text
-$ torque migrate
+$ cogwheel migrate
   INFO Running migrations.
 
   0001_01_01_000000_create_users_table ................................ 9ms DONE
@@ -198,9 +198,9 @@ func (DatabaseSeeder) Run(ctx context.Context, db *database.DB) error {
 }
 ```
 
-`torque make:seeder PostSeeder` creates a seeder and lists it in
+`cogwheel make:seeder PostSeeder` creates a seeder and lists it in
 `database/seeders/seeders.go`, which makes it runnable by name:
-`torque db:seed PostSeeder`.
+`cogwheel db:seed PostSeeder`.
 
 ## Factories
 

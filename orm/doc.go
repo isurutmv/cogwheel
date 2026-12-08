@@ -1,5 +1,5 @@
-// Package orm is Torque's model layer: typed tables, columns and relations that
-// `torque generate` writes from the structs in app/models.
+// Package orm is Cogwheel's model layer: typed tables, columns and relations that
+// `cogwheel generate` writes from the structs in app/models.
 //
 // You write a model:
 //

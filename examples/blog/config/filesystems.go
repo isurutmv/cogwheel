@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/storage"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/storage"
 )
 
 // Filesystems lists the storage disks; FILESYSTEM_DISK picks the default.

@@ -1,12 +1,12 @@
 package config
 
 import (
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/mail"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/mail"
 )
 
 // Mail lists the mailers; MAIL_MAILER picks the default. "preview" saves
-// messages for http://localhost:8000/_torque/mail; "log" writes them to the log.
+// messages for http://localhost:8000/_cogwheel/mail; "log" writes them to the log.
 func Mail() mail.Config {
 	return mail.Config{
 		Default: env.String("MAIL_MAILER", "log"),

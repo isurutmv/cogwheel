@@ -6,7 +6,7 @@ Controllers then return resources instead of models, so a new column never
 leaks into responses by accident and every endpoint shares one envelope.
 
 ```bash
-torque make:resource PostResource   # app/http/resources/post_resource.go
+cogwheel make:resource PostResource   # app/http/resources/post_resource.go
 ```
 
 The generator lists the model's columns (leaving out fields tagged `json:"-"`,

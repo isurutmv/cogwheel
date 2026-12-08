@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/schema"
-	"github.com/isurutmv/torque/hash"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/integration/models"
-	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/schema"
+	"github.com/isurutmv/cogwheel/hash"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/integration/models"
+	"github.com/isurutmv/cogwheel/orm"
 )
 
 func createAuthTables(t *testing.T, s *schema.Builder) {

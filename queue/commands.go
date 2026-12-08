@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/cogwheel/console"
 )
 
 // Commands returns queue:work and the failed-job commands for a project's

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 type window struct {

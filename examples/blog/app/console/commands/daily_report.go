@@ -3,12 +3,12 @@ package commands
 import (
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/notify"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/notify"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
-	"github.com/isurutmv/torque/examples/blog/app/notifications"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/notifications"
 )
 
 // DailyReport emails the last day's numbers to REPORT_EMAIL: ./app blog:report.

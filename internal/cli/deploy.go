@@ -7,9 +7,9 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/skeleton"
-	"github.com/isurutmv/torque/stubs"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/skeleton"
+	"github.com/isurutmv/cogwheel/stubs"
 )
 
 // writeDeployFile renders a deployment template into the project.
@@ -135,6 +135,6 @@ func (*makeSystemdCommand) Handle(c *console.Context) error {
 		}
 	}
 	c.Println("")
-	c.Info("Copy the binary from %s to %s/app on the server; see docs/deployment.md.", c.Bold("torque build"), data["Dir"])
+	c.Info("Copy the binary from %s to %s/app on the server; see docs/deployment.md.", c.Bold("cogwheel build"), data["Dir"])
 	return nil
 }

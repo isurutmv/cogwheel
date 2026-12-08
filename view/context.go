@@ -4,8 +4,8 @@ import (
 	"context"
 	"html/template"
 
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 // Helpers for components that receive a context instead of template data, such

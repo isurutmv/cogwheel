@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/database"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // MakeAdmin gives a user the run of /admin:

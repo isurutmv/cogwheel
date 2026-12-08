@@ -104,11 +104,11 @@ func TestSignatureErrors(t *testing.T) {
 }
 
 func TestListHelpAndSuggestions(t *testing.T) {
-	app := NewApplication("Torque", "0.2.0")
+	app := NewApplication("Cogwheel", "0.2.0")
 	app.Add(&sendMail{}, Func("about", "Show info", func(*Context) error { return nil }))
 
 	_, out, _ := run(t, app, "")
-	for _, want := range []string{"Torque 0.2.0", "Available commands:", "about", " mail", "mail:send", "Send an email"} {
+	for _, want := range []string{"Cogwheel 0.2.0", "Available commands:", "about", " mail", "mail:send", "Send an email"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("list missing %q:\n%s", want, out)
 		}

@@ -1,6 +1,6 @@
 # Database and query builder
 
-Torque talks to **PostgreSQL**, **MySQL/MariaDB** and **SQLite** through
+Cogwheel talks to **PostgreSQL**, **MySQL/MariaDB** and **SQLite** through
 `database/sql`. The `database` package adds connections, transactions and a fluent
 query builder; [the ORM](orm.md) builds typed models on top of it, and
 [migrations](migrations.md) manage the schema.
@@ -39,14 +39,14 @@ func Database() database.Config {
 | `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime`, `ConnMaxIdleTime` | Pool settings. Defaults: 25, 10, 30 minutes, 5 minutes |
 | `SQLDriver` | The `database/sql` driver name, if not the usual one |
 
-Torque applies safe defaults per driver: SQLite gets foreign keys, WAL mode, a
+Cogwheel applies safe defaults per driver: SQLite gets foreign keys, WAL mode, a
 5-second busy timeout and immediate transactions; MySQL gets `parseTime`, UTC,
 `utf8mb4` and a `+00:00` session time zone. Times are stored in UTC.
 
 ### Drivers
 
 The framework itself has no dependencies. Your project imports the drivers it uses
-in `bootstrap/database.go` (`torque new --database=...` writes the right one):
+in `bootstrap/database.go` (`cogwheel new --database=...` writes the right one):
 
 ```go
 import (
@@ -238,7 +238,7 @@ res, err := db.Exec(ctx, "update users set votes = votes + 1 where id = ?", id)
 row := db.QueryRow(ctx, "select count(*) from users")
 ```
 
-Write `?` placeholders on every driver; Torque rewrites them to `$1, $2...` for
+Write `?` placeholders on every driver; Cogwheel rewrites them to `$1, $2...` for
 PostgreSQL (question marks inside quoted strings and comments are left alone). Use
 `??` for a literal `?`, such as PostgreSQL's JSON operator.
 

@@ -1,9 +1,9 @@
 package routes
 
-import "github.com/isurutmv/torque/schedule"
+import "github.com/isurutmv/cogwheel/schedule"
 
 // Schedule lists the scheduled tasks. In production run `./app schedule:run`
-// every minute from cron, or keep `./app schedule:work` running; `torque dev`
+// every minute from cron, or keep `./app schedule:work` running; `cogwheel dev`
 // runs the scheduler for you.
 //
 //	s.Command("inspire").Hourly()

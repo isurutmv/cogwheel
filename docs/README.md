@@ -1,10 +1,10 @@
-# Torque documentation
+# Cogwheel documentation
 
 **Getting started**
 
-- [Tutorial](tutorial.md): build a bookmarks app, from `torque new` to a production build
-- [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
-- [Starter kits](starter-kits.md): `torque new --stack=htmx|react|vue|api`, with auth and a live demo
+- [Tutorial](tutorial.md): build a bookmarks app, from `cogwheel new` to a production build
+- [The cogwheel CLI](cli.md): `cogwheel new`, `cogwheel dev`, generators, builds, project layout
+- [Starter kits](starter-kits.md): `cogwheel new --stack=htmx|react|vue|api`, with auth and a live demo
 - [Testing](testing.md): requests in-process, response and database assertions, fakes for mail, queues, events, storage and time
 - [The dashboard](dashboard.md): requests, queries with N+1 warnings, jobs, mail, logs and cache in development
 - [VS Code](vscode.md): go to routes, links from view, page and route names, snippets
@@ -54,7 +54,7 @@
 
 - [Observability](observability.md): health and readiness checks, Prometheus metrics, tracing
 - [Deployment](deployment.md): maintenance mode, Docker, systemd, zero-downtime restarts
-- [Packages](packages.md): `torque install`, and writing packages with service providers
+- [Packages](packages.md): `cogwheel install`, and writing packages with service providers
 
 **Realtime and frontend**
 
@@ -67,5 +67,5 @@
 
 **Project**
 
-- [Stability and versioning](stability.md): what semantic versioning covers in Torque, deprecations, Go versions
+- [Stability and versioning](stability.md): what semantic versioning covers in Cogwheel, deprecations, Go versions
 - [Changelog](../CHANGELOG.md) and [security policy](../SECURITY.md)

@@ -2,10 +2,10 @@
 package routes
 
 import (
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
 
-	"github.com/isurutmv/torque/examples/blog/app/http/controllers"
+	"github.com/isurutmv/cogwheel/examples/blog/app/http/controllers"
 )
 
 // Web registers the routes for your web interface. Files in public/ are served
@@ -20,5 +20,5 @@ func Web(r *http.Router) {
 	r.Post("/posts/{post}/comments", (&controllers.CommentController{}).Store).Name("posts.comments.store")
 	Auth(r)
 	Admin(r)
-	// torque:routes
+	// cogwheel:routes
 }

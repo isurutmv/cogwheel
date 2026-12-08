@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 func expiry(ttl time.Duration) time.Time {
@@ -339,7 +339,7 @@ func (s *FileStore) Flush(context.Context) error {
 // ---- database ------------------------------------------------------------------------------
 
 // DatabaseStore keeps values in a table with key (primary), value and
-// expiration (Unix seconds, 0: never) columns; `torque make:cache-table`
+// expiration (Unix seconds, 0: never) columns; `cogwheel make:cache-table`
 // creates it.
 type DatabaseStore struct {
 	db    func() (*database.DB, error)

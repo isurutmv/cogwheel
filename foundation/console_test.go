@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/schedule"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/schedule"
 )
 
 type postController struct{}
@@ -67,7 +67,7 @@ func TestRouteList(t *testing.T) {
 
 func TestAbout(t *testing.T) {
 	_, out, _ := execute(consoleApp(t), "", "about")
-	for _, want := range []string{"Application Name", "TestApp", "Torque Version", foundation.Version, "Routes", "MISSING"} {
+	for _, want := range []string{"Application Name", "TestApp", "Cogwheel Version", foundation.Version, "Routes", "MISSING"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("about missing %q:\n%s", want, out)
 		}

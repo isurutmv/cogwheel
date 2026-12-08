@@ -1,6 +1,6 @@
 package models
 
-import "github.com/isurutmv/torque/orm"
+import "github.com/isurutmv/cogwheel/orm"
 
 // Post is a blog post, stored in the "posts" table.
 type Post struct {

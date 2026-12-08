@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // StoreConfig configures one named store.

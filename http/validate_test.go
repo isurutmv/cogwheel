@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 type storePost struct {

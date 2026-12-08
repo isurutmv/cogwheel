@@ -94,15 +94,15 @@ func BenchmarkRouterStatic(b *testing.B) {
 }
 
 func BenchmarkRouterParam(b *testing.B) {
-	benchRequest(b, benchRouter(), "GET", "/users/torque")
+	benchRequest(b, benchRouter(), "GET", "/users/cogwheel")
 }
 
 func BenchmarkRouterParam3Deep(b *testing.B) {
-	benchRequest(b, benchRouter(), "GET", "/repos/isurutmv/torque/pulls/42/files")
+	benchRequest(b, benchRouter(), "GET", "/repos/isurutmv/cogwheel/pulls/42/files")
 }
 
 func BenchmarkRouterCatchAll(b *testing.B) {
-	benchRequest(b, benchRouter(), "GET", "/repos/isurutmv/torque/contents/docs/a/b/c.md")
+	benchRequest(b, benchRouter(), "GET", "/repos/isurutmv/cogwheel/contents/docs/a/b/c.md")
 }
 
 func BenchmarkRouterNotFound(b *testing.B) {
@@ -132,7 +132,7 @@ func BenchmarkParamAccess(b *testing.B) {
 		owner, number = c.Param("owner"), c.Param("number")
 		return nil
 	})
-	benchRequest(b, r, "GET", "/repos/isurutmv/torque/pulls/42")
+	benchRequest(b, r, "GET", "/repos/isurutmv/cogwheel/pulls/42")
 	_, _ = owner, number
 }
 

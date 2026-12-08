@@ -1,24 +1,24 @@
 # Packages
 
-A Torque package is a Go module that ships a service provider, plus whatever it
+A Cogwheel package is a Go module that ships a service provider, plus whatever it
 wants to put in your project (configuration, migrations, environment keys).
 
 ## Using packages
 
 ```bash
-torque install github.com/acme/torque-stripe        # latest version
-torque install github.com/acme/torque-stripe@v1.4.0
-torque install ../torque-stripe                      # a local checkout, while developing it
+cogwheel install github.com/acme/cogwheel-stripe        # latest version
+cogwheel install github.com/acme/cogwheel-stripe@v1.4.0
+cogwheel install ../cogwheel-stripe                      # a local checkout, while developing it
 ```
 
 `install` adds the module to `go.mod`, registers its providers in
 `bootstrap/providers.go`, copies the files it publishes (keeping yours unless
 `--force`), publishes and registers its migrations, adds its environment keys to
-`.env.example` and `.env`, and prints its notes. Run `torque migrate` if it added
+`.env.example` and `.env`, and prints its notes. Run `cogwheel migrate` if it added
 migrations.
 
 ```bash
-torque uninstall github.com/acme/torque-stripe
+cogwheel uninstall github.com/acme/cogwheel-stripe
 ```
 
 unregisters its providers and removes it from `go.mod`. Files it published are
@@ -54,9 +54,9 @@ func (ServiceProvider) Commands(app *foundation.Application) []console.Command {
 func (ServiceProvider) Shutdown(ctx context.Context) error { return nil }
 ```
 
-Without a manifest, `torque install` registers every exported type in the
+Without a manifest, `cogwheel install` registers every exported type in the
 module's root package whose name ends in `ServiceProvider` and that has a
-`Register` method. To say more, add a `torque.json` at the module root:
+`Register` method. To say more, add a `cogwheel.json` at the module root:
 
 ```json
 {
@@ -64,7 +64,7 @@ module's root package whose name ends in `ServiceProvider` and that has a
   "publish": {"stubs/config.go.tmpl": "config/stripe.go"},
   "migrations": ["stubs/create_charges_table.go.tmpl"],
   "env": {"STRIPE_KEY": "", "STRIPE_WEBHOOK_SECRET": ""},
-  "notes": "Set STRIPE_KEY in .env, then run torque migrate."
+  "notes": "Set STRIPE_KEY in .env, then run cogwheel migrate."
 }
 ```
 

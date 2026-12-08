@@ -3,7 +3,7 @@ package middleware
 import (
 	"strconv"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // SecureHeadersConfig configures SecureHeaders. Empty strings disable a header.

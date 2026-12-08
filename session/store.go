@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // Store persists sessions by ID. Implement it for custom drivers.
@@ -191,7 +191,7 @@ func (f *FileStore) GC(_ context.Context, lifetime time.Duration) error {
 // ---- database -------------------------------------------------------------------
 
 // DatabaseStore keeps sessions in a table with id, payload and last_activity
-// columns (`torque make:session-table` writes its migration).
+// columns (`cogwheel make:session-table` writes its migration).
 type DatabaseStore struct {
 	db       func() (*database.DB, error)
 	table    string

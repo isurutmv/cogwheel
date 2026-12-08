@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // ConnectionConfig configures one named connection.

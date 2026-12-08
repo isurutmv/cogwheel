@@ -1,4 +1,4 @@
-// Package stubs holds the templates used by `torque make:*`. They are rendered
+// Package stubs holds the templates used by `cogwheel make:*`. They are rendered
 // with text/template using [[ ]] delimiters and then gofmt-ed.
 package stubs
 
@@ -19,7 +19,7 @@ func Get(name string) (string, error) {
 	return string(b), err
 }
 
-// AuthKit returns the files `torque make:auth` adds to a project, laid out as in
+// AuthKit returns the files `cogwheel make:auth` adds to a project, laid out as in
 // the project. Names ending in .tmpl are templates.
 func AuthKit() fs.FS {
 	sub, err := fs.Sub(authFiles, "auth")

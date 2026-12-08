@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // RedisStore keeps counts in Redis, so servers behind a load balancer share

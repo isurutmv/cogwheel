@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/schema"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/schema"
 )
 
 // fresh drops every table so each test starts clean.

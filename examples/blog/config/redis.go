@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // Redis lists the Redis connections the cache, queue, session and rate limit

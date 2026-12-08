@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/websocket"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/websocket"
 )
 
 // Routes registers the routes that need no session: the WebSocket endpoint
@@ -266,7 +266,7 @@ func (s *Server) SignREST(method, path string, body []byte, now time.Time) url.V
 //go:embed client.js
 var clientJS []byte
 
-// ClientScript serves the JavaScript client (TorqueEcho).
+// ClientScript serves the JavaScript client (CogwheelEcho).
 func ClientScript(c *http.Context) error {
 	c.SetHeader("Cache-Control", "public, max-age=3600")
 	return c.Blob(http.StatusOK, "text/javascript; charset=utf-8", clientJS)

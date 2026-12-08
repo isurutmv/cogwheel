@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // RetryAfter is the retry-after the driver under test must use.

@@ -3,7 +3,7 @@ package foundation
 import (
 	"time"
 
-	"github.com/isurutmv/torque/logging"
+	"github.com/isurutmv/cogwheel/logging"
 )
 
 // Config is the framework-level application configuration. Projects build it in
@@ -11,7 +11,7 @@ import (
 //
 //	func App() foundation.Config {
 //		return foundation.Config{
-//			Name:  env.String("APP_NAME", "Torque"),
+//			Name:  env.String("APP_NAME", "Cogwheel"),
 //			Env:   env.String("APP_ENV", "production"),
 //			Debug: env.Bool("APP_DEBUG", false),
 //			URL:   env.String("APP_URL", "http://localhost:8000"),
@@ -69,7 +69,7 @@ type ServerConfig struct {
 
 func (c Config) withDefaults() Config {
 	if c.Name == "" {
-		c.Name = "Torque"
+		c.Name = "Cogwheel"
 	}
 	if c.Env == "" {
 		c.Env = "production"

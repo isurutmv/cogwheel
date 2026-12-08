@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/isurutmv/torque/database/schema"
+import "github.com/isurutmv/cogwheel/database/schema"
 
 // CreateCacheTable creates the table of the database cache driver.
 type CreateCacheTable struct{}

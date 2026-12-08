@@ -3,7 +3,7 @@
 [Inertia](https://inertiajs.com) lets you build a React, Vue or Svelte frontend
 with server-side routing and controllers: handlers return a page component and
 its props, and Inertia renders them, with no API to design. The
-`torque new --stack=react` and `--stack=vue` starter kits are built on it.
+`cogwheel new --stack=react` and `--stack=vue` starter kits are built on it.
 
 ```go
 func (ctl *PostController) Index(c *http.Context) error {
@@ -22,7 +22,7 @@ export default function Index({ posts }) {
 }
 ```
 
-Torque implements the Inertia protocol (v2): first visits get the root HTML page,
+Cogwheel implements the Inertia protocol (v2): first visits get the root HTML page,
 later visits get JSON, and links and forms work through Inertia's router.
 
 ## Setup

@@ -1,7 +1,7 @@
-// Package xcrypto adds bcrypt and argon2id to Torque's password hashing. It is a
+// Package xcrypto adds bcrypt and argon2id to Cogwheel's password hashing. It is a
 // separate module so the framework itself keeps no third-party dependencies:
 //
-//	go get github.com/isurutmv/torque/hash/xcrypto
+//	go get github.com/isurutmv/cogwheel/hash/xcrypto
 //
 //	hash.Extend("bcrypt", xcrypto.Bcrypt(12))
 //	hash.Extend("argon2id", xcrypto.Argon2id(xcrypto.Argon2Params{}))

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/openapi"
-	"github.com/isurutmv/torque/resource"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/openapi"
+	"github.com/isurutmv/cogwheel/resource"
 )
 
 type StorePostRequest struct {
@@ -241,13 +241,13 @@ func TestRoutesServeTheDocumentAndTheReference(t *testing.T) {
 	r := router()
 	openapi.Routes(r, openapi.UIConfig{Config: openapi.Config{Title: "Blog"}})
 	rec := httptest.NewRecorder()
-	r.ServeHTTP(rec, httptest.NewRequest(nethttp.MethodGet, "/_torque/openapi.json", nil))
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"openapi": "3.1.0"`) || strings.Contains(rec.Body.String(), "_torque") {
+	r.ServeHTTP(rec, httptest.NewRequest(nethttp.MethodGet, "/_cogwheel/openapi.json", nil))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"openapi": "3.1.0"`) || strings.Contains(rec.Body.String(), "_cogwheel") {
 		t.Fatalf("openapi.json = %d\n%s", rec.Code, rec.Body)
 	}
 	rec = httptest.NewRecorder()
-	r.ServeHTTP(rec, httptest.NewRequest(nethttp.MethodGet, "/_torque/docs", nil))
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `data-url="/_torque/openapi.json"`) || !strings.Contains(rec.Body.String(), openapi.ScalarScript) {
+	r.ServeHTTP(rec, httptest.NewRequest(nethttp.MethodGet, "/_cogwheel/docs", nil))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `data-url="/_cogwheel/openapi.json"`) || !strings.Contains(rec.Body.String(), openapi.ScalarScript) {
 		t.Fatalf("docs = %d\n%s", rec.Code, rec.Body)
 	}
 }

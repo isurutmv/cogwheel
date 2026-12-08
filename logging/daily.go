@@ -10,7 +10,7 @@ import (
 
 const dateLayout = "2006-01-02"
 
-// dailyWriter writes to one file per day ("torque-2026-12-04.log") and removes
+// dailyWriter writes to one file per day ("cogwheel-2026-12-04.log") and removes
 // files older than the retention period when it rotates.
 type dailyWriter struct {
 	mu   sync.Mutex

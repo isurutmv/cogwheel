@@ -8,11 +8,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/migrate"
-	"github.com/isurutmv/torque/database/schema"
-	"github.com/isurutmv/torque/database/seed"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/migrate"
+	"github.com/isurutmv/cogwheel/database/schema"
+	"github.com/isurutmv/cogwheel/database/seed"
 )
 
 type createUsers struct{}

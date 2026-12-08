@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/isurutmv/torque/database/schema"
+import "github.com/isurutmv/cogwheel/database/schema"
 
 // AddIsAdminToUsersTable lets users administer the blog.
 type AddIsAdminToUsersTable struct{}

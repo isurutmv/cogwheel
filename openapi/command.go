@@ -3,8 +3,8 @@ package openapi
 import (
 	"os"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Commands returns openapi:export, which writes the document for the routes

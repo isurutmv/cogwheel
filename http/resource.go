@@ -122,7 +122,7 @@ func (r *Router) resource(name string, controller any, forms bool, opts []Resour
 		add("destroy", func() *Route { return r.Delete(member, c.Destroy) })
 	}
 	if len(routes) == 0 {
-		panic("torque/http: resource " + name + ": controller implements no resource actions")
+		panic("cogwheel/http: resource " + name + ": controller implements no resource actions")
 	}
 	return routes
 }

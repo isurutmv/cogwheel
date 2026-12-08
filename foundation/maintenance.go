@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Maintenance describes maintenance mode, as `down` sets it.
@@ -38,7 +38,7 @@ type Maintenance struct {
 	Message string `json:"message,omitempty"`
 }
 
-const bypassCookie = "torque_maintenance"
+const maintenanceCookie = "cogwheel_maintenance"
 
 // maintenanceState caches the down file, checked at most once a second.
 type maintenanceState struct {
@@ -117,7 +117,7 @@ func (a *Application) Up() error {
 }
 
 func hashSecret(s string) string {
-	sum := sha256.Sum256([]byte("torque-maintenance:" + s))
+	sum := sha256.Sum256([]byte("cogwheel-maintenance:" + s))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -136,11 +136,11 @@ func (a *Application) maintenanceMiddleware(next http.HandlerFunc) http.HandlerF
 			}
 		}
 		if m.SecretHash != "" {
-			if v, ok := c.Cookie(bypassCookie); ok && subtle.ConstantTimeCompare([]byte(v), []byte(m.SecretHash)) == 1 {
+			if v, ok := c.Cookie(maintenanceCookie); ok && subtle.ConstantTimeCompare([]byte(v), []byte(m.SecretHash)) == 1 {
 				return next(c)
 			}
 			if len(path) > 1 && subtle.ConstantTimeCompare([]byte(hashSecret(path[1:])), []byte(m.SecretHash)) == 1 {
-				c.SetCookie(&http.Cookie{Name: bypassCookie, Value: m.SecretHash, Path: "/", HttpOnly: true,
+				c.SetCookie(&http.Cookie{Name: maintenanceCookie, Value: m.SecretHash, Path: "/", HttpOnly: true,
 					SameSite: http.SameSiteLaxMode, Secure: c.Request().TLS != nil, MaxAge: 12 * 3600})
 				return c.Redirect("/")
 			}

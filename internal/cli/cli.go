@@ -1,6 +1,6 @@
-// Package cli implements the global `torque` command: project scaffolding,
+// Package cli implements the global `cogwheel` command: project scaffolding,
 // generators, the development server and production builds. Commands it does not
-// know are passed to the current project's own binary, so `torque route:list`
+// know are passed to the current project's own binary, so `cogwheel route:list`
 // works like `php artisan route:list`.
 package cli
 
@@ -13,8 +13,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/foundation"
 )
 
 // Main runs the CLI with args (without the program name) and returns the exit code.
@@ -25,7 +25,7 @@ func Main(args []string) int {
 }
 
 func newApp() *console.Application {
-	app := console.NewApplication("Torque", foundation.Version)
+	app := console.NewApplication("Cogwheel", foundation.Version)
 	app.Add(
 		&newCommand{},
 		&devCommand{},
@@ -74,7 +74,7 @@ func runProjectCommand(ctx context.Context, args []string) (int, bool) {
 		return 1, true
 	}
 	if _, err := p.generateModels(); err != nil {
-		fmt.Fprintf(os.Stderr, "torque generate: %v\n", err)
+		fmt.Fprintf(os.Stderr, "cogwheel generate: %v\n", err)
 		return 1, true
 	}
 	bin := p.devBin("console")

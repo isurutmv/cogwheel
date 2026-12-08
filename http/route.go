@@ -48,11 +48,11 @@ func (rt *Route) Name(name string) *Route {
 	co.mu.Lock()
 	defer co.mu.Unlock()
 	if co.built.Load() {
-		panic("torque/http: cannot name routes after the router has started serving")
+		panic("cogwheel/http: cannot name routes after the router has started serving")
 	}
 	full := rt.group.namePrefix + name
 	if existing, ok := co.names[full]; ok && existing != rt {
-		panic(fmt.Sprintf("torque/http: route name %q is already used by %q", full, existing.pattern))
+		panic(fmt.Sprintf("cogwheel/http: route name %q is already used by %q", full, existing.pattern))
 	}
 	if rt.name != "" {
 		delete(co.names, rt.name)
@@ -69,7 +69,7 @@ func (rt *Route) Middleware(mw ...Middleware) *Route {
 	co.mu.Lock()
 	defer co.mu.Unlock()
 	if co.built.Load() {
-		panic("torque/http: cannot add middleware after the router has started serving")
+		panic("cogwheel/http: cannot add middleware after the router has started serving")
 	}
 	rt.middleware = append(rt.middleware, mw...)
 	return rt
@@ -158,7 +158,7 @@ type RouteKeyer interface {
 // URL builds this route's path from positional parameters.
 func (rt *Route) URL(params ...any) (string, error) {
 	if len(params) != len(rt.params) {
-		return "", fmt.Errorf("torque/http: route %q needs %d parameter(s) %v, got %d", rt.pattern, len(rt.params), rt.params, len(params))
+		return "", fmt.Errorf("cogwheel/http: route %q needs %d parameter(s) %v, got %d", rt.pattern, len(rt.params), rt.params, len(params))
 	}
 	var b strings.Builder
 	i := 0
@@ -169,7 +169,7 @@ func (rt *Route) URL(params ...any) (string, error) {
 		case tokParam:
 			v := formatParam(params[i])
 			if v == "" {
-				return "", fmt.Errorf("torque/http: route %q: parameter %q is empty", rt.pattern, tk.text)
+				return "", fmt.Errorf("cogwheel/http: route %q: parameter %q is empty", rt.pattern, tk.text)
 			}
 			b.WriteString(url.PathEscape(v))
 			i++

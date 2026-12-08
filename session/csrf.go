@@ -6,7 +6,7 @@ import (
 	nethttp "net/http"
 	"strings"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // ErrTokenMismatch is returned when a form's CSRF token is missing or wrong. It
@@ -106,7 +106,7 @@ func Token(ctx context.Context) string {
 	return ""
 }
 
-const skipCSRFKey = "torque.csrf.skip"
+const skipCSRFKey = "cogwheel.csrf.skip"
 
 // SkipCSRF exempts a request from CSRF verification. The test client calls it,
 // as Laravel's tests skip the check; browsers have no way to.

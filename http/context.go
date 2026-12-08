@@ -163,7 +163,7 @@ func (c *Context) Logger() *slog.Logger {
 	return l
 }
 
-const loggerKey = "torque.logger"
+const loggerKey = "cogwheel.logger"
 
 // Debug reports whether the router is in debug mode.
 func (c *Context) Debug() bool { return c.core.debug }
@@ -455,7 +455,7 @@ func (c *Context) Redirect(to string, code ...int) error {
 		status = code[0]
 	}
 	if status < 300 || status > 308 {
-		return fmt.Errorf("torque/http: invalid redirect status %d", status)
+		return fmt.Errorf("cogwheel/http: invalid redirect status %d", status)
 	}
 	nethttp.Redirect(&c.res, c.req, to, status)
 	return nil

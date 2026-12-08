@@ -9,10 +9,10 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/i18n"
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/i18n"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 func files() fstest.MapFS {

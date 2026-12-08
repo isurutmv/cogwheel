@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/crypt"
-	thttp "github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/signedurl"
+	"github.com/isurutmv/cogwheel/crypt"
+	thttp "github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/signedurl"
 )
 
 // suite checks the behavior every driver shares.

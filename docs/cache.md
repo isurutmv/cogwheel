@@ -21,7 +21,7 @@ share its result. Errors aren't cached.
 |---|---|
 | `file` (default) | `storage/framework/cache/data`, one file per key |
 | `memory` | this process's memory: tests, or a single server |
-| `database` | a `cache` table; create it with `torque make:cache-table && torque migrate` |
+| `database` | a `cache` table; create it with `cogwheel make:cache-table && cogwheel migrate` |
 | `redis` | [Redis](redis.md); servers share the cache |
 | `null` | nowhere: every read misses (switches caching off) |
 
@@ -92,9 +92,9 @@ owner crashes. To release it somewhere else, such as in a queued job, pass
 ## Commands
 
 ```bash
-torque cache:clear                 # the default store
-torque cache:clear redis --tags=posts
-torque cache:forget user:1
+cogwheel cache:clear                 # the default store
+cogwheel cache:clear redis --tags=posts
+cogwheel cache:forget user:1
 ```
 
 ## Custom stores

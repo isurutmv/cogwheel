@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 func at(s string) time.Time {

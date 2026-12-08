@@ -3,10 +3,10 @@ package tests
 import (
 	"testing"
 
-	"github.com/isurutmv/torque/apptest"
+	"github.com/isurutmv/cogwheel/apptest"
 )
 
-// An example. `torque make:test` adds more; see docs/testing.md.
+// An example. `cogwheel make:test` adds more; see docs/testing.md.
 
 func TestTheHomePageLoads(t *testing.T) {
 	newApp(t).Get("/").AssertOK()

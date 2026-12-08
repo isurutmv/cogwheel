@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Listener is a struct that handles events of type E. Queued listeners are

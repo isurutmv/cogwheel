@@ -5,11 +5,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/database/factory"
-	"github.com/isurutmv/torque/fake"
-	"github.com/isurutmv/torque/hash"
+	"github.com/isurutmv/cogwheel/database/factory"
+	"github.com/isurutmv/cogwheel/fake"
+	"github.com/isurutmv/cogwheel/hash"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // password is the hash of "password", made once: hashing at full cost for every

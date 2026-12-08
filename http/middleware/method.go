@@ -3,7 +3,7 @@ package middleware
 import (
 	"strings"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // MethodOverride lets HTML forms, which can only send GET and POST, reach PUT,

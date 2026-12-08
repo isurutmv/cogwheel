@@ -13,8 +13,8 @@ package factory
 import (
 	"context"
 
-	"github.com/isurutmv/torque/fake"
-	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/cogwheel/fake"
+	"github.com/isurutmv/cogwheel/orm"
 )
 
 // Factory makes models of type T. Methods that configure it return a copy, so a

@@ -1,4 +1,4 @@
-// Package benchmarks compares Torque's router with Gin, Echo, chi and the standard
+// Package benchmarks compares Cogwheel's router with Gin, Echo, chi and the standard
 // library's ServeMux on the same machine, using the GitHub API route set.
 //
 //	cd benchmarks && go test -bench=. -benchmem

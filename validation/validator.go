@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 // Hooks a validated struct can implement (on its pointer type):

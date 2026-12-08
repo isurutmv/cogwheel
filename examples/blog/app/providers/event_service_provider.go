@@ -1,13 +1,13 @@
 package providers
 
 import (
-	"github.com/isurutmv/torque/event"
-	"github.com/isurutmv/torque/examples/blog/app/events"
-	"github.com/isurutmv/torque/examples/blog/app/listeners"
-	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/cogwheel/event"
+	"github.com/isurutmv/cogwheel/examples/blog/app/events"
+	"github.com/isurutmv/cogwheel/examples/blog/app/listeners"
+	"github.com/isurutmv/cogwheel/foundation"
 )
 
-// EventServiceProvider registers event listeners. `torque make:listener`
+// EventServiceProvider registers event listeners. `cogwheel make:listener`
 // adds them here:
 //
 //	event.Listen((&listeners.LogLogin{}).Handle)                                 // runs at once
@@ -25,6 +25,6 @@ func (p *EventServiceProvider) Register(app *foundation.Application) error {
 // queued listeners need.
 func (p *EventServiceProvider) Boot(app *foundation.Application) error {
 	event.ListenQueued[events.UserRegistered](&listeners.SendWelcomeEmail{})
-	// torque:listeners
+	// cogwheel:listeners
 	return nil
 }

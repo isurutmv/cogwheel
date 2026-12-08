@@ -10,8 +10,8 @@
 //		Accepts(requests.StorePostRequest{}).
 //		Returns(201, resource.OneOf(resources.PostResource{}))
 //
-// New projects serve the document at /_torque/openapi.json and a browsable
-// reference at /_torque/docs in development; `openapi:export` writes it.
+// New projects serve the document at /_cogwheel/openapi.json and a browsable
+// reference at /_cogwheel/docs in development; `openapi:export` writes it.
 package openapi
 
 import (
@@ -26,9 +26,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/internal/naming"
-	"github.com/isurutmv/torque/resource"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/internal/naming"
+	"github.com/isurutmv/cogwheel/resource"
 )
 
 // Config describes the API.

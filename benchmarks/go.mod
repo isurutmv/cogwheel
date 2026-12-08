@@ -1,14 +1,14 @@
-module github.com/isurutmv/torque/benchmarks
+module github.com/isurutmv/cogwheel/benchmarks
 
 go 1.26.0
 
-replace github.com/isurutmv/torque => ../
+replace github.com/isurutmv/cogwheel => ../
 
 require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/labstack/echo/v4 v4.16.6
-	github.com/isurutmv/torque v0.0.0-00010101000000-000000000000
+	github.com/isurutmv/cogwheel v0.0.0-00010101000000-000000000000
 )
 
 require (

@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	thttp "github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
+	thttp "github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 func sample() *Message {
@@ -375,28 +375,28 @@ func TestQueueAndPreview(t *testing.T) {
 	}
 
 	r := thttp.NewRouter()
-	PreviewRoutes(r, "/_torque/mail", dir)
+	PreviewRoutes(r, "/_cogwheel/mail", dir)
 	r.Build()
 	get := func(path string) (int, string) {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		return w.Code, w.Body.String()
 	}
-	code, page := get("/_torque/mail")
+	code, page := get("/_cogwheel/mail")
 	id := strings.TrimSuffix(filepath.Base(files[0]), ".eml")
 	if code != 200 || !strings.Contains(page, "Grüße from Acme") || !strings.Contains(page, `<iframe sandbox srcdoc="&lt;p&gt;Hello &lt;b&gt;Ann&lt;/b&gt;&lt;/p&gt;"></iframe>`) {
 		t.Errorf("index = %d\n%s", code, page)
 	}
-	if code, body := get("/_torque/mail/" + id + "/html"); code != 200 || body != "<p>Hello <b>Ann</b></p>" {
+	if code, body := get("/_cogwheel/mail/" + id + "/html"); code != 200 || body != "<p>Hello <b>Ann</b></p>" {
 		t.Errorf("html = %d %s", code, body)
 	}
-	if code, body := get("/_torque/mail/" + id + "?text=1"); code != 200 || !strings.Contains(body, "<pre>Hello Ann</pre>") {
+	if code, body := get("/_cogwheel/mail/" + id + "?text=1"); code != 200 || !strings.Contains(body, "<pre>Hello Ann</pre>") {
 		t.Errorf("text view = %d", code)
 	}
-	if code, _ := get("/_torque/mail/" + id + "/eml"); code != 200 {
+	if code, _ := get("/_cogwheel/mail/" + id + "/eml"); code != 200 {
 		t.Errorf("eml = %d", code)
 	}
-	if code, _ := get("/_torque/mail/..%2f..%2fetc"); code != 404 {
+	if code, _ := get("/_cogwheel/mail/..%2f..%2fetc"); code != 404 {
 		t.Errorf("bad id = %d", code)
 	}
 }

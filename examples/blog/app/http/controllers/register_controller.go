@@ -1,14 +1,14 @@
 package controllers
 
 import (
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/event"
-	"github.com/isurutmv/torque/hash"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/event"
+	"github.com/isurutmv/cogwheel/hash"
+	"github.com/isurutmv/cogwheel/http"
 
-	"github.com/isurutmv/torque/examples/blog/app/events"
-	"github.com/isurutmv/torque/examples/blog/app/http/requests"
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/events"
+	"github.com/isurutmv/cogwheel/examples/blog/app/http/requests"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // RegisterController creates accounts.

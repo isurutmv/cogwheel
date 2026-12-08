@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/apptest"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/metrics"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/apptest"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/metrics"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 func TestTextFormat(t *testing.T) {
@@ -129,15 +129,15 @@ func TestInstallRecordsAndServes(t *testing.T) {
 
 	body := app.Get("/metrics").AssertOK().AssertHeader("Content-Type", "text/plain; version=0.0.4; charset=utf-8").Body()
 	for _, want := range []string{
-		`torque_http_requests_total{method="GET",route="/posts/{id}",status="200"} 2`,
-		`torque_http_requests_total{method="GET",route="/boom",status="500"} 1`,
-		`torque_http_requests_total{method="GET",route="unmatched",status="404"} 1`,
-		`torque_http_request_duration_seconds_count{method="GET",route="/posts/{id}"} 2`,
-		`torque_queue_jobs_total{queue="default",job="metrics_test.Work",status="done"} 1`,
-		`torque_queue_jobs_total{queue="default",job="metrics_test.Work",status="failed"} 1`,
-		"torque_http_requests_in_flight 0",
+		`cogwheel_http_requests_total{method="GET",route="/posts/{id}",status="200"} 2`,
+		`cogwheel_http_requests_total{method="GET",route="/boom",status="500"} 1`,
+		`cogwheel_http_requests_total{method="GET",route="unmatched",status="404"} 1`,
+		`cogwheel_http_request_duration_seconds_count{method="GET",route="/posts/{id}"} 2`,
+		`cogwheel_queue_jobs_total{queue="default",job="metrics_test.Work",status="done"} 1`,
+		`cogwheel_queue_jobs_total{queue="default",job="metrics_test.Work",status="failed"} 1`,
+		"cogwheel_http_requests_in_flight 0",
 		"go_goroutines ",
-		`torque_build_info{version="`,
+		`cogwheel_build_info{version="`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s in:\n%s", want, body)

@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/isurutmv/torque/container"
+	"github.com/isurutmv/cogwheel/container"
 )
 
 type Greeter interface{ Greet() string }
@@ -23,7 +23,7 @@ func TestSingletonResolvesOnce(t *testing.T) {
 	var calls atomic.Int32
 	container.Singleton(c, func(*container.Container) (*Config, error) {
 		calls.Add(1)
-		return &Config{Name: "torque"}, nil
+		return &Config{Name: "cogwheel"}, nil
 	})
 
 	a := container.MustMake[*Config](c)

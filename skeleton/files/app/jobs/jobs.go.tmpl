@@ -1,12 +1,12 @@
-// Package jobs holds the queued jobs. `torque make:job` creates new ones and
+// Package jobs holds the queued jobs. `cogwheel make:job` creates new ones and
 // lists them below.
 package jobs
 
-import "github.com/isurutmv/torque/queue"
+import "github.com/isurutmv/cogwheel/queue"
 
 // All lists the job types, so queue workers can run them.
 func All() []queue.Job {
 	return []queue.Job{
-		// torque:jobs
+		// cogwheel:jobs
 	}
 }

@@ -21,8 +21,8 @@ import (
 // reports readiness and the new main PID (Type=notify).
 
 const (
-	envListenFD = "TORQUE_LISTEN_FD"
-	envReadyFD  = "TORQUE_READY_FD"
+	envListenFD = "COGWHEEL_LISTEN_FD"
+	envReadyFD  = "COGWHEEL_READY_FD"
 )
 
 // inheritedListener returns the socket a previous process (or systemd socket

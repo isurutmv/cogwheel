@@ -34,7 +34,7 @@ shape panics there, so mistakes show up when the app starts.
 
 ## Policies
 
-A policy groups the abilities on a model. `torque make:policy PostPolicy` creates
+A policy groups the abilities on a model. `cogwheel make:policy PostPolicy` creates
 `app/policies/post_policy.go` and registers it in `AuthServiceProvider`:
 
 ```go

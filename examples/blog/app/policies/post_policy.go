@@ -3,7 +3,7 @@ package policies
 import (
 	"context"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // PostPolicy decides what users may do with posts. Anyone may read published

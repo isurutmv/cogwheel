@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/health"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/health"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 func get(t *testing.T, r *http.Router, path string) (int, string) {

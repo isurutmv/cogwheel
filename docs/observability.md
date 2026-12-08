@@ -1,7 +1,7 @@
 # Observability
 
 Production apps need to say whether they are healthy, how they are doing and
-where time goes. Torque has health checks, Prometheus metrics and tracing built
+where time goes. Cogwheel has health checks, Prometheus metrics and tracing built
 in, with no dependencies.
 
 ## Health checks
@@ -42,15 +42,15 @@ Recorded for you:
 
 | Metric | Labels |
 |---|---|
-| `torque_http_requests_total` | `method`, `route` (the pattern, e.g. `/posts/{post}`), `status` |
-| `torque_http_request_duration_seconds` (histogram) | `method`, `route` |
-| `torque_http_requests_in_flight` | |
-| `torque_db_queries_total` | `connection`, `status` |
-| `torque_db_query_duration_seconds` (histogram) | `connection` |
-| `torque_queue_jobs_total` | `queue`, `job`, `status` |
-| `torque_queue_job_duration_seconds` (histogram) | `queue`, `job` |
+| `cogwheel_http_requests_total` | `method`, `route` (the pattern, e.g. `/posts/{post}`), `status` |
+| `cogwheel_http_request_duration_seconds` (histogram) | `method`, `route` |
+| `cogwheel_http_requests_in_flight` | |
+| `cogwheel_db_queries_total` | `connection`, `status` |
+| `cogwheel_db_query_duration_seconds` (histogram) | `connection` |
+| `cogwheel_queue_jobs_total` | `queue`, `job`, `status` |
+| `cogwheel_queue_job_duration_seconds` (histogram) | `queue`, `job` |
 | `go_goroutines`, `go_memstats_*`, `go_gc_cycles_total`, `process_start_time_seconds` | |
-| `torque_build_info` | `version`, `goversion` |
+| `cogwheel_build_info` | `version`, `goversion` |
 
 Routes are labeled by pattern, not path, so `/posts/1` and `/posts/2` are one
 series; requests that match no route are `unmatched`.

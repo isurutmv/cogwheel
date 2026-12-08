@@ -1,6 +1,6 @@
 # Views
 
-Torque renders HTML with Go's `html/template`, which escapes output by default,
+Cogwheel renders HTML with Go's `html/template`, which escapes output by default,
 and adds layouts, shared partials and components, form helpers and asset
 helpers. [templ](https://templ.guide) components work too; see below.
 
@@ -21,7 +21,7 @@ func (ctl *PostController) Index(c *http.Context) error {
 (`posts.index`). The page renders into a buffer first, so a template error shows
 a proper error page rather than half a page.
 
-`torque make:view posts.index` creates a page; `--partial` and `--component`
+`cogwheel make:view posts.index` creates a page; `--partial` and `--component`
 create shared templates.
 
 ## Layouts
@@ -140,7 +140,7 @@ JSON clients still get JSON errors.
 ## Development and production
 
 New projects read views from disk when `APP_ENV=local`. Edits show up on the next
-request, and `torque dev` reloads the browser. In production, views are embedded
+request, and `cogwheel dev` reloads the browser. In production, views are embedded
 in the binary and parsed once at startup, so a syntax error or a missing layout
 stops the app from starting rather than failing on a request.
 
@@ -155,11 +155,11 @@ in the layout:
 
 - In development, when `public/hot` exists (written by `laravel-vite-plugin`) or
   `VITE_DEV_SERVER_URL` is set, the tags point at the Vite dev server with hot
-  module replacement. `torque dev` starts `npm run dev` for you when the project
+  module replacement. `cogwheel dev` starts `npm run dev` for you when the project
   has a `vite.config.js`.
 - In production, the helper reads Vite's manifest (`public/build/.vite/manifest.json`,
   or `public/build/manifest.json` as `laravel-vite-plugin` writes it) and links the
-  hashed files, their CSS and module preloads. `torque build` runs
+  hashed files, their CSS and module preloads. `cogwheel build` runs
   `npm run build` first (skip with `--no-assets`). Serve `public/build` with
   `r.StaticFS("/build", ...)`.
 - React apps put `{{viteReactRefresh}}` before `{{vite ...}}`: it adds the
@@ -168,7 +168,7 @@ in the layout:
 
 ## templ
 
-[templ](https://templ.guide) components can be rendered directly. Torque only
+[templ](https://templ.guide) components can be rendered directly. Cogwheel only
 needs their `Render(ctx, w)` method, so the framework doesn't depend on templ:
 
 ```go
@@ -196,5 +196,5 @@ Add templ to your project as a Go tool:
 go get -tool github.com/a-h/templ/cmd/templ@latest
 ```
 
-`torque dev`, `torque build` and project commands then run `templ generate`
-whenever there are `.templ` files, and `torque dev` rebuilds when one changes.
+`cogwheel dev`, `cogwheel build` and project commands then run `templ generate`
+whenever there are `.templ` files, and `cogwheel dev` rebuilds when one changes.

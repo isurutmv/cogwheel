@@ -1,14 +1,14 @@
 # Deployment
 
-A Torque app deploys as one static binary: `torque build` compiles it with
+A Cogwheel app deploys as one static binary: `cogwheel build` compiles it with
 views, assets, translations and migrations embedded, so a server needs nothing
 else, not even Go.
 
 ## The binary
 
 ```bash
-torque build                 # bin/<name>: static, stripped, everything embedded
-torque build -o dist/app     # elsewhere
+cogwheel build                 # bin/<name>: static, stripped, everything embedded
+cogwheel build -o dist/app     # elsewhere
 ```
 
 It needs only its `.env` (or environment variables), a writable `storage/`
@@ -21,7 +21,7 @@ start, and after each deploy with new migrations:
 
 A production checklist:
 
-- `APP_ENV=production`, `APP_DEBUG=false` and a secret `APP_KEY` (`torque key:generate --show`)
+- `APP_ENV=production`, `APP_DEBUG=false` and a secret `APP_KEY` (`cogwheel key:generate --show`)
 - `APP_URL` set to the public address (it makes links in emails absolute)
 - `TRUST_PROXY=true` only behind a proxy you control, so client IPs come from `X-Forwarded-For`
 - a queue worker (`queue:work`) unless `QUEUE_CONNECTION=sync`, and one scheduler (`schedule:work`)
@@ -31,7 +31,7 @@ A production checklist:
 ## Docker
 
 ```bash
-torque make:docker
+cogwheel make:docker
 docker build -t blog .
 docker run -p 8000:8000 --env-file .env -v blog-storage:/srv/storage blog
 ```
@@ -53,7 +53,7 @@ health check, or your orchestrator's probes, at `/health` and `/ready`.
 ## systemd
 
 ```bash
-torque make:systemd --user=www-data --dir=/srv/blog
+cogwheel make:systemd --user=www-data --dir=/srv/blog
 ```
 
 writes three units in `deploy/systemd/`: the web server, queue workers and the
@@ -91,9 +91,9 @@ Windows, restart the service.
 Take the app down while you migrate or upgrade:
 
 ```bash
-torque down --secret=let-me-in --retry=60
+cogwheel down --secret=let-me-in --retry=60
 # ... deploy, migrate ...
-torque up
+cogwheel up
 ```
 
 While it's down, every request gets a `503` page (or JSON for API clients),

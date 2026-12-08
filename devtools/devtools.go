@@ -2,7 +2,7 @@
 // Telescope: it records the requests your app serves, with the queries each
 // ran (flagging N+1 patterns and slow queries), and the jobs, mail, log
 // records and cache operations around them, and shows them at
-// /_torque/dashboard.
+// /_cogwheel/dashboard.
 //
 // New projects install it in development only; it never runs in production
 // unless you install it yourself:
@@ -23,21 +23,21 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Config configures the dashboard.
 type Config struct {
 	// Dir keeps entries across restarts ("" keeps them in memory only).
 	Dir string
-	// Prefix is where the dashboard is served (default "/_torque/dashboard").
+	// Prefix is where the dashboard is served (default "/_cogwheel/dashboard").
 	Prefix string
 	// Ignore lists path prefixes whose requests aren't recorded, besides the
 	// dashboard's own and static assets.
@@ -79,15 +79,15 @@ func (r *Recorder) batchOfRequestID(id string) string {
 	return r.requests[id]
 }
 
-const batchKey = "torque.devtools.batch"
+const batchKey = "cogwheel.devtools.batch"
 
-var defaultIgnore = []string{"/_torque/", "/build/", "/assets/", "/favicon", "/robots.txt",
-	"/broadcasting/", "/app/", "/storage/", "/@vite", "/node_modules/", "/__torque"}
+var defaultIgnore = []string{"/_cogwheel/", "/build/", "/assets/", "/favicon", "/robots.txt",
+	"/broadcasting/", "/app/", "/storage/", "/@vite", "/node_modules/", "/__cogwheel"}
 
 // New returns a recorder; Install wires one into an application.
 func New(cfg Config) *Recorder {
 	if cfg.Prefix == "" {
-		cfg.Prefix = "/_torque/dashboard"
+		cfg.Prefix = "/_cogwheel/dashboard"
 	}
 	cfg.Prefix = strings.TrimRight(cfg.Prefix, "/")
 	if cfg.NPlusOne <= 0 {

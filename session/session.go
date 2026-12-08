@@ -24,8 +24,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 // Reserved keys.
@@ -57,7 +57,7 @@ func newSession(id string, values map[string]json.RawMessage) *Session {
 	return &Session{id: id, values: values}
 }
 
-const contextKey = "torque.session"
+const contextKey = "cogwheel.session"
 
 // From returns the request's session, or nil when the session middleware isn't
 // installed. ctx is usually the *http.Context.

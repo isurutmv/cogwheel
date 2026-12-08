@@ -26,7 +26,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 // Job is a unit of queued work. Its exported fields are encoded as JSON when

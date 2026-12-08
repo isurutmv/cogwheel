@@ -17,18 +17,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/skeleton"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/skeleton"
 )
 
-// manifest is a package's torque.json: how to install it into a project.
+// manifest is a package's cogwheel.json: how to install it into a project.
 //
 //	{
 //	  "providers": ["ServiceProvider"],                      // types in the root package, or "sub/pkg.Type"
 //	  "publish": {"stubs/config.go.tmpl": "config/stripe.go"}, // files copied into the project
 //	  "migrations": ["stubs/create_charges_table.go.tmpl"],   // published to database/migrations and registered
 //	  "env": {"STRIPE_KEY": "", "STRIPE_WEBHOOK_SECRET": ""}, // added to .env.example and .env
-//	  "notes": "Set STRIPE_KEY, then run torque migrate."
+//	  "notes": "Set STRIPE_KEY, then run cogwheel migrate."
 //	}
 type manifest struct {
 	Providers  []string          `json:"providers"`
@@ -42,11 +42,11 @@ type installCommand struct{}
 
 func (*installCommand) Signature() string {
 	return `install
-		{package : Module path (github.com/acme/torque-stripe, @version optional) or a local directory}
+		{package : Module path (github.com/acme/cogwheel-stripe, @version optional) or a local directory}
 		{--force : Replace files the package publishes if they exist}`
 }
 func (*installCommand) Description() string {
-	return "Add a Torque package to the project and register its service provider"
+	return "Add a Cogwheel package to the project and register its service provider"
 }
 
 func (*installCommand) Handle(c *console.Context) error {
@@ -69,7 +69,7 @@ func (*installCommand) Handle(c *console.Context) error {
 		}
 	}
 	if len(m.Providers) == 0 {
-		c.Warn("%s has no service provider to register (no torque.json and no exported ...ServiceProvider type).", mod)
+		c.Warn("%s has no service provider to register (no cogwheel.json and no exported ...ServiceProvider type).", mod)
 	}
 	for _, prov := range m.Providers {
 		line, importPath, alias, err := providerRegistration(mod, dir, prov)
@@ -180,7 +180,7 @@ func modulePathOf(goMod string) string {
 
 func readManifest(dir string) (*manifest, error) {
 	m := &manifest{}
-	b, err := os.ReadFile(filepath.Join(dir, "torque.json"))
+	b, err := os.ReadFile(filepath.Join(dir, "cogwheel.json"))
 	if errors.Is(err, os.ErrNotExist) {
 		return m, nil
 	}
@@ -188,7 +188,7 @@ func readManifest(dir string) (*manifest, error) {
 		return nil, err
 	}
 	if err := json.Unmarshal(b, m); err != nil {
-		return nil, fmt.Errorf("torque.json: %w", err)
+		return nil, fmt.Errorf("cogwheel.json: %w", err)
 	}
 	return m, nil
 }
@@ -284,7 +284,7 @@ func providerRegistration(mod, dir, prov string) (line, importPath, alias string
 	return "&" + alias + "." + typ + "{},", importPath, alias, nil
 }
 
-// registerProvider adds a provider above the torque:providers marker, with its
+// registerProvider adds a provider above the cogwheel:providers marker, with its
 // import in a group of its own.
 func registerProvider(file, line, importPath, alias string) (bool, error) {
 	data, err := os.ReadFile(file)
@@ -295,7 +295,7 @@ func registerProvider(file, line, importPath, alias string) (bool, error) {
 	if strings.Contains(src, line) {
 		return true, nil
 	}
-	const marker = "// torque:providers"
+	const marker = "// cogwheel:providers"
 	idx := strings.Index(src, marker)
 	if idx < 0 {
 		return false, nil
@@ -390,7 +390,7 @@ func publishMigration(c *console.Context, p *project, pkgDir, src string, i int,
 		return err
 	}
 	line := fmt.Sprintf("{Name: %q, Migration: %s{}},", name, typ)
-	if _, err := insertAboveMarker(filepath.Join(dir, "migrations.go"), "// torque:migrations", line); err != nil {
+	if _, err := insertAboveMarker(filepath.Join(dir, "migrations.go"), "// cogwheel:migrations", line); err != nil {
 		return err
 	}
 	c.Println("  %s database/migrations/%s.go", c.Green("published"), name)

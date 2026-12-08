@@ -2,8 +2,8 @@
 package routes
 
 import (
-	"github.com/isurutmv/torque/broadcast"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/broadcast"
+	"github.com/isurutmv/cogwheel/http"
 
 	"[[.Module]]/app/http/controllers"
 )
@@ -13,5 +13,5 @@ import (
 func Web(r *http.Router) {
 	r.Get("/", controllers.HomeController{}.Index).Name("home")
 	broadcast.Default().WebRoutes(r) // POST /broadcasting/auth, GET /broadcasting/sse
-	// torque:routes
+	// cogwheel:routes
 }

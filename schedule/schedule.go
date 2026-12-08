@@ -21,9 +21,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Task is one scheduled piece of work. Its methods set when it runs and

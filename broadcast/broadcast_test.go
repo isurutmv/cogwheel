@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/redis"
-	"github.com/isurutmv/torque/websocket"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/redis"
+	"github.com/isurutmv/cogwheel/websocket"
 )
 
 type user struct {
@@ -422,9 +422,9 @@ func TestSSEAndRESTAPI(t *testing.T) {
 }
 
 func TestRedisBusAndPresence(t *testing.T) {
-	url := os.Getenv("TORQUE_TEST_REDIS")
+	url := os.Getenv("COGWHEEL_TEST_REDIS")
 	if url == "" {
-		t.Skip("set TORQUE_TEST_REDIS to run against Redis")
+		t.Skip("set COGWHEEL_TEST_REDIS to run against Redis")
 	}
 	c := redis.MustNew(redis.Config{URL: url})
 	defer c.Close()
@@ -479,9 +479,9 @@ func TestJavaScriptClient(t *testing.T) {
 	f := newFixture(t, Config{ClientEvents: true})
 	script := `
 console.log("started");
-const TorqueEcho = require(process.argv[2]);
+const CogwheelEcho = require(process.argv[2]);
 const out = (s) => console.log(s);
-const echo = new TorqueEcho({ key: "key", host: process.argv[3], authHeaders: { Authorization: "Bearer " + process.argv[4] } });
+const echo = new CogwheelEcho({ key: "key", host: process.argv[3], authHeaders: { Authorization: "Bearer " + process.argv[4] } });
 let ready = 0;
 const done = () => { if (++ready === 3) out("READY"); };
 echo.channel("news").listen("PostPublished", (p) => out("news " + p.title)).whenSubscribed(done);

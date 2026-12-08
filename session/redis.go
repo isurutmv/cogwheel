@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // RedisStore keeps sessions in Redis, which expires them by itself, so several

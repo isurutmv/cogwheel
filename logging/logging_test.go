@@ -14,10 +14,10 @@ import (
 func TestConsoleHandlerFormat(t *testing.T) {
 	var buf bytes.Buffer
 	l := slog.New(NewConsoleHandler(&buf, slog.LevelDebug))
-	l.With("app", "torque").WithGroup("req").Info("GET /users", "status", 200, "path", "/a b", "dur", 1500*time.Microsecond)
+	l.With("app", "cogwheel").WithGroup("req").Info("GET /users", "status", 200, "path", "/a b", "dur", 1500*time.Microsecond)
 
 	out := buf.String()
-	for _, want := range []string{"INFO ", "GET /users", "app=torque", "req.status=200", `req.path="/a b"`, "req.dur=1.5ms"} {
+	for _, want := range []string{"INFO ", "GET /users", "app=cogwheel", "req.status=200", `req.path="/a b"`, "req.dur=1.5ms"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output %q missing %q", out, want)
 		}

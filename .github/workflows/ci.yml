@@ -41,7 +41,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_PASSWORD: secret
-          POSTGRES_DB: torque
+          POSTGRES_DB: cogwheel
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
@@ -49,7 +49,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: secret
-          MYSQL_DATABASE: torque
+          MYSQL_DATABASE: cogwheel
         ports: ["3306:3306"]
         options: >-
           --health-cmd "mysqladmin ping -psecret" --health-interval 2s --health-timeout 5s --health-retries 60
@@ -59,9 +59,9 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 5s --health-retries 30
     env:
-      TORQUE_TEST_POSTGRES: postgres://postgres:secret@127.0.0.1:5432/torque?sslmode=disable
-      TORQUE_TEST_MYSQL: root:secret@tcp(127.0.0.1:3306)/torque?parseTime=true
-      TORQUE_TEST_REDIS: redis://127.0.0.1:6379/0
+      COGWHEEL_TEST_POSTGRES: postgres://postgres:secret@127.0.0.1:5432/cogwheel?sslmode=disable
+      COGWHEEL_TEST_MYSQL: root:secret@tcp(127.0.0.1:3306)/cogwheel?parseTime=true
+      COGWHEEL_TEST_REDIS: redis://127.0.0.1:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

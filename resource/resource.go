@@ -23,8 +23,8 @@ import (
 	"reflect"
 	"strconv"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Transformer turns a value into its JSON form.

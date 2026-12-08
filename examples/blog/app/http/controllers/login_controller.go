@@ -4,13 +4,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/i18n"
-	"github.com/isurutmv/torque/ratelimit"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/i18n"
+	"github.com/isurutmv/cogwheel/ratelimit"
+	"github.com/isurutmv/cogwheel/validation"
 
-	"github.com/isurutmv/torque/examples/blog/app/http/requests"
+	"github.com/isurutmv/cogwheel/examples/blog/app/http/requests"
 )
 
 // LoginController logs users in and out.

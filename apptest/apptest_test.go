@@ -7,17 +7,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/apptest"
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/event"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/inertia"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/storage"
+	"github.com/isurutmv/cogwheel/apptest"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/event"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/inertia"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/storage"
 )
 
 // ---- a small application -------------------------------------------------------------------

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 func TestMaintenanceMode(t *testing.T) {

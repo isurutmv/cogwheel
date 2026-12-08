@@ -15,8 +15,8 @@ The auth package does this for you at login.
 | Driver | Format | Where |
 |---|---|---|
 | `pbkdf2` (default) | `$pbkdf2-sha256$i=600000$salt$hash` | the framework (standard library) |
-| `argon2id` | `$argon2id$v=19$m=65536,t=3,p=2$salt$hash` | `github.com/isurutmv/torque/hash/xcrypto` |
-| `bcrypt` | `$2y$12$...` (also `$2a$`, `$2b$`) | `github.com/isurutmv/torque/hash/xcrypto` |
+| `argon2id` | `$argon2id$v=19$m=65536,t=3,p=2$salt$hash` | `github.com/isurutmv/cogwheel/hash/xcrypto` |
+| `bcrypt` | `$2y$12$...` (also `$2a$`, `$2b$`) | `github.com/isurutmv/cogwheel/hash/xcrypto` |
 
 PBKDF2-HMAC-SHA256 with 600,000 iterations is OWASP's recommendation for PBKDF2
 and the algorithm Django uses by default. argon2id resists GPU cracking better;
@@ -24,7 +24,7 @@ bcrypt is what Laravel uses. Those two need `golang.org/x/crypto`, so they live 
 a separate module and the framework keeps no third-party dependencies:
 
 ```bash
-go get github.com/isurutmv/torque/hash/xcrypto
+go get github.com/isurutmv/cogwheel/hash/xcrypto
 ```
 
 ```go

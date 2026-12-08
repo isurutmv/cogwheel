@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	liveReloadPath   = "/__torque/livereload"
-	liveReloadScript = "/__torque/livereload.js"
+	liveReloadPath   = "/__cogwheel/livereload"
+	liveReloadScript = "/__cogwheel/livereload.js"
 	liveReloadTag    = `<script src="` + liveReloadScript + `"></script>`
 	liveReloadJS     = `(() => {
   const source = new EventSource("` + liveReloadPath + `");
@@ -47,7 +47,7 @@ func (s *devServer) handler() http.Handler {
 		FlushInterval:  -1, // stream server-sent events and other streaming responses
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			writeDevPage(w, r, http.StatusBadGateway, "Your app isn't responding",
-				"Check the terminal running `torque dev` for errors. This page reloads when the app is back.\n\n"+err.Error())
+				"Check the terminal running `cogwheel dev` for errors. This page reloads when the app is back.\n\n"+err.Error())
 		},
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +187,7 @@ func writeDevPage(w http.ResponseWriter, r *http.Request, status int, heading, d
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	fmt.Fprintf(w, `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>%s · torque dev</title>
+<html lang="en"><head><meta charset="utf-8"><title>%s · cogwheel dev</title>
 <style>
 body{margin:0;background:#0f1115;color:#e6e8ee;font:15px/1.5 ui-sans-serif,system-ui,sans-serif}
 main{max-width:960px;margin:64px auto;padding:0 24px}
@@ -196,7 +196,7 @@ h1{margin:12px 0 20px;font-size:24px}
 pre{background:#0b0d11;border:1px solid #252a35;border-radius:10px;padding:16px 20px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fca5a5;white-space:pre-wrap}
 p{color:#8b93a7;font-size:13px}
 </style></head>
-<body><main><span class="badge">torque dev</span><h1>%s</h1><pre>%s</pre>
+<body><main><span class="badge">cogwheel dev</span><h1>%s</h1><pre>%s</pre>
 <p>Fix the problem and save; this page reloads automatically.</p></main>%s</body></html>`,
 		html.EscapeString(heading), html.EscapeString(heading), html.EscapeString(detail), liveReloadTag)
 }

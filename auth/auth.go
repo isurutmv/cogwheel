@@ -22,12 +22,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/hash"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/orm"
-	"github.com/isurutmv/torque/signedurl"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/hash"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/orm"
+	"github.com/isurutmv/cogwheel/signedurl"
 )
 
 // Authenticatable is implemented by the user model (on its pointer type).
@@ -240,7 +240,7 @@ func (m *Manager) Validate(ctx context.Context, login, password string) (Authent
 
 func (m *Manager) dummyHash() string {
 	m.dummyOnce.Do(func() {
-		m.dummy, _ = m.hashMake("torque-timing-dummy")
+		m.dummy, _ = m.hashMake("cogwheel-timing-dummy")
 	})
 	return m.dummy
 }
@@ -295,9 +295,9 @@ func Default() *Manager {
 }
 
 const (
-	guardKey = "torque.auth.guard"
-	userKey  = "torque.auth.user."
-	tokenKey = "torque.auth.token" //nolint:gosec // a context key, not a credential
+	guardKey = "cogwheel.auth.guard"
+	userKey  = "cogwheel.auth.user."
+	tokenKey = "cogwheel.auth.token" //nolint:gosec // a context key, not a credential
 )
 
 // cached wraps a resolved user so a guest result can be cached too.

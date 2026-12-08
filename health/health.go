@@ -20,11 +20,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // Check is a dependency the app needs to serve traffic.
@@ -73,7 +73,7 @@ func Redis(m *redis.Manager, connection ...string) Check {
 // Cache checks that the cache stores and returns a value.
 func Cache(c *cache.Repository) Check {
 	return Func("cache", func(ctx context.Context) error {
-		const key = "torque:health"
+		const key = "cogwheel:health"
 		want := time.Now().UnixNano()
 		if err := c.Put(ctx, key, want, time.Minute); err != nil {
 			return err

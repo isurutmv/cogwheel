@@ -1,6 +1,6 @@
 package models
 
-import "github.com/isurutmv/torque/orm"
+import "github.com/isurutmv/cogwheel/orm"
 
 // Comment is a reader's comment on a post, stored in the "comments" table.
 type Comment struct {

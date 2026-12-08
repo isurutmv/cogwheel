@@ -1,4 +1,4 @@
-# Contributing to Torque
+# Contributing to Cogwheel
 
 ## Ground rules
 

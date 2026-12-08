@@ -138,16 +138,16 @@ func TestInjectLiveReload(t *testing.T) {
 
 func TestInsertAboveMarker(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "providers.go")
-	src := "package bootstrap\n\nfunc P() []any {\n\treturn []any{\n\t\t&a{},\n\t\t// torque:providers\n\t}\n}\n"
+	src := "package bootstrap\n\nfunc P() []any {\n\treturn []any{\n\t\t&a{},\n\t\t// cogwheel:providers\n\t}\n}\n"
 	os.WriteFile(file, []byte(src), 0o600)
 
-	ok, err := insertAboveMarker(file, "// torque:providers", "&b{},")
+	ok, err := insertAboveMarker(file, "// cogwheel:providers", "&b{},")
 	if err != nil || !ok {
 		t.Fatalf("ok=%v err=%v", ok, err)
 	}
-	insertAboveMarker(file, "// torque:providers", "&b{},") // idempotent
+	insertAboveMarker(file, "// cogwheel:providers", "&b{},") // idempotent
 	got, _ := os.ReadFile(file)
-	want := "package bootstrap\n\nfunc P() []any {\n\treturn []any{\n\t\t&a{},\n\t\t&b{},\n\t\t// torque:providers\n\t}\n}\n"
+	want := "package bootstrap\n\nfunc P() []any {\n\treturn []any{\n\t\t&a{},\n\t\t&b{},\n\t\t// cogwheel:providers\n\t}\n}\n"
 	if string(got) != want {
 		t.Fatalf("got:\n%s", got)
 	}
@@ -191,7 +191,7 @@ func TestEndToEnd(t *testing.T) {
 	parent := t.TempDir()
 	t.Chdir(parent)
 
-	// torque new
+	// cogwheel new
 	code, out := runCLI(t, ctx, "new", "my-shop", "--module=example.com/my-shop", "--framework="+framework, "--no-git")
 	if code != 0 {
 		t.Fatalf("new failed (%d):\n%s", code, out)
@@ -336,7 +336,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Errorf("migrate:rollback: %s", out)
 	}
 
-	// torque dev: serves, injects live reload, rebuilds on change, shows build errors.
+	// cogwheel dev: serves, injects live reload, rebuilds on change, shows build errors.
 	addr := freeAddr(t)
 	devCtx, cancel := context.WithCancel(ctx)
 	devDone := make(chan string, 1)

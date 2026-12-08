@@ -3,11 +3,11 @@ package seeders
 import (
 	"context"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/seed"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/seed"
 )
 
-// DatabaseSeeder runs on `torque db:seed` and `torque migrate --seed`.
+// DatabaseSeeder runs on `cogwheel db:seed` and `cogwheel migrate --seed`.
 type DatabaseSeeder struct{}
 
 // Run seeds the database.
