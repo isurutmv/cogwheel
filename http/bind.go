@@ -132,6 +132,9 @@ func decodeJSON(r io.Reader, v any) error {
 	if err == nil || errors.Is(err, io.EOF) {
 		return nil
 	}
+	if mbe := (*nethttp.MaxBytesError)(nil); errors.As(err, &mbe) {
+		return ErrRequestEntityTooLarge.WithInternal(err)
+	}
 	var (
 		syntaxErr *json.SyntaxError
 		typeErr   *json.UnmarshalTypeError

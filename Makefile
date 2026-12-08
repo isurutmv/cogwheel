@@ -1,4 +1,4 @@
-.PHONY: test test-short race cover lint bench bench-compare bench-db fmt vet example install db-up db-down test-sqlite test-integration
+.PHONY: test test-short race cover lint bench bench-compare bench-db fmt vet example install db-up db-down test-sqlite test-integration fuzz
 
 test:
 	go test -count=1 ./...
@@ -66,3 +66,12 @@ test-integration:
 # ORM vs hand-written database/sql on SQLite.
 bench-db:
 	cd integration && go test -run='^$$' -bench=. -benchmem
+
+# Run every fuzzer for FUZZTIME (default 30s each).
+FUZZTIME ?= 30s
+fuzz:
+	@for t in "http FuzzRouter" "http FuzzParsePattern" "http FuzzBind" "validation FuzzRules" \
+		"websocket FuzzReadMessage" "redis FuzzReadReply" "env FuzzParse" "schedule FuzzParseCron" \
+		"database FuzzQuote" "storage FuzzClean" "tracing FuzzTraceparent" "crypt FuzzDecrypt"; do \
+		set -- $$t; echo "== $$1 $$2"; go test -run='^$$' -fuzz="^$$2\$$" -fuzztime=$(FUZZTIME) ./$$1 || exit 1; \
+	done

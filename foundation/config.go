@@ -57,6 +57,9 @@ type ServerConfig struct {
 	ShutdownTimeout time.Duration
 	// MaxHeaderBytes limits request header size. Default 1 MiB.
 	MaxHeaderBytes int
+	// MaxBodyBytes limits request bodies (larger ones get 413). Default 32 MiB;
+	// negative turns the limit off.
+	MaxBodyBytes int64
 	// TLSCertFile and TLSKeyFile enable HTTPS when both are set.
 	TLSCertFile string
 	TLSKeyFile  string
@@ -89,6 +92,9 @@ func (c Config) withDefaults() Config {
 	}
 	if s.ShutdownTimeout == 0 {
 		s.ShutdownTimeout = 30 * time.Second
+	}
+	if s.MaxBodyBytes == 0 {
+		s.MaxBodyBytes = 32 << 20
 	}
 	if s.MaxHeaderBytes == 0 {
 		s.MaxHeaderBytes = 1 << 20

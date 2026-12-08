@@ -18,6 +18,8 @@ func App() foundation.Config {
 		Server: foundation.ServerConfig{
 			Addr:       env.String("APP_ADDR", ":8000"),
 			TrustProxy: env.Bool("TRUST_PROXY", false),
+			// Larger request bodies get 413; raise it for big uploads.
+			MaxBodyBytes: env.Int64("APP_MAX_BODY_BYTES", 32<<20),
 		},
 		Log: Logging(),
 	}

@@ -255,6 +255,9 @@ func (a *Application) boot() error {
 	}
 	if !a.noDefaultMW {
 		r.Use(middleware.RequestID(), middleware.Logger(a.logger), middleware.Recover(), a.maintenanceMiddleware)
+		if n := a.config.Server.MaxBodyBytes; n > 0 {
+			r.Use(middleware.BodyLimit(n))
+		}
 	}
 	r.Use(a.middleware...)
 

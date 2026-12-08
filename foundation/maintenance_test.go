@@ -96,3 +96,41 @@ func TestMaintenanceRedirectAndStatus(t *testing.T) {
 		t.Errorf("JSON clients get the 503: %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestBodyLimit(t *testing.T) {
+	t.Setenv("APP_ENV", "testing")
+	app := New(Config{Name: "M", BasePath: t.TempDir(), Server: ServerConfig{MaxBodyBytes: 1024}}).WithRouting(Routing{
+		API: func(r *http.Router) {
+			r.Post("/items", func(c *http.Context) error {
+				var in struct {
+					Name string `json:"name"`
+				}
+				if err := c.Bind(&in); err != nil {
+					return err
+				}
+				return c.String(200, "ok")
+			})
+		},
+	})
+	h, _ := app.Handler()
+	post := func(body string, chunked bool) int {
+		req := httptest.NewRequest("POST", "/api/items", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		if chunked {
+			req.ContentLength = -1 // no Content-Length: the limit must hold while reading
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := post(`{"name":"ok"}`, false); code != 200 {
+		t.Fatalf("small body = %d", code)
+	}
+	big := `{"name":"` + strings.Repeat("x", 2000) + `"}`
+	if code := post(big, false); code != 413 {
+		t.Errorf("declared large body = %d, want 413", code)
+	}
+	if code := post(big, true); code != 413 {
+		t.Errorf("undeclared large body = %d, want 413", code)
+	}
+}

@@ -30,6 +30,7 @@
 - [Authentication](auth.md): sessions and remember me, API tokens, JWTs, password resets, email verification, signed URLs
 - [Authorization](authorization.md): gates, policies, Before hooks, checks in handlers and templates
 - [Rate limiting](rate-limiting.md): throttling routes per user or IP, login attempt limits
+- [Security](security.md): what the framework protects against by default, and what stays your job
 
 **Database**
 
