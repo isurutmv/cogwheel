@@ -14,26 +14,26 @@ import (
 	"github.com/isurutmv/torque/http"
 )
 
-type clock struct {
+type fakeClock struct {
 	mu  sync.Mutex
 	now time.Time
 }
 
-func (c *clock) Now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.now }
-func (c *clock) Add(d time.Duration) {
+func (c *fakeClock) Now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.now }
+func (c *fakeClock) Add(d time.Duration) {
 	c.mu.Lock()
 	c.now = c.now.Add(d)
 	c.mu.Unlock()
 }
 
-func fakeStore() (*MemoryStore, *clock) {
-	clk := &clock{now: time.Now()}
+func fakeStore() (*MemoryStore, *fakeClock) {
+	clk := &fakeClock{now: time.Now()}
 	s := NewMemoryStore()
 	s.now = clk.Now
 	return s, clk
 }
 
-func fakeLimiter() (*Limiter, *clock) {
+func fakeLimiter() (*Limiter, *fakeClock) {
 	s, clk := fakeStore()
 	l := New(s)
 	l.now = clk.Now

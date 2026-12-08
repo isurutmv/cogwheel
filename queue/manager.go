@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/redis"
 )
@@ -222,7 +223,7 @@ func (m *Manager) push(ctx context.Context, p *Payload, opts ...Option) error {
 
 func (m *Manager) pushLink(ctx context.Context, l Link, rest []Link) error {
 	p := &Payload{UUID: newUUID(), Job: l.Job, Data: l.Data, Chain: rest,
-		Connection: l.Connection, Queue: l.Queue, PushedAt: time.Now().UnixMilli()}
+		Connection: l.Connection, Queue: l.Queue, PushedAt: clock.Now().UnixMilli()}
 	if job, err := newJob(l.Job, l.Data); err == nil {
 		if fresh, err := payloadOf(job); err == nil {
 			p.Tries, p.Backoff, p.Timeout = fresh.Tries, fresh.Backoff, fresh.Timeout
@@ -372,9 +373,9 @@ func (b *PendingBatch) Dispatch(ctx context.Context) (*BatchInfo, error) {
 		}
 	}
 	info := &BatchInfo{ID: newUUID(), Name: b.name, TotalJobs: len(b.jobs), PendingJobs: len(b.jobs),
-		Options: b.bo, CreatedAt: time.Now()}
+		Options: b.bo, CreatedAt: clock.Now()}
 	if len(b.jobs) == 0 {
-		now := time.Now()
+		now := clock.Now()
 		info.FinishedAt = &now
 	}
 	if err := b.m.batches.Create(ctx, info); err != nil {
@@ -405,7 +406,7 @@ func (m *Manager) FindBatch(ctx context.Context, id string) (*BatchInfo, error) 
 func (m *Manager) CancelBatch(ctx context.Context, id string) error {
 	_, err := m.batches.Update(ctx, id, func(b *BatchInfo) {
 		if b.CancelledAt == nil {
-			now := time.Now()
+			now := clock.Now()
 			b.CancelledAt = &now
 		}
 	})
@@ -424,7 +425,7 @@ func (m *Manager) succeeded(ctx context.Context, p *Payload) error {
 		b, err := m.batches.Update(ctx, p.Batch, func(b *BatchInfo) {
 			b.PendingJobs = max(b.PendingJobs-1, 0)
 			if b.PendingJobs == 0 && b.FinishedAt == nil {
-				now := time.Now()
+				now := clock.Now()
 				b.FinishedAt = &now
 			}
 		})
@@ -462,7 +463,7 @@ func (m *Manager) failedInBatch(ctx context.Context, p *Payload) {
 		b.FailedJobs++
 		b.FailedJobIDs = append(b.FailedJobIDs, p.UUID)
 		if !b.Options.AllowFailures && b.CancelledAt == nil {
-			now := time.Now()
+			now := clock.Now()
 			b.CancelledAt = &now
 		}
 	})

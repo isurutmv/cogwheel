@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/redis"
 )
 
@@ -54,7 +55,7 @@ func (s *RedisStore) Hit(ctx context.Context, key string, decay time.Duration) (
 		return 0, time.Time{}, err
 	}
 	n, ttl, err := pair(v)
-	return n, time.Now().Add(ttl), err
+	return n, clock.Now().Add(ttl), err
 }
 
 var get = redis.NewScript(`return {tonumber(redis.call('GET', KEYS[1]) or '0'), redis.call('PTTL', KEYS[1])}`)
@@ -76,7 +77,7 @@ func (s *RedisStore) Get(ctx context.Context, key string) (int, time.Time, error
 	if n == 0 || ttl <= 0 {
 		return 0, time.Time{}, err
 	}
-	return n, time.Now().Add(ttl), err
+	return n, clock.Now().Add(ttl), err
 }
 
 // Clear implements Store.

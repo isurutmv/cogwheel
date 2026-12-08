@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/crypt"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/http"
@@ -192,7 +193,7 @@ func (m *Manager) cookie(value string) *nethttp.Cookie {
 	}
 	if !m.cfg.ExpireOnClose {
 		ck.MaxAge = int(m.cfg.Lifetime / time.Second)
-		ck.Expires = time.Now().Add(m.cfg.Lifetime)
+		ck.Expires = clock.Now().Add(m.cfg.Lifetime)
 	}
 	return ck
 }

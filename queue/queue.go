@@ -25,6 +25,8 @@ import (
 	"reflect"
 	"sync"
 	"time"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 // Job is a unit of queued work. Its exported fields are encoded as JSON when
@@ -179,7 +181,7 @@ func payloadOf(j Job) (*Payload, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Payload{UUID: newUUID(), Job: l.Job, Data: l.Data, PushedAt: time.Now().UnixMilli()}
+	p := &Payload{UUID: newUUID(), Job: l.Job, Data: l.Data, PushedAt: clock.Now().UnixMilli()}
 	if t, ok := j.(HasTries); ok {
 		p.Tries = t.Tries()
 	}
@@ -218,7 +220,7 @@ func OnConnection(name string) Option { return func(d *dispatch) { d.connection 
 func Delay(d time.Duration) Option { return func(o *dispatch) { o.delay = d } }
 
 // At runs the job no sooner than t.
-func At(t time.Time) Option { return func(o *dispatch) { o.delay = time.Until(t) } }
+func At(t time.Time) Option { return func(o *dispatch) { o.delay = clock.Until(t) } }
 
 // ---- the running job ------------------------------------------------------------------------
 

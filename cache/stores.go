@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/redis"
 )
@@ -22,7 +23,7 @@ func expiry(ttl time.Duration) time.Time {
 	if ttl <= 0 {
 		return time.Time{}
 	}
-	return time.Now().Add(ttl)
+	return clock.Now().Add(ttl)
 }
 
 // ---- memory --------------------------------------------------------------------------
@@ -62,7 +63,7 @@ func (s *MemoryStore) Get(_ context.Context, key string) ([]byte, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, ok := s.data[key]
-	if !ok || !e.live(time.Now()) {
+	if !ok || !e.live(clock.Now()) {
 		return nil, false, nil
 	}
 	return append([]byte(nil), e.value...), true, nil
@@ -72,7 +73,7 @@ func (s *MemoryStore) Get(_ context.Context, key string) ([]byte, bool, error) {
 func (s *MemoryStore) Put(_ context.Context, key string, value []byte, ttl time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.sweep(time.Now())
+	s.sweep(clock.Now())
 	s.data[key] = memEntry{value: append([]byte(nil), value...), expires: expiry(ttl)}
 	return nil
 }
@@ -81,7 +82,7 @@ func (s *MemoryStore) Put(_ context.Context, key string, value []byte, ttl time.
 func (s *MemoryStore) Add(_ context.Context, key string, value []byte, ttl time.Duration) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if e, ok := s.data[key]; ok && e.live(time.Now()) {
+	if e, ok := s.data[key]; ok && e.live(clock.Now()) {
 		return false, nil
 	}
 	s.data[key] = memEntry{value: append([]byte(nil), value...), expires: expiry(ttl)}
@@ -94,7 +95,7 @@ func (s *MemoryStore) Increment(_ context.Context, key string, by int64) (int64,
 	defer s.mu.Unlock()
 	e, ok := s.data[key]
 	var n int64
-	if ok && e.live(time.Now()) {
+	if ok && e.live(clock.Now()) {
 		var err error
 		if n, err = strconv.ParseInt(string(e.value), 10, 64); err != nil {
 			return 0, fmt.Errorf("cache: %q doesn't hold an integer", key)
@@ -120,7 +121,7 @@ func (s *MemoryStore) Forget(_ context.Context, key string) error {
 func (s *MemoryStore) ForgetIf(_ context.Context, key string, value []byte) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if e, ok := s.data[key]; ok && e.live(time.Now()) && string(e.value) == string(value) {
+	if e, ok := s.data[key]; ok && e.live(clock.Now()) && string(e.value) == string(value) {
 		delete(s.data, key)
 		return true, nil
 	}
@@ -186,7 +187,7 @@ func (s *FileStore) path(key string) string {
 func encodeFile(value []byte, ttl time.Duration) []byte {
 	var exp int64
 	if ttl > 0 {
-		exp = time.Now().Add(ttl).Unix()
+		exp = clock.Now().Add(ttl).Unix()
 		if ttl < time.Second {
 			exp++ // never round a short ttl down to "already expired"
 		}
@@ -211,7 +212,7 @@ func (s *FileStore) read(path string) ([]byte, bool, error) {
 	if err != nil {
 		return nil, false, nil //nolint:nilerr // a partly written file is a miss
 	}
-	if exp != 0 && time.Now().Unix() >= exp {
+	if exp != 0 && clock.Now().Unix() >= exp {
 		_ = os.Remove(path)
 		return nil, false, nil
 	}
@@ -363,11 +364,11 @@ func dbExpiration(ttl time.Duration) int64 {
 	if ttl <= 0 {
 		return 0
 	}
-	return time.Now().Add(ttl + time.Second - 1).Unix() // round up
+	return clock.Now().Add(ttl + time.Second - 1).Unix() // round up
 }
 
 func (s *DatabaseStore) live(r dbRow) bool {
-	return r.Expiration == 0 || time.Now().Unix() < r.Expiration
+	return r.Expiration == 0 || clock.Now().Unix() < r.Expiration
 }
 
 // Get implements Store.
@@ -410,7 +411,7 @@ func (s *DatabaseStore) Add(ctx context.Context, key string, value []byte, ttl t
 	}
 	// Clear an expired row first; the insert below only succeeds for a free key.
 	if _, err := db.Table(s.table).Where("key", key).Where("expiration", ">", 0).
-		Where("expiration", "<=", time.Now().Unix()).Delete(ctx); err != nil {
+		Where("expiration", "<=", clock.Now().Unix()).Delete(ctx); err != nil {
 		return false, err
 	}
 	n, err := db.Table(s.table).InsertOrIgnore(ctx, database.Map{"key": key, "value": string(value), "expiration": dbExpiration(ttl)})

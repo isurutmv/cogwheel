@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/crypt"
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/signedurl"
@@ -62,5 +63,22 @@ func TestSignedURLs(t *testing.T) {
 	foreign, _ := signer(t).Route(r, "unsubscribe", time.Now().Add(time.Hour), 7)
 	if get(foreign) != 403 {
 		t.Error("a link signed with another key must fail")
+	}
+}
+
+func TestExpiryFollowsTheClock(t *testing.T) {
+	t.Cleanup(clock.Reset)
+	clock.Freeze()
+	s := signer(t)
+	link, err := s.Sign("/download", clock.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.Valid(httptest.NewRequest("GET", link, nil)) {
+		t.Fatal("a fresh link should be valid")
+	}
+	clock.Travel(61 * time.Minute)
+	if s.Valid(httptest.NewRequest("GET", link, nil)) {
+		t.Fatal("the link should expire after an hour on the clock")
 	}
 }
