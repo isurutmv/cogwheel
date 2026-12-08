@@ -21,6 +21,39 @@ type client struct {
 
 	mu       sync.Mutex
 	channels map[string]string // channel -> presence user ID ("" for other channels)
+	// members are the presence members each channel's client knows about, so
+	// it is never told twice that someone joined or left: a join announced
+	// through another server can arrive after the client's own member list.
+	members map[string]map[string]bool
+}
+
+// memberEvent reports whether a presence event should reach this client, and
+// updates what it knows.
+func (c *client) memberEvent(channel, event, userID string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	known, presence := c.members[channel]
+	if !presence {
+		return true
+	}
+	if known == nil {
+		// The client's member list isn't out yet; it is read after this
+		// event happened, so it already includes the change.
+		return false
+	}
+	switch event {
+	case "pusher_internal:member_added":
+		if known[userID] {
+			return false
+		}
+		known[userID] = true
+	case "pusher_internal:member_removed":
+		if !known[userID] {
+			return false
+		}
+		delete(known, userID)
+	}
+	return true
 }
 
 // send queues a frame; a client too slow to keep up is disconnected rather
@@ -72,7 +105,7 @@ func (c *client) emitError(code int, message string) {
 // serve runs a connection until it closes.
 func (s *Server) serve(ws *websocket.Conn) {
 	c := &client{s: s, ws: ws, socketID: s.newSocketID(), out: make(chan []byte, 256),
-		done: make(chan struct{}), channels: map[string]string{}}
+		done: make(chan struct{}), channels: map[string]string{}, members: map[string]map[string]bool{}}
 	ws.SetReadLimit(s.cfg.MaxMessageSize)
 	s.mu.Lock()
 	s.conns[c] = struct{}{}
@@ -196,6 +229,9 @@ func (c *client) subscribe(ctx context.Context, raw json.RawMessage) {
 	c.mu.Lock()
 	_, already := c.channels[channel]
 	c.channels[channel] = userID
+	if _, ok := c.members[channel]; kind == "presence" && !ok {
+		c.members[channel] = nil // pending until the member list is sent
+	}
 	c.mu.Unlock()
 	c.s.mu.Lock()
 	if c.s.subs[channel] == nil {
@@ -215,18 +251,25 @@ func (c *client) subscribe(ctx context.Context, raw json.RawMessage) {
 			c.s.log().Error("broadcast: presence join failed", "channel", channel, "error", err)
 		}
 	}
+	// Read the members, record them and send them under the client's lock, so a
+	// join or leave delivered meanwhile is either in the list or sent after it.
+	c.mu.Lock()
 	members, err := c.s.presence.Members(ctx, channel)
 	if err != nil {
 		c.s.log().Error("broadcast: listing presence members failed", "channel", channel, "error", err)
 	}
 	ids := make([]string, 0, len(members))
 	hash := map[string]any{}
+	known := map[string]bool{}
 	for _, m := range members {
 		ids = append(ids, m.UserID)
 		hash[m.UserID] = m.UserInfo
+		known[m.UserID] = true
 	}
+	c.members[channel] = known
 	c.emit("pusher_internal:subscription_succeeded",
 		map[string]any{"presence": map[string]any{"ids": ids, "hash": hash, "count": len(ids)}}, channel)
+	c.mu.Unlock()
 	if first {
 		_ = c.s.Publish(ctx, []string{channel}, "pusher_internal:member_added", member, Except(c.socketID))
 	}
@@ -236,6 +279,7 @@ func (c *client) unsubscribe(ctx context.Context, channel string) {
 	c.mu.Lock()
 	userID, ok := c.channels[channel]
 	delete(c.channels, channel)
+	delete(c.members, channel)
 	c.mu.Unlock()
 	if !ok {
 		return
