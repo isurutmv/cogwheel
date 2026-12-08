@@ -184,6 +184,7 @@ Built-in commands:
 | `about` | Show application and environment information (`--json`) |
 | `key:generate` | Write a new `APP_KEY` to `.env` (`--show` prints it; asks before replacing an existing key unless `--force`) |
 | `migrate`, `migrate:*`, `db:*` | Run migrations and seeders; see [migrations](migrations.md#commands) |
+| `openapi:export` | Write the OpenAPI description of the API (`--output=file`); see [OpenAPI](openapi.md) |
 | `list`, `help <command>` | Discover commands and their options |
 
 Writing your own commands is covered in [console commands](console.md).

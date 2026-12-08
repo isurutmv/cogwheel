@@ -18,6 +18,7 @@ import (
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/mail"
 	"github.com/isurutmv/torque/notify"
+	"github.com/isurutmv/torque/openapi"
 	"github.com/isurutmv/torque/queue"
 	"github.com/isurutmv/torque/ratelimit"
 	"github.com/isurutmv/torque/redis"
@@ -114,6 +115,9 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 	container.Instance(c, p.mailer)
 	if app.IsLocal() {
 		mail.PreviewRoutes(app.Router(), "/_torque/mail", app.StoragePath("framework", "mail"))
+		// The API's OpenAPI description at /_torque/openapi.json, browsable at
+		// /_torque/docs (the viewer loads from a CDN). See docs/openapi.md.
+		openapi.Routes(app.Router(), openapi.UIConfig{Config: apiDocs(app)})
 	}
 
 	// Notifications: notify.Send, for the types listed in app/notifications.
@@ -166,10 +170,16 @@ func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error 
 	return nil
 }
 
-// Commands adds cache:clear, cache:forget and the queue:* commands.
+// apiDocs describes the API for OpenAPI: the routes under /api.
+func apiDocs(app *foundation.Application) openapi.Config {
+	return openapi.Config{Title: app.Config().Name + " API", Servers: []string{app.Config().URL}}
+}
+
+// Commands adds cache:clear, cache:forget, openapi:export and the queue:* commands.
 func (p *InfrastructureServiceProvider) Commands(app *foundation.Application) []console.Command {
 	p.setup(app)
-	return append(cache.Commands(p.cache), queue.Commands(p.queue)...)
+	cmds := append(cache.Commands(p.cache), queue.Commands(p.queue)...)
+	return append(cmds, openapi.Commands(app.Router(), apiDocs(app))...)
 }
 
 // lazyViews renders email templates with the view engine, which

@@ -32,6 +32,7 @@ type Router struct {
 	prefix     string
 	namePrefix string
 	middleware []Middleware
+	doc        *groupDoc
 }
 
 // Method indexes for the fixed-size tree array.

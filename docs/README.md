@@ -53,6 +53,7 @@
 - [htmx](htmx.md): partial page updates, HX-* request and response headers
 - [Inertia.js](inertia.md): React, Vue or Svelte pages from Go handlers
 - [API resources](api-resources.md): shaping models into JSON, pagination envelopes, API versioning and deprecation headers
+- [OpenAPI](openapi.md): an OpenAPI 3.1 description built from your routes and request structs, browsable in development
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).
