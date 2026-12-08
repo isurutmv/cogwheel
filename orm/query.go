@@ -5,7 +5,7 @@ import (
 	"errors"
 	"iter"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // Query is a typed query for model T. Methods chain; it is not safe for

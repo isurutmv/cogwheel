@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/internal/sigv4"
+	"github.com/isurutmv/cogwheel/internal/sigv4"
 )
 
 // S3 stores files in an S3-compatible bucket over the S3 REST API, signed

@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/isurutmv/torque/database/schema"
+import "github.com/isurutmv/cogwheel/database/schema"
 
 // CreateUsersTable creates the users table and the table for password reset
 // tokens.

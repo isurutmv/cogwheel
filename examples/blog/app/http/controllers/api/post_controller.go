@@ -5,13 +5,13 @@ import (
 	"context"
 	"strings"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/authz"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/authz"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/orm"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // PostController is the posts API. Reading is public; writing needs an API token

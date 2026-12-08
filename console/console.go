@@ -1,4 +1,4 @@
-// Package console is Torque's command-line framework, used both by the `torque`
+// Package console is Cogwheel's command-line framework, used both by the `cogwheel`
 // CLI and by every application's own binary (the Artisan equivalent).
 //
 // A command declares its interface with a Laravel-style signature:
@@ -30,7 +30,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/isurutmv/torque/container"
+	"github.com/isurutmv/cogwheel/container"
 )
 
 // Command is a console command.

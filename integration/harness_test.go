@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // conns returns one open connection per database under test.
@@ -18,14 +18,14 @@ func conns(t *testing.T) map[string]*database.DB {
 		t.Fatal(err)
 	}
 	out["sqlite"] = lite
-	if dsn := os.Getenv("TORQUE_TEST_POSTGRES"); dsn != "" {
+	if dsn := os.Getenv("COGWHEEL_TEST_POSTGRES"); dsn != "" {
 		db, err := database.Open(database.Connection{Driver: "postgres", URL: dsn})
 		if err != nil {
 			t.Fatal(err)
 		}
 		out["postgres"] = db
 	}
-	if dsn := os.Getenv("TORQUE_TEST_MYSQL"); dsn != "" {
+	if dsn := os.Getenv("COGWHEEL_TEST_MYSQL"); dsn != "" {
 		db, err := database.Open(database.Connection{Driver: "mysql", URL: dsn})
 		if err != nil {
 			t.Fatal(err)

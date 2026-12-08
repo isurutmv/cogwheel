@@ -3,10 +3,10 @@ package listeners
 import (
 	"context"
 
-	"github.com/isurutmv/torque/mail"
+	"github.com/isurutmv/cogwheel/mail"
 
-	"github.com/isurutmv/torque/examples/blog/app/events"
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/events"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // SendWelcomeEmail welcomes new users. It runs on a queue worker, so

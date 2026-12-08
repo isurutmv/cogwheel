@@ -1,35 +1,35 @@
-# The `torque` CLI
+# The `cogwheel` CLI
 
-The `torque` command creates projects, generates code, runs the development server
+The `cogwheel` command creates projects, generates code, runs the development server
 and builds production binaries. Commands it doesn't know are passed to your
-application's own binary, so `torque route:list` works like `php artisan route:list`.
+application's own binary, so `cogwheel route:list` works like `php artisan route:list`.
 
 ## Installing
 
 ```bash
-go install github.com/isurutmv/torque/cmd/torque@latest
+go install github.com/isurutmv/cogwheel/cmd/cogwheel@latest
 ```
 
-Or, from a checkout of the framework (to work on Torque itself):
+Or, from a checkout of the framework (to work on Cogwheel itself):
 
 ```bash
-git clone https://github.com/isurutmv/torque.git
-cd torque
-go install ./cmd/torque
+git clone https://github.com/isurutmv/cogwheel.git
+cd cogwheel
+go install ./cmd/cogwheel
 ```
 
 ## Creating a project
 
 ```bash
-torque new blog
-torque new blog --module=github.com/you/blog --database=postgres
-torque new blog --stack=react   # a starter kit: auth pages and a live demo
+cogwheel new blog
+cogwheel new blog --module=github.com/you/blog --database=postgres
+cogwheel new blog --stack=react   # a starter kit: auth pages and a live demo
 cd blog
-torque migrate
-torque dev
+cogwheel migrate
+cogwheel dev
 ```
 
-`torque new`:
+`cogwheel new`:
 
 1. copies the application skeleton (including a `User` model, its migration,
    factory and seeder) and generates the typed model code,
@@ -45,12 +45,12 @@ torque dev
 | `--stack=` | Starter kit: `web` (default), `htmx`, `react`, `vue` or `api`; see [starter kits](starter-kits.md) |
 | `--auth` | Add the login, registration and password reset pages to the `web` stack (the other kits include them) |
 | `--no-npm` | Skip `npm install` for the `react` and `vue` kits |
-| `--framework=` | Use a local Torque checkout (adds a `replace` directive) |
+| `--framework=` | Use a local Cogwheel checkout (adds a `replace` directive) |
 | `--no-git` | Don't initialize a git repository |
 | `--force` | Create the project in a directory that isn't empty |
 
-A `torque` installed with `go install ...@version` pins new projects to that same
-framework version. A `torque` built from a checkout points new projects at that
+A `cogwheel` installed with `go install ...@version` pins new projects to that same
+framework version. A `cogwheel` built from a checkout points new projects at that
 checkout with a `replace` directive, so framework changes show up immediately.
 
 See [the generated layout](#project-layout) below.
@@ -58,14 +58,14 @@ See [the generated layout](#project-layout) below.
 ## The development server
 
 ```bash
-torque dev
+cogwheel dev
 ```
 
 - Builds `./cmd/app` and runs `serve --queue --schedule`, so a queue worker and the
   scheduler run inside the dev server and queued jobs and scheduled tasks just work.
   When a Go file, `go.mod`, `go.sum` or `.env` changes, it rebuilds and restarts the
   app gracefully.
-- Sent mail is saved and listed at `/_torque/mail` (with `MAIL_MAILER=preview`, the
+- Sent mail is saved and listed at `/_cogwheel/mail` (with `MAIL_MAILER=preview`, the
   default in new projects).
 - If a build fails, the last working version keeps running, the terminal shows the
   compiler errors, and the browser shows them too. Fix and save to recover.
@@ -97,47 +97,50 @@ directories, test files and editor swap files. Build artifacts go to
 
 | Command | Creates |
 |---|---|
-| `torque make:controller PostController` | a controller with an `Index` action |
-| `torque make:controller PostController --resource` | all seven resource actions |
-| `torque make:controller PostController --api` | API resource actions (no create/edit forms) |
-| `torque make:controller Admin/UserController` | a controller in the `admin` package |
-| `torque make:middleware EnsureTokenIsValid` | middleware in `app/http/middleware` |
-| `torque make:request StorePostRequest` | an input struct in `app/http/requests` |
-| `torque make:resource PostResource` | an API resource in `app/http/resources`, listing the model's fields (`--model=` to pick it); see [API resources](api-resources.md) |
-| `torque make:test PostTest` | a test in `tests/` that boots the app (`--unit` for a plain Go test); see [testing](testing.md) |
-| `torque make:auth` | login, registration, password reset and email verification pages, with routes and tests (see [authentication](auth.md#starter-kit)) |
-| `torque make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
-| `torque make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
-| `torque make:job SendWelcomeEmail` | a queued job in `app/jobs`, registered in `app/jobs/jobs.go` |
-| `torque make:notification InvoicePaid` | a notification in `app/notifications`, registered in `app/notifications/notifications.go` |
-| `torque make:event UserRegistered` | an event in `app/events` |
-| `torque make:listener SendWelcomeEmail --event=UserRegistered` | a listener in `app/listeners`, registered in `EventServiceProvider` (`--queued` runs it on a worker) |
-| `torque make:command SendReports` | a console command, registered in `bootstrap/commands.go` |
-| `torque make:model Post` | a model in `app/models`, plus its typed code |
-| `torque make:model Post -mfsc` | ...with a migration, factory, seeder and controller (`-r` resource, `--api`) |
-| `torque make:model Post --all` | ...with all of them and a resource controller |
-| `torque make:migration create_posts_table` | a migration, registered in `database/migrations/migrations.go` |
-| `torque make:migration add_slug_to_posts_table` | a migration that changes `posts` (`--create=`/`--table=` to be explicit) |
-| `torque make:seeder PostSeeder` | a seeder, registered in `database/seeders/seeders.go` |
-| `torque make:factory PostFactory` | a factory function `factories.Post()` (`--model=` to pick the model) |
-| `torque generate` | regenerate the typed ORM code for `app/models` (`--dir=` for another directory) |
-| `torque make:view posts.index` | a page in `resources/views/posts/index.html` extending `layouts/app` (`--partial`, `--component`) |
-| `torque make:session-table` | the migration for the database session driver |
-| `torque make:cache-table` | the migration for the database cache driver |
-| `torque make:notifications-table` | the migration for the database notification channel |
-| `torque make:queue-table` | the migration for the database queue driver (jobs, batches, failed jobs) |
+| `cogwheel make:controller PostController` | a controller with an `Index` action |
+| `cogwheel make:controller PostController --resource` | all seven resource actions |
+| `cogwheel make:controller PostController --api` | API resource actions (no create/edit forms) |
+| `cogwheel make:controller Admin/UserController` | a controller in the `admin` package |
+| `cogwheel make:middleware EnsureTokenIsValid` | middleware in `app/http/middleware` |
+| `cogwheel make:request StorePostRequest` | an input struct in `app/http/requests` |
+| `cogwheel make:resource PostResource` | an API resource in `app/http/resources`, listing the model's fields (`--model=` to pick it); see [API resources](api-resources.md) |
+| `cogwheel install github.com/acme/pkg` | add a package and register its providers; `cogwheel uninstall` removes it; see [packages](packages.md) |
+| `cogwheel make:docker` | a `Dockerfile` and `.dockerignore` for a small production image; see [deployment](deployment.md#docker) |
+| `cogwheel make:systemd` | systemd units for the server, workers and scheduler (`--user=`, `--dir=`) |
+| `cogwheel make:test PostTest` | a test in `tests/` that boots the app (`--unit` for a plain Go test); see [testing](testing.md) |
+| `cogwheel make:auth` | login, registration, password reset and email verification pages, with routes and tests (see [authentication](auth.md#starter-kit)) |
+| `cogwheel make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
+| `cogwheel make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
+| `cogwheel make:job SendWelcomeEmail` | a queued job in `app/jobs`, registered in `app/jobs/jobs.go` |
+| `cogwheel make:notification InvoicePaid` | a notification in `app/notifications`, registered in `app/notifications/notifications.go` |
+| `cogwheel make:event UserRegistered` | an event in `app/events` |
+| `cogwheel make:listener SendWelcomeEmail --event=UserRegistered` | a listener in `app/listeners`, registered in `EventServiceProvider` (`--queued` runs it on a worker) |
+| `cogwheel make:command SendReports` | a console command, registered in `bootstrap/commands.go` |
+| `cogwheel make:model Post` | a model in `app/models`, plus its typed code |
+| `cogwheel make:model Post -mfsc` | ...with a migration, factory, seeder and controller (`-r` resource, `--api`) |
+| `cogwheel make:model Post --all` | ...with all of them and a resource controller |
+| `cogwheel make:migration create_posts_table` | a migration, registered in `database/migrations/migrations.go` |
+| `cogwheel make:migration add_slug_to_posts_table` | a migration that changes `posts` (`--create=`/`--table=` to be explicit) |
+| `cogwheel make:seeder PostSeeder` | a seeder, registered in `database/seeders/seeders.go` |
+| `cogwheel make:factory PostFactory` | a factory function `factories.Post()` (`--model=` to pick the model) |
+| `cogwheel generate` | regenerate the typed ORM code for `app/models` (`--dir=` for another directory) |
+| `cogwheel make:view posts.index` | a page in `resources/views/posts/index.html` extending `layouts/app` (`--partial`, `--component`) |
+| `cogwheel make:session-table` | the migration for the database session driver |
+| `cogwheel make:cache-table` | the migration for the database cache driver |
+| `cogwheel make:notifications-table` | the migration for the database notification channel |
+| `cogwheel make:queue-table` | the migration for the database queue driver (jobs, batches, failed jobs) |
 
 - Names are normalized: `post`, `Post` and `post_controller` all produce
   `PostController` in `post_controller.go`. Controllers, providers and requests get
   their suffix added if it's missing.
 - Existing files are never overwritten unless you pass `--force`.
 - Providers, commands, migrations and seeders are registered automatically by
-  inserting a line above the `// torque:providers`, `// torque:commands`,
-  `// torque:migrations` and `// torque:seeders` markers. Keep those comments.
+  inserting a line above the `// cogwheel:providers`, `// cogwheel:commands`,
+  `// cogwheel:migrations` and `// cogwheel:seeders` markers. Keep those comments.
 - Migration files start with a timestamp; migrations made in the same second get
   increasing timestamps so they still run in the order you created them.
-- `torque generate` runs by itself before `torque dev` rebuilds, before
-  `torque build`, and before project commands such as `torque migrate`, so the
+- `cogwheel generate` runs by itself before `cogwheel dev` rebuilds, before
+  `cogwheel build`, and before project commands such as `cogwheel migrate`, so the
   typed code never goes stale. The generated `*_gen.go` files are meant to be
   committed; `go generate ./...` regenerates them too.
 - `make:command` names the command `app:<kebab-name>`; pass `--command=reports:send`
@@ -149,9 +152,9 @@ features.
 ## Production builds
 
 ```bash
-torque build                       # bin/<name> for this machine
-torque build --os=linux --arch=amd64
-torque build -o dist/app --tags=netgo
+cogwheel build                       # bin/<name> for this machine
+cogwheel build --os=linux --arch=amd64
+cogwheel build -o dist/app --tags=netgo
 ```
 
 Builds are static (`CGO_ENABLED=0`), stripped and reproducible (`-trimpath`).
@@ -165,13 +168,13 @@ APP_ENV=production APP_KEY=... ./bin/blog serve
 
 ## Your application's commands
 
-The project binary is also its console. Through `torque` or directly:
+The project binary is also its console. Through `cogwheel` or directly:
 
 ```bash
-torque route:list            # same as: go run ./cmd/app route:list
-torque about
-torque key:generate
-torque app:send-reports --queue=high
+cogwheel route:list            # same as: go run ./cmd/app route:list
+cogwheel about
+cogwheel key:generate
+cogwheel app:send-reports --queue=high
 ./bin/blog serve --addr=:9000
 ```
 
@@ -182,6 +185,7 @@ Built-in commands:
 | `serve` | Serve HTTP (`--addr` overrides `APP_ADDR`) with graceful shutdown |
 | `route:list` | List routes with names and handlers (`--method`, `--name`, `--path`, `--json`) |
 | `about` | Show application and environment information (`--json`) |
+| `down`, `up` | Maintenance mode; see [deployment](deployment.md#maintenance-mode) |
 | `key:generate` | Write a new `APP_KEY` to `.env` (`--show` prints it; asks before replacing an existing key unless `--force`) |
 | `migrate`, `migrate:*`, `db:*` | Run migrations and seeders; see [migrations](migrations.md#commands) |
 | `openapi:export` | Write the OpenAPI description of the API (`--output=file`); see [OpenAPI](openapi.md) |
@@ -196,16 +200,16 @@ blog/
 ├── cmd/app/main.go          entry point: HTTP server and console
 ├── app/
 │   ├── console/commands/    console commands
-│   ├── events/              events (torque make:event)
-│   ├── jobs/                queued jobs, listed in jobs.go (torque make:job)
-│   ├── listeners/           event listeners (torque make:listener)
+│   ├── events/              events (cogwheel make:event)
+│   ├── jobs/                queued jobs, listed in jobs.go (cogwheel make:job)
+│   ├── listeners/           event listeners (cogwheel make:listener)
 │   ├── notifications/       notifications, listed in notifications.go
 │   ├── http/
 │   │   ├── controllers/
 │   │   ├── middleware/
 │   │   └── requests/        input structs with validation rules (c.Validate)
-│   ├── models/              models; *_gen.go is generated by torque generate
-│   ├── policies/            authorization policies (torque make:policy)
+│   ├── models/              models; *_gen.go is generated by cogwheel generate
+│   ├── policies/            authorization policies (cogwheel make:policy)
 │   └── providers/           service providers (Database, Infrastructure, Web, Auth, Event, App)
 ├── bootstrap/               app.go (wiring), providers.go, commands.go, database.go (driver import)
 ├── config/                  typed configuration (app, auth, cache, database, filesystems, hashing, logging, mail, queue, redis, session)
@@ -218,7 +222,7 @@ blog/
 ├── resources/
 │   ├── views/               templates: layouts/, partials/, components/, emails/, pages
 │   └── lang/                translations (en.json, es.json, es/validation.json...)
-├── routes/                  web.go, api.go, console.go (the schedule); auth.go after torque make:auth
+├── routes/                  web.go, api.go, console.go (the schedule); auth.go after cogwheel make:auth
 ├── storage/                 logs, sessions, framework files (git-ignored)
 ├── tests/                   tests that boot the app (go test ./...): main_test.go has newApp
 ├── resources.go             embeds public/, resources/views/ and resources/lang/ into the binary

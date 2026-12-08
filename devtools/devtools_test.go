@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/apptest"
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/devtools"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/apptest"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/devtools"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 type Ping struct{}
@@ -128,21 +128,21 @@ func TestErrorsAndFailedJobs(t *testing.T) {
 func TestTheDashboard(t *testing.T) {
 	app, rec := newApp(t, "")
 	app.Get("/posts")
-	app.Get("/_torque/dashboard").AssertOK().AssertSee("GET /posts", "N+1", "Requests")
-	app.Get("/_torque/dashboard?fragment=1").AssertOK().AssertSee("GET /posts").AssertDontSee("<header>")
-	app.Get("/_torque/dashboard/queries").AssertSee("select * from posts")
-	app.Get("/_torque/dashboard/queries?q=posts").AssertSee("select * from posts").AssertDontSee("from users")
-	app.Get("/_torque/dashboard/logs").AssertSee("low on coffee")
+	app.Get("/_cogwheel/dashboard").AssertOK().AssertSee("GET /posts", "N+1", "Requests")
+	app.Get("/_cogwheel/dashboard?fragment=1").AssertOK().AssertSee("GET /posts").AssertDontSee("<header>")
+	app.Get("/_cogwheel/dashboard/queries").AssertSee("select * from posts")
+	app.Get("/_cogwheel/dashboard/queries?q=posts").AssertSee("select * from posts").AssertDontSee("from users")
+	app.Get("/_cogwheel/dashboard/logs").AssertSee("low on coffee")
 
 	id := rec.Entries(devtools.TypeRequest)[0].ID
-	page := app.Get("/_torque/dashboard/entries/" + itoa(id)).AssertOK()
+	page := app.Get("/_cogwheel/dashboard/entries/" + itoa(id)).AssertOK()
 	page.AssertSee("Likely N+1", "select * from users where id = ?", "Queries", "low on coffee", "Hello", "greeting")
 
 	// The dashboard's own requests aren't recorded.
 	if n := len(rec.Entries(devtools.TypeRequest)); n != 1 {
 		t.Errorf("%d requests recorded", n)
 	}
-	app.Post("/_torque/dashboard/clear", nil).AssertRedirect("/_torque/dashboard")
+	app.Post("/_cogwheel/dashboard/clear", nil).AssertRedirect("/_cogwheel/dashboard")
 	if n := len(rec.Entries(devtools.TypeRequest)); n != 0 {
 		t.Errorf("%d requests after clearing", n)
 	}

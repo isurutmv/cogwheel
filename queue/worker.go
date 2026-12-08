@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 // WorkerOptions configures Work.
@@ -24,6 +24,8 @@ type WorkerOptions struct {
 	Concurrency int
 	// Sleep is how long to wait when every queue is empty (default 1s).
 	Sleep time.Duration
+	// Force keeps working while the manager is paused (maintenance mode).
+	Force bool
 	// Tries, Timeout and Backoff apply to jobs that don't set their own
 	// (defaults 1 try, 60s).
 	Tries   int
@@ -90,6 +92,10 @@ func (m *Manager) Work(ctx context.Context, o WorkerOptions) error {
 					(o.MaxJobs > 0 && processed.Load() >= int64(o.MaxJobs)) {
 					stop()
 					return
+				}
+				if !o.Force && m.isPaused() {
+					sleep(wctx, o.Sleep)
+					continue
 				}
 				r, err := m.next(wctx, d, o.Queues)
 				if err != nil {
@@ -159,8 +165,15 @@ func (m *Manager) run(ctx context.Context, p *Payload, o WorkerOptions) result {
 	if p.Timeout > 0 {
 		timeout = time.Duration(p.Timeout) * time.Millisecond
 	}
-	jctx := context.WithValue(ctx, ctxKey{}, Info{UUID: p.UUID, Name: p.Job, Connection: p.Connection,
-		Queue: p.Queue, Attempts: p.Attempts, BatchID: p.Batch})
+	info := Info{UUID: p.UUID, Name: p.Job, Connection: p.Connection,
+		Queue: p.Queue, Attempts: p.Attempts, BatchID: p.Batch, Meta: p.Meta}
+	jctx := context.WithValue(ctx, ctxKey{}, info)
+	m.mu.Lock()
+	starters := m.onStart
+	m.mu.Unlock()
+	for _, fn := range starters {
+		jctx = fn(jctx, info)
+	}
 	jctx, cancel := context.WithTimeout(jctx, timeout)
 	defer cancel()
 	started := time.Now()

@@ -6,7 +6,7 @@ import "context"
 //
 //	err := queue.Dispatch(ctx, &jobs.[[.Name]]{})
 //
-// and `torque queue:work` runs it. Its exported fields are stored as JSON, so
+// and `cogwheel queue:work` runs it. Its exported fields are stored as JSON, so
 // keep them to IDs and plain values, and load models in Handle.
 type [[.Name]] struct {
 	// UserID int64 `json:"user_id"`

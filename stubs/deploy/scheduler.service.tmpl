@@ -1,0 +1,27 @@
+# [[.Name]]: the task scheduler (routes/console.go). Made by `cogwheel make:systemd`.
+# Run it on one server, or mark tasks OnOneServer.
+
+[Unit]
+Description=[[.Name]] scheduler
+After=network-online.target [[.Package]].service
+
+[Service]
+Type=simple
+User=[[.User]]
+Group=[[.User]]
+WorkingDirectory=[[.Dir]]
+EnvironmentFile=[[.Dir]]/.env
+ExecStart=[[.Dir]]/app schedule:work
+KillSignal=SIGTERM
+TimeoutStopSec=120
+Restart=always
+RestartSec=2
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=[[.Dir]]/storage [[.Dir]]/database
+
+[Install]
+WantedBy=multi-user.target

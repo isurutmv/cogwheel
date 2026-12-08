@@ -4,8 +4,8 @@ package controllers
 import (
 	"runtime"
 
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
 
 	"[[.Module]]/config"
 )
@@ -17,9 +17,9 @@ type HomeController struct{}
 func (HomeController) Index(c *http.Context) error {
 	cfg := config.App()
 	return c.View("welcome", http.Map{
-		"Name":          cfg.Name,
-		"Env":           cfg.Env,
-		"TorqueVersion": foundation.Version,
-		"GoVersion":     runtime.Version(),
+		"Name":            cfg.Name,
+		"Env":             cfg.Env,
+		"CogwheelVersion": foundation.Version,
+		"GoVersion":       runtime.Version(),
 	})
 }

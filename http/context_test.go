@@ -428,3 +428,22 @@ func TestFromContext(t *testing.T) {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestIsLocalPath(t *testing.T) {
+	for p, want := range map[string]bool{
+		"/":                   true,
+		"/dashboard?tab=2":    true,
+		"/a//b":               true,
+		"//evil.com":          false,
+		"/\\evil.com":         false,
+		"https://evil.com":    false,
+		"evil.com":            false,
+		"":                    false,
+		"/x\r\nSet-Cookie: a": false,
+		"/\tx":                false,
+	} {
+		if got := IsLocalPath(p); got != want {
+			t.Errorf("IsLocalPath(%q) = %v", p, got)
+		}
+	}
+}

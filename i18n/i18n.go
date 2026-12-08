@@ -23,7 +23,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Config configures a Bundle.
@@ -312,7 +312,7 @@ func capitalize(s string) string {
 
 // ---- requests -----------------------------------------------------------------------
 
-const contextKey = "torque.lang"
+const contextKey = "cogwheel.lang"
 
 type ctxKey struct{}
 

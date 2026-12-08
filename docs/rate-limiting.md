@@ -103,7 +103,7 @@ _ = ratelimit.Clear(c, key) // a successful login resets the count
 | `Clear(ctx, key)` | forgets the key |
 | `Attempt(ctx, key, max, decay, fn)` | runs `fn` if attempts remain, counting it, and reports whether it ran |
 
-The login and password reset forms of `torque make:auth` are throttled this way.
+The login and password reset forms of `cogwheel make:auth` are throttled this way.
 
 ## Stores
 

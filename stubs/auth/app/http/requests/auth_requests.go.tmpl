@@ -3,7 +3,7 @@ package requests
 import (
 	"strings"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // LoginRequest is the login form.

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/queue/queuetest"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/queue/queuetest"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // ---- test jobs --------------------------------------------------------------------
@@ -152,9 +152,9 @@ func drainUntil(t *testing.T, m *queue.Manager, wait time.Duration, queues ...st
 func TestMemoryDriver(t *testing.T) { queuetest.Run(t, queue.NewMemoryDriver(queuetest.RetryAfter)) }
 
 func TestRedisDriver(t *testing.T) {
-	url := os.Getenv("TORQUE_TEST_REDIS")
+	url := os.Getenv("COGWHEEL_TEST_REDIS")
 	if url == "" {
-		t.Skip("set TORQUE_TEST_REDIS to run against Redis")
+		t.Skip("set COGWHEEL_TEST_REDIS to run against Redis")
 	}
 	c := redis.MustNew(redis.Config{URL: url})
 	defer c.Close()
@@ -447,5 +447,23 @@ func TestDelaysFollowTheClock(t *testing.T) {
 	drain(t, m)
 	if got := ran(); len(got) != 1 || got[0] != "later@default" {
 		t.Fatalf("after the delay = %v", got)
+	}
+}
+
+func TestWorkersPauseWhenAsked(t *testing.T) {
+	m := newManager(t)
+	ctx := context.Background()
+	paused := true
+	m.PauseWhen(func() bool { return paused })
+	_ = m.Dispatch(ctx, &Say{Word: "later"})
+	wctx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+	_ = m.Work(wctx, queue.WorkerOptions{Sleep: 20 * time.Millisecond})
+	cancel()
+	if got := ran(); len(got) != 0 {
+		t.Fatalf("a paused worker ran %v", got)
+	}
+	_ = m.Work(ctx, queue.WorkerOptions{Force: true, StopWhenEmpty: true})
+	if got := ran(); len(got) != 1 {
+		t.Fatalf("--force should work while paused: %v", got)
 	}
 }

@@ -1,0 +1,39 @@
+# [[.Name]]: the web server. Made by `cogwheel make:systemd`.
+#
+#   sudo cp deploy/systemd/*.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now [[.Package]]
+#
+# Deploy a new build with no downtime: replace the binary (mv, so the old file
+# stays intact while it runs), then `sudo systemctl reload [[.Package]]`. The
+# server starts the new binary on the same socket and the old one finishes its
+# requests before exiting.
+
+[Unit]
+Description=[[.Name]]
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+User=[[.User]]
+Group=[[.User]]
+WorkingDirectory=[[.Dir]]
+EnvironmentFile=[[.Dir]]/.env
+ExecStart=[[.Dir]]/app serve
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=65536
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=[[.Dir]]/storage [[.Dir]]/database
+
+[Install]
+WantedBy=multi-user.target

@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Store keeps hit counts in fixed windows.

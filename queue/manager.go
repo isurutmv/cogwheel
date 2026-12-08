@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // ConnectionConfig configures one named connection.
@@ -56,6 +56,42 @@ type Manager struct {
 	drivers   map[string]Driver
 	intercept func(ctx context.Context, p Pushed) error
 	onJob     []func(ctx context.Context, e JobEvent)
+	onPush    []func(ctx context.Context, p *Payload)
+	onStart   []func(ctx context.Context, info Info) context.Context
+	paused    func() bool
+}
+
+// PauseWhen stops workers from taking jobs while fn reports true, such as
+// while the app is in maintenance mode. Workers with WorkerOptions.Force
+// don't pause.
+func (m *Manager) PauseWhen(fn func() bool) {
+	m.mu.Lock()
+	m.paused = fn
+	m.mu.Unlock()
+}
+
+func (m *Manager) isPaused() bool {
+	m.mu.Lock()
+	fn := m.paused
+	m.mu.Unlock()
+	return fn != nil && fn()
+}
+
+// OnJobStart calls fn before every job runs; the context it returns is the
+// job's (tracing starts the job's span this way, so its queries nest in it).
+func (m *Manager) OnJobStart(fn func(ctx context.Context, info Info) context.Context) {
+	m.mu.Lock()
+	m.onStart = append(m.onStart, fn)
+	m.mu.Unlock()
+}
+
+// OnPush calls fn with every job's payload as it is dispatched, with the
+// dispatching code's context, so it can add Meta (tracing records the trace
+// the job belongs to this way).
+func (m *Manager) OnPush(fn func(ctx context.Context, p *Payload)) {
+	m.mu.Lock()
+	m.onPush = append(m.onPush, fn)
+	m.mu.Unlock()
 }
 
 // JobEvent describes a job that ran (on a worker or a sync connection).
@@ -248,8 +284,11 @@ func (m *Manager) push(ctx context.Context, p *Payload, opts ...Option) error {
 	}
 	p.Connection, p.Queue = name, o.queue
 	m.mu.Lock()
-	intercept := m.intercept
+	intercept, onPush := m.intercept, m.onPush
 	m.mu.Unlock()
+	for _, fn := range onPush {
+		fn(ctx, p)
+	}
 	if intercept != nil {
 		job, err := newJob(p.Job, p.Data)
 		if err != nil {

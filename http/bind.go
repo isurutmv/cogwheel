@@ -91,7 +91,7 @@ func (c *Context) BindQuery(v any) error {
 func bindTarget(v any) (reflect.Value, bool, error) {
 	rv := reflect.ValueOf(v)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
-		return reflect.Value{}, false, fmt.Errorf("torque/http: Bind needs a non-nil pointer, got %T", v)
+		return reflect.Value{}, false, fmt.Errorf("cogwheel/http: Bind needs a non-nil pointer, got %T", v)
 	}
 	elem := rv.Elem()
 	return elem, elem.Kind() == reflect.Struct, nil
@@ -131,6 +131,9 @@ func decodeJSON(r io.Reader, v any) error {
 	err := json.NewDecoder(r).Decode(v)
 	if err == nil || errors.Is(err, io.EOF) {
 		return nil
+	}
+	if mbe := (*nethttp.MaxBytesError)(nil); errors.As(err, &mbe) {
+		return ErrRequestEntityTooLarge.WithInternal(err)
 	}
 	var (
 		syntaxErr *json.SyntaxError
@@ -258,7 +261,7 @@ func tagName(tag string) (string, bool) {
 type unsupportedTypeError struct{ t reflect.Type }
 
 func (e unsupportedTypeError) Error() string {
-	return "torque/http: cannot bind into field of type " + e.t.String()
+	return "cogwheel/http: cannot bind into field of type " + e.t.String()
 }
 
 func bindValues(elem reflect.Value, fields []fieldInfo, get func(string) []string) error {

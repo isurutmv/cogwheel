@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/internal/sigv4"
+	"github.com/isurutmv/cogwheel/internal/sigv4"
 )
 
 // Transport delivers messages.
@@ -175,7 +175,7 @@ func (a *Array) Sent() []Message {
 func (a *Array) Reset() { a.mu.Lock(); a.sent = nil; a.mu.Unlock() }
 
 // Preview writes each message to a directory (as .json and .eml) for the local
-// mail preview at /_torque/mail.
+// mail preview at /_cogwheel/mail.
 type Preview struct{ Dir string }
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)

@@ -27,10 +27,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Notifiable receives notifications; usually the user model.

@@ -401,7 +401,7 @@ func (b *Builder) compileAggregate(fn, column string) (string, []any, error) {
 		}
 		c.w(") AS aggregate FROM (")
 		c.selectStmt(inner)
-		c.w(") AS torque_aggregate")
+		c.w(") AS cogwheel_aggregate")
 		return c.finish()
 	}
 	c.w("SELECT " + fn + "(")

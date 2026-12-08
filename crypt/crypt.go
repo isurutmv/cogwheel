@@ -38,13 +38,13 @@ type keySet struct {
 
 func newKeySet(key []byte) (keySet, error) {
 	if len(key) != 32 {
-		return keySet{}, fmt.Errorf("crypt: key must be 32 bytes, got %d (generate one with `torque key:generate`)", len(key))
+		return keySet{}, fmt.Errorf("crypt: key must be 32 bytes, got %d (generate one with `cogwheel key:generate`)", len(key))
 	}
-	encKey, err := hkdf.Key(sha256.New, key, nil, "torque encryption", 32)
+	encKey, err := hkdf.Key(sha256.New, key, nil, "cogwheel encryption", 32)
 	if err != nil {
 		return keySet{}, err
 	}
-	macKey, err := hkdf.Key(sha256.New, key, nil, "torque signing", 32)
+	macKey, err := hkdf.Key(sha256.New, key, nil, "cogwheel signing", 32)
 	if err != nil {
 		return keySet{}, err
 	}
@@ -77,7 +77,7 @@ func New(key []byte, previous ...[]byte) (*Encrypter, error) {
 func ParseKey(appKey string) ([]byte, error) {
 	appKey = strings.TrimSpace(appKey)
 	if appKey == "" {
-		return nil, errors.New("crypt: APP_KEY is not set (run `torque key:generate`)")
+		return nil, errors.New("crypt: APP_KEY is not set (run `cogwheel key:generate`)")
 	}
 	if rest, ok := strings.CutPrefix(appKey, "base64:"); ok {
 		k, err := base64.StdEncoding.DecodeString(rest)

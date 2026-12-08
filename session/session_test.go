@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 type form struct {
@@ -166,7 +166,7 @@ func TestValuesPersist(t *testing.T) {
 			}
 			// A handler that writes nothing still saves.
 			b.do("GET", "/silent", nil)
-			if b.cookie("torque_session") == "" {
+			if b.cookie("cogwheel_session") == "" {
 				t.Error("no session cookie")
 			}
 		})
@@ -252,8 +252,8 @@ func TestRegenerateAndFixation(t *testing.T) {
 	b := newBrowser(t, srv)
 	_, before, _ := b.do("GET", "/id", nil)
 	_, after, _ := b.do("GET", "/login", nil)
-	if before == after || b.cookie("torque_session") != after {
-		t.Errorf("regenerate: %q -> %q (cookie %q)", before, after, b.cookie("torque_session"))
+	if before == after || b.cookie("cogwheel_session") != after {
+		t.Errorf("regenerate: %q -> %q (cookie %q)", before, after, b.cookie("cogwheel_session"))
 	}
 	if store.Len() != 1 {
 		t.Errorf("old session not destroyed: %d stored", store.Len())
@@ -263,7 +263,7 @@ func TestRegenerateAndFixation(t *testing.T) {
 	evil := newBrowser(t, srv)
 	u, _ := url.Parse(srv.URL)
 	planted := strings.Repeat("A", 40)
-	evil.client.Jar.SetCookies(u, []*nethttp.Cookie{{Name: "torque_session", Value: planted}})
+	evil.client.Jar.SetCookies(u, []*nethttp.Cookie{{Name: "cogwheel_session", Value: planted}})
 	_, id, _ := evil.do("GET", "/id", nil)
 	if id == planted {
 		t.Error("server adopted a client-chosen session ID")
@@ -275,9 +275,9 @@ func TestCookieDriverRejectsTampering(t *testing.T) {
 	srv := app(t, m)
 	b := newBrowser(t, srv)
 	b.do("GET", "/put?v=ann", nil)
-	val := b.cookie("torque_session")
+	val := b.cookie("cogwheel_session")
 	u, _ := url.Parse(srv.URL)
-	b.client.Jar.SetCookies(u, []*nethttp.Cookie{{Name: "torque_session", Value: val[:len(val)-2] + "xx"}})
+	b.client.Jar.SetCookies(u, []*nethttp.Cookie{{Name: "cogwheel_session", Value: val[:len(val)-2] + "xx"}})
 	if _, body, _ := b.do("GET", "/get", nil); body != "|0|0" {
 		t.Errorf("tampered cookie was accepted: %q", body)
 	}
@@ -313,5 +313,21 @@ func TestFileStoreExpiry(t *testing.T) {
 	}
 	if data, _ := fs.Read(ctx, "../../etc/passwd"); data != nil {
 		t.Error("path traversal in session id")
+	}
+}
+
+func TestBackNeverLeavesTheSite(t *testing.T) {
+	for name, m := range managers(t) {
+		t.Run(name, func(t *testing.T) {
+			srv := app(t, m)
+			host := strings.TrimPrefix(srv.URL, "http://")
+			for _, ref := range []string{"http://" + host + "//evil.com/x", "http://" + host + "/\\evil.com", "https://evil.com/form"} {
+				b := newBrowser(t, srv)
+				code, _, h := b.do("POST", "/form", url.Values{"title": {"ab"}, "password": {"x"}}, "Referer", ref)
+				if loc := h.Get("Location"); code != 303 || !http.IsLocalPath(loc) || strings.HasPrefix(loc, "/evil") {
+					t.Errorf("Referer %q: back to %q, want a path on this site", ref, loc)
+				}
+			}
+		})
 	}
 }

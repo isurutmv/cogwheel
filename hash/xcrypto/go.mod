@@ -1,4 +1,4 @@
-module github.com/isurutmv/torque/hash/xcrypto
+module github.com/isurutmv/cogwheel/hash/xcrypto
 
 go 1.26.0
 

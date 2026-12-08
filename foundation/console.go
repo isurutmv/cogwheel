@@ -16,14 +16,14 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/schedule"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/schedule"
 )
 
-// Version is the Torque framework version.
-const Version = "0.8.0-dev"
+// Version is the Cogwheel framework version.
+const Version = "1.0.0"
 
 // WithCommands registers console commands, available as `./app <name>`.
 func (a *Application) WithCommands(cmds ...console.Command) *Application {
@@ -47,7 +47,7 @@ func (a *Application) Execute(args []string) int {
 // Console returns a console application holding the built-in and registered
 // commands.
 func (a *Application) Console() *console.Application {
-	con := console.NewApplication("Torque Framework", Version)
+	con := console.NewApplication("Cogwheel Framework", Version)
 	con.SetContainer(a.container)
 	con.Before = func(cmd console.Command) error {
 		if _, ok := cmd.(interface{ skipBoot() }); ok {
@@ -60,6 +60,8 @@ func (a *Application) Console() *console.Application {
 		&aboutCommand{app: a},
 		&routeListCommand{app: a},
 		&keyGenerateCommand{app: a},
+		&downCommand{app: a},
+		&upCommand{app: a},
 	)
 	for _, p := range a.providers {
 		if cp, ok := p.(CommandProvider); ok {
@@ -76,6 +78,7 @@ func (a *Application) Console() *console.Application {
 				return nil
 			}),
 		)
+		s.PauseWhen(a.IsDownForMaintenance)
 		a.schedule(s)
 		a.sched = s
 		con.Add(schedule.Commands(s)...)
@@ -148,7 +151,7 @@ func (cmd *aboutCommand) Handle(c *console.Context) error {
 	}{
 		{"Environment", [][2]string{
 			{"Application Name", cfg.Name},
-			{"Torque Version", Version},
+			{"Cogwheel Version", Version},
 			{"Go Version", runtime.Version()},
 			{"Platform", runtime.GOOS + "/" + runtime.GOARCH},
 			{"Environment", cfg.Env},

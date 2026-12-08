@@ -6,7 +6,7 @@
 //
 // The default algorithm is PBKDF2-HMAC-SHA256 with 600,000 iterations (OWASP's
 // recommendation, and Django's default algorithm), from the standard library.
-// bcrypt and argon2id come from the optional github.com/isurutmv/torque/hash/xcrypto
+// bcrypt and argon2id come from the optional github.com/isurutmv/cogwheel/hash/xcrypto
 // module; register them with Extend. Check recognizes every registered format, so
 // old hashes keep working and can be upgraded on the next login.
 package hash
@@ -83,7 +83,7 @@ func New(cfg Config) (*Manager, error) {
 	d, ok := drivers[name]
 	mu.RUnlock()
 	if !ok {
-		return nil, fmt.Errorf("hash: unknown driver %q (register it with hash.Extend; bcrypt and argon2id are in github.com/isurutmv/torque/hash/xcrypto)", name)
+		return nil, fmt.Errorf("hash: unknown driver %q (register it with hash.Extend; bcrypt and argon2id are in github.com/isurutmv/cogwheel/hash/xcrypto)", name)
 	}
 	return &Manager{name: name, driver: d}, nil
 }

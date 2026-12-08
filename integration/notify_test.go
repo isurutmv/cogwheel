@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/schema"
-	"github.com/isurutmv/torque/notify"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/schema"
+	"github.com/isurutmv/cogwheel/notify"
 )
 
 type inboxUser struct{ id string }
@@ -32,7 +32,7 @@ func (n commentPosted) ToDatabase(context.Context, notify.Notifiable) (map[strin
 func TestDatabaseNotifications(t *testing.T) {
 	each(t, func(t *testing.T, ctx context.Context, db *database.DB) {
 		s := fresh(t, ctx, db)
-		// The table torque make:notifications-table creates.
+		// The table cogwheel make:notifications-table creates.
 		must(t, s.Create("notifications", func(t *schema.Blueprint) {
 			t.String("id").Primary()
 			t.String("type")

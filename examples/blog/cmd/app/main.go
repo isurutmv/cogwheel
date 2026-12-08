@@ -9,9 +9,9 @@ package main
 import (
 	"os"
 
-	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/cogwheel/env"
 
-	"github.com/isurutmv/torque/examples/blog/bootstrap"
+	"github.com/isurutmv/cogwheel/examples/blog/bootstrap"
 )
 
 func main() {

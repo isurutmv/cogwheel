@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/authz"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/authz"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 type user struct {

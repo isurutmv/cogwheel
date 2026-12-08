@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 func TestRedisStore(t *testing.T) {
-	url := os.Getenv("TORQUE_TEST_REDIS")
+	url := os.Getenv("COGWHEEL_TEST_REDIS")
 	if url == "" {
-		t.Skip("set TORQUE_TEST_REDIS to run against Redis")
+		t.Skip("set COGWHEEL_TEST_REDIS to run against Redis")
 	}
 	c := redis.MustNew(redis.Config{URL: url, Prefix: "ratetest:"})
 	defer c.Close()

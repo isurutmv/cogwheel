@@ -3,14 +3,14 @@ import { useEffect } from "react";
 import AppLayout from "../Layouts/AppLayout";
 
 // The demo page: notes saved through Inertia forms, refreshed live in every
-// open tab by broadcasting (window.TorqueEcho comes from /broadcasting/client.js).
+// open tab by broadcasting (window.CogwheelEcho comes from /broadcasting/client.js).
 export default function Dashboard({ notes }) {
   const { auth, broadcastKey } = usePage().props;
   const form = useForm({ body: "" });
 
   useEffect(() => {
-    if (!window.TorqueEcho) return;
-    const echo = new window.TorqueEcho({ key: broadcastKey });
+    if (!window.CogwheelEcho) return;
+    const echo = new window.CogwheelEcho({ key: broadcastKey });
     echo.private(`users.${auth.user.id}`).listen("NotesChanged", () => router.reload({ only: ["notes"] }));
     return () => echo.disconnect();
   }, [auth.user.id, broadcastKey]);

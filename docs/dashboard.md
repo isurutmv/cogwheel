@@ -1,6 +1,6 @@
 # The dashboard
 
-In development, `/_torque/dashboard` shows what your application has been
+In development, `/_cogwheel/dashboard` shows what your application has been
 doing, in the spirit of Laravel Telescope:
 
 | Tab | Shows |
@@ -12,7 +12,7 @@ doing, in the spirit of Laravel Telescope:
 | Logs | log records at every level, including those your log channel filters out |
 | Cache | hits, misses, writes and deletes |
 
-`torque dev` prints its address. Click a request to see everything that
+`cogwheel dev` prints its address. Click a request to see everything that
 happened while it ran: its queries, log records, cache operations, mail and
 jobs, its headers (cookies and tokens hidden) and its error.
 
@@ -36,7 +36,7 @@ Load the relation with the query instead: `models.Posts.Query().With(models.Post
 New projects install it in `InfrastructureServiceProvider.Boot` when
 `APP_ENV=local`, so it never runs in production or in tests. Entries are kept in
 memory and in `storage/framework/devtools/entries.jsonl`, so they survive the
-restarts `torque dev` makes on every change; **Clear** empties both. The newest
+restarts `cogwheel dev` makes on every change; **Clear** empties both. The newest
 300 requests, jobs and messages are kept, and four times as many queries, log
 records and cache operations.
 

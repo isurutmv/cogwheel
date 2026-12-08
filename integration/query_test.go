@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 func seedUsers(t *testing.T, ctx context.Context, db *database.DB) {

@@ -1,37 +1,35 @@
-# Torque
+# Cogwheel
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
-> Status: **Phase 8 of 9.** The core runtime, the CLI, the database layer, the web
-> essentials, auth, the async and infrastructure services, realtime and frontend
-> stacks, and testing and developer tools are done: accounts, forms and
-> translations, a JSON API with tokens, queues and scheduled tasks, mail,
-> notifications, caching, file storage, live updates over WebSockets, starter kits
-> for htmx, React, Vue and APIs, a testing package, a dev dashboard and OpenAPI
-> docs, on PostgreSQL, MySQL or SQLite. Not yet ready for production; see
-> [PLAN.md](PLAN.md) for the roadmap.
+> **Cogwheel 1.0.** Accounts, forms and translations, a typed ORM on PostgreSQL,
+> MySQL or SQLite, JSON APIs with tokens and OpenAPI docs, queues and scheduled
+> tasks, mail, notifications, caching, file storage, live updates over
+> WebSockets, starter kits for htmx, React, Vue and APIs, a testing package, a
+> dev dashboard, health checks, metrics and tracing, and deployment tooling. The
+> API is stable within 1.x; see [docs/stability.md](docs/stability.md).
 
 ```bash
-go install github.com/isurutmv/torque/cmd/torque@latest
+go install github.com/isurutmv/cogwheel/cmd/cogwheel@latest
 
-torque new blog                  # --database=postgres or mysql; SQLite by default
+cogwheel new blog                  # --database=postgres or mysql; SQLite by default
 cd blog
-torque make:auth                 # login, registration, password reset, email verification
-torque migrate
-torque dev                       # http://localhost:8000, reloads on save; dashboard at /_torque/dashboard
-torque make:model Post --all     # model, migration, factory, seeder, controller
-torque make:test PostTest        # then go test ./...
-torque route:list
-torque build                     # one static binary with views and assets embedded
+cogwheel make:auth                 # login, registration, password reset, email verification
+cogwheel migrate
+cogwheel dev                       # http://localhost:8000, reloads on save; dashboard at /_cogwheel/dashboard
+cogwheel make:model Post --all     # model, migration, factory, seeder, controller
+cogwheel make:test PostTest        # then go test ./...
+cogwheel route:list
+cogwheel build                     # one static binary with views and assets embedded
 ```
 
 Or start from a [starter kit](docs/starter-kits.md), with auth and a live demo
 built in:
 
 ```bash
-torque new shop --stack=htmx     # templ + htmx
-torque new shop --stack=react    # React through Inertia (or --stack=vue)
-torque new shop --stack=api      # a JSON API with bearer tokens
+cogwheel new shop --stack=htmx     # templ + htmx
+cogwheel new shop --stack=react    # React through Inertia (or --stack=vue)
+cogwheel new shop --stack=api      # a JSON API with bearer tokens
 ```
 
 A form, validated Laravel-style (browsers go back with errors and input, JSON
@@ -91,9 +89,9 @@ Or, as a library, a complete app in one file:
 package main
 
 import (
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 func main() {
@@ -106,7 +104,7 @@ func main() {
 	}).WithRouting(foundation.Routing{
 		Web: func(r *http.Router) {
 			r.Get("/", func(c *http.Context) error {
-				return c.String(http.StatusOK, "Hello, Torque!")
+				return c.String(http.StatusOK, "Hello, Cogwheel!")
 			}).Name("home")
 		},
 		API: func(r *http.Router) {
@@ -126,7 +124,7 @@ func main() {
 
 | Area | Highlights |
 |---|---|
-| **CLI** | `torque new` scaffolds a project in under a second; `torque dev` rebuilds on save, keeps the port open during restarts, live-reloads the browser and shows build errors in it; `make:model/migration/seeder/factory/controller/middleware/request/policy/job/event/listener/notification/provider/command`; `make:auth`; starter kits (`--stack=htmx\|react\|vue\|api`); `torque dev` also runs Vite, a queue worker and the scheduler; `torque build` for static, stripped binaries; unknown commands run in your app, Artisan style |
+| **CLI** | `cogwheel new` scaffolds a project in under a second; `cogwheel dev` rebuilds on save, keeps the port open during restarts, live-reloads the browser and shows build errors in it; `make:model/migration/seeder/factory/controller/middleware/request/policy/job/event/listener/notification/provider/command`; `make:auth`; starter kits (`--stack=htmx\|react\|vue\|api`); `cogwheel dev` also runs Vite, a queue worker and the scheduler; `cogwheel build` for static, stripped binaries; unknown commands run in your app, Artisan style |
 | **Database** | PostgreSQL, MySQL/MariaDB and SQLite (pure Go); fluent query builder with joins, subqueries, aggregates, upserts, chunking and streaming cursors; transactions carried in the context with automatic savepoints; read replicas; query logging |
 | **Migrations** | Go migrations compiled into the binary; Laravel-style schema builder; `migrate`, `rollback`, `fresh`, `refresh`, `status`, `--pretend`; transactional where the database allows; a lock so concurrent deploys are safe; seeders and factories with fake data |
 | **ORM** | Code-generated typed tables and columns from plain structs; belongsTo, hasOne, hasMany, manyToMany and polymorphic relations with eager loading and `Has` filters; scopes, soft deletes, timestamps, hooks, JSON columns, UUID keys; offset and cursor pagination |
@@ -139,15 +137,17 @@ func main() {
 | **Queues** | Jobs as plain structs; database (`SKIP LOCKED`), Redis, sync and memory drivers; retries with backoff, timeouts, delays, priorities, concurrency; chains, batches with callbacks, failed jobs with retry; graceful drain on deploys |
 | **Events** | Typed events, function and struct listeners, queued listeners |
 | **Scheduler** | A timetable in Go (`s.Command("reports:send").DailyAt("08:00")`), cron expressions, time zones, `WithoutOverlapping`, `OnOneServer`; `schedule:run` or `schedule:work` |
-| **Mail** | SMTP, Amazon SES, Mailgun, Postmark and Resend without SDKs; HTML from your templates with a text version made for you; queued mail; a local preview at `/_torque/mail` |
+| **Mail** | SMTP, Amazon SES, Mailgun, Postmark and Resend without SDKs; HTML from your templates with a text version made for you; queued mail; a local preview at `/_cogwheel/mail` |
 | **Notifications** | Mail, database inbox and Slack channels, queued or not |
 | **Cache** | File, memory, database and Redis stores; `Remember` with stampede protection, tags, atomic locks |
 | **Storage** | Local disks (sandboxed with `os.Root`) and S3-compatible buckets (S3, R2, MinIO, Spaces, GCS); uploads, public and temporary URLs |
 | **Redis** | A built-in client (RESP2, pooling, TLS, Lua scripts) used by the cache, queues, sessions, rate limits and broadcasting |
 | **Broadcasting** | A WebSocket server inside your app speaking the Pusher protocol; public, private and presence channels with rules in Go; client events; Server-Sent Events; a JS client served by the app; Redis pub/sub across servers |
 | **Testing** | `apptest`: requests in-process with cookies, `ActingAs`, CSRF handled; assertions for status, HTML, JSON paths, validation errors, the session and Inertia pages; database assertions and `RefreshDatabase`; fakes for mail, queues, events and storage; time travel through a framework-wide clock; `make:test` |
-| **Dev dashboard** | `/_torque/dashboard` in development: requests with their queries (N+1 and slow queries flagged), jobs, mail, logs at every level and cache operations, kept across `torque dev` restarts |
-| **API tooling** | API resources (`resource.One/Many/Paginated`, conditional fields, loaded relations, `make:resource`); versioning by URL or header with deprecation headers; OpenAPI 3.1 built from routes and request structs (validation rules become schema constraints), browsable at `/_torque/docs` |
+| **Dev dashboard** | `/_cogwheel/dashboard` in development: requests with their queries (N+1 and slow queries flagged), jobs, mail, logs at every level and cache operations, kept across `cogwheel dev` restarts |
+| **API tooling** | API resources (`resource.One/Many/Paginated`, conditional fields, loaded relations, `make:resource`); versioning by URL or header with deprecation headers; OpenAPI 3.1 built from routes and request structs (validation rules become schema constraints), browsable at `/_cogwheel/docs` |
+| **Production** | `/health` and `/ready` checks, Prometheus metrics, OpenTelemetry tracing over OTLP (requests, queries, jobs, outgoing calls), maintenance mode (`down`/`up`), restarts without downtime on `SIGHUP`, request size limits; `make:docker` (a ~30 MB distroless image) and `make:systemd` |
+| **Packages** | `cogwheel install` adds a package and registers its service providers, publishing its config, migrations and environment keys |
 | **Editors** | A VS Code extension: go to route, links from view, Inertia page and route names, snippets |
 | **Frontend** | An Inertia.js adapter (partial reloads, deferred, optional and merge props, asset versioning); htmx helpers for `HX-*` headers and rendering one block of a template; Vite with hot reload |
 | **Translations** | JSON files per locale or group, `:placeholders`, plurals with per-language rules, locale from `?lang=`, session or `Accept-Language`, translated validation messages |
@@ -169,7 +169,7 @@ database driver they use.
 Head-to-head on the GitHub API route set (≈100 routes), empty handlers, Apple M5 Pro,
 Go 1.26.3. Lower is better. Reproduce with `make bench-compare`.
 
-| Benchmark | Torque | Gin | Echo | chi | ServeMux |
+| Benchmark | Cogwheel | Gin | Echo | chi | ServeMux |
 |---|---:|---:|---:|---:|---:|
 | Static route | **19 ns** | 23 ns | 23 ns | 112 ns | 52 ns |
 | One parameter | 31 ns | 25 ns | **24 ns** | 192 ns | 66 ns |
@@ -178,7 +178,7 @@ Go 1.26.3. Lower is better. Reproduce with `make bench-compare`.
 | All 100 routes | 3.8 µs | **3.3 µs** | 3.8 µs | 22.0 µs | 10.9 µs |
 | Allocations (all routes) | **0** | 4 | **0** | 336 | 141 |
 
-Torque's pooled `Context` is safe to pass to libraries that watch it from
+Cogwheel's pooled `Context` is safe to pass to libraries that watch it from
 background goroutines (`database/sql`, HTTP clients), which costs about 3 ns per
 request. Other numbers from `make bench`: 5 middleware layers add 5 ns; a JSON response is
 ~375 ns; a 404 page is ~180 ns.
@@ -194,8 +194,8 @@ curl localhost:8000/api/posts
 open http://localhost:8000/boom   # the debug error page
 ```
 
-[examples/blog](examples/blog) is a blog generated with `torque new` and the
-generators: server-rendered pages with accounts, a policy that lets only authors edit their
+[examples/blog](examples/blog) is a blog generated with `cogwheel new` and the
+generators: server-rendered pages with accounts, an admin area, a policy that lets only authors edit their
 posts, forms, validation, flash messages and English/Spanish translations, a JSON
 API written to with API tokens, a welcome email sent from the queue and a daily
 report sent by the scheduler, tested end to end on all three databases.
@@ -203,17 +203,17 @@ report sent by the scheduler, tested end to end on all three databases.
 ## Development
 
 ```bash
-git clone https://github.com/isurutmv/torque.git && cd torque
+git clone https://github.com/isurutmv/cogwheel.git && cd cogwheel
 make test     # unit tests
 make race     # with the race detector
 make test-sqlite                                 # database layer on SQLite
 make db-up && make test-integration              # ...and on PostgreSQL, MySQL and Redis (Docker)
-make bench    # Torque micro-benchmarks
+make bench    # Cogwheel micro-benchmarks
 make lint     # golangci-lint
-make install  # install the torque CLI
+make install  # install the cogwheel CLI
 ```
 
-Documentation lives in [docs/](docs/README.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Start with the [tutorial](docs/tutorial.md); the rest of the documentation lives in [docs/](docs/README.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

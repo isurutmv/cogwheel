@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 func at(s string) time.Time {
@@ -235,5 +235,32 @@ func TestJobsAndLocks(t *testing.T) {
 
 	if r := slow.Run(ctx, slow.Tasks()[0]); r.Err != nil || r.Skipped != "" {
 		t.Errorf("Run = %+v", r)
+	}
+}
+
+func TestMaintenanceModeSkipsTasks(t *testing.T) {
+	s := New(WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))))
+	var mu sync.Mutex
+	var ran []string
+	add := func(x string) { mu.Lock(); ran = append(ran, x); mu.Unlock() }
+	s.Call("report", func(context.Context) error { add("report"); return nil })
+	s.Call("backup", func(context.Context) error { add("backup"); return nil }).EvenInMaintenanceMode()
+	down := true
+	s.PauseWhen(func() bool { return down })
+
+	results := s.RunDue(context.Background(), at("2026-12-07 12:00"))
+	skipped := 0
+	for _, r := range results {
+		if r.Skipped == "maintenance mode" {
+			skipped++
+		}
+	}
+	if len(ran) != 1 || ran[0] != "backup" || skipped != 1 {
+		t.Fatalf("down: ran %v, %d skipped", ran, skipped)
+	}
+	down = false
+	s.RunDue(context.Background(), at("2026-12-07 12:01"))
+	if len(ran) != 3 {
+		t.Fatalf("up: ran %v", ran)
 	}
 }

@@ -1,17 +1,17 @@
 package providers
 
 import (
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http/middleware"
-	"github.com/isurutmv/torque/i18n"
-	"github.com/isurutmv/torque/redis"
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/validation"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http/middleware"
+	"github.com/isurutmv/cogwheel/i18n"
+	"github.com/isurutmv/cogwheel/redis"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/validation"
+	"github.com/isurutmv/cogwheel/view"
 
 	[[.Package]] "[[.Module]]"
 	"[[.Module]]/config"
@@ -81,7 +81,7 @@ func (p *WebServiceProvider) Register(app *foundation.Application) error {
 		return err
 	}
 	views.Share("appName", cfg.Name)
-	views.Share("broadcastKey", config.Broadcasting().Key) // for new TorqueEcho({key: ...})
+	views.Share("broadcastKey", config.Broadcasting().Key) // for new CogwheelEcho({key: ...})
 	views.Composer(lang.ViewComposer())
 	app.Router().SetRenderer(views)
 	container.Instance(app.Container(), views)

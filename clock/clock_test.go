@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 func TestClock(t *testing.T) {

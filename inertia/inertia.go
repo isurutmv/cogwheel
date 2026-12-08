@@ -29,8 +29,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 // Props are a page's props.
@@ -160,7 +160,7 @@ func resolve(ctx context.Context, v any) (any, error) {
 
 // ---- rendering ---------------------------------------------------------------------------
 
-const sharedKey = "torque.inertia.shared"
+const sharedKey = "cogwheel.inertia.shared"
 
 // With adds props to the current request's page, for middleware sharing data
 // with one route group.
@@ -176,7 +176,7 @@ func With(c *http.Context, props Props) {
 	c.Set(sharedKey, m)
 }
 
-const historyKey = "torque.inertia.clear-history"
+const historyKey = "cogwheel.inertia.clear-history"
 
 // ClearHistory makes the client clear its encrypted history (after logging out).
 func ClearHistory(c *http.Context) { c.Set(historyKey, true) }

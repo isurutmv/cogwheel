@@ -3,7 +3,7 @@ package foundation
 import (
 	"time"
 
-	"github.com/isurutmv/torque/logging"
+	"github.com/isurutmv/cogwheel/logging"
 )
 
 // Config is the framework-level application configuration. Projects build it in
@@ -11,7 +11,7 @@ import (
 //
 //	func App() foundation.Config {
 //		return foundation.Config{
-//			Name:  env.String("APP_NAME", "Torque"),
+//			Name:  env.String("APP_NAME", "Cogwheel"),
 //			Env:   env.String("APP_ENV", "production"),
 //			Debug: env.Bool("APP_DEBUG", false),
 //			URL:   env.String("APP_URL", "http://localhost:8000"),
@@ -57,6 +57,9 @@ type ServerConfig struct {
 	ShutdownTimeout time.Duration
 	// MaxHeaderBytes limits request header size. Default 1 MiB.
 	MaxHeaderBytes int
+	// MaxBodyBytes limits request bodies (larger ones get 413). Default 32 MiB;
+	// negative turns the limit off.
+	MaxBodyBytes int64
 	// TLSCertFile and TLSKeyFile enable HTTPS when both are set.
 	TLSCertFile string
 	TLSKeyFile  string
@@ -66,7 +69,7 @@ type ServerConfig struct {
 
 func (c Config) withDefaults() Config {
 	if c.Name == "" {
-		c.Name = "Torque"
+		c.Name = "Cogwheel"
 	}
 	if c.Env == "" {
 		c.Env = "production"
@@ -89,6 +92,9 @@ func (c Config) withDefaults() Config {
 	}
 	if s.ShutdownTimeout == 0 {
 		s.ShutdownTimeout = 30 * time.Second
+	}
+	if s.MaxBodyBytes == 0 {
+		s.MaxBodyBytes = 32 << 20
 	}
 	if s.MaxHeaderBytes == 0 {
 		s.MaxHeaderBytes = 1 << 20

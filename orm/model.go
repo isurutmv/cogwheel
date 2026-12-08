@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // Model gives a struct an auto-incrementing ID and timestamps. Embed it:

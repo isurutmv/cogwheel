@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 func (e *Engine) builtinFuncs() template.FuncMap {

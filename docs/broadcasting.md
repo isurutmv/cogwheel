@@ -14,7 +14,7 @@ broadcast.Publish(ctx, []string{"posts.7"}, "CommentAdded", comment)
 <!-- in the browser -->
 <script src="/broadcasting/client.js"></script>
 <script>
-  const echo = new TorqueEcho({ key: "{{.broadcastKey}}" });
+  const echo = new CogwheelEcho({ key: "{{.broadcastKey}}" });
   echo.channel("posts.7").listen("CommentAdded", (comment) => { /* show it */ });
 </script>
 ```
@@ -81,10 +81,10 @@ event.Listen(broadcast.Forward[events.OrderShipped]())
 
 ## The JavaScript client
 
-`/broadcasting/client.js` serves `TorqueEcho`, with no build step needed:
+`/broadcasting/client.js` serves `CogwheelEcho`, with no build step needed:
 
 ```js
-const echo = new TorqueEcho({ key: "app-key" }); // host, scheme and CSRF token come from the page
+const echo = new CogwheelEcho({ key: "app-key" }); // host, scheme and CSRF token come from the page
 
 echo.channel("news").listen("PostPublished", (post) => {});
 echo.private("orders.7")

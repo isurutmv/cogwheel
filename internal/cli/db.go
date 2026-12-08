@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/internal/ormgen"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/internal/ormgen"
 )
 
 // generateModels runs the ORM code generator when the project has app/models.
@@ -278,7 +278,7 @@ func makeMigrationWith(c *console.Context, rawName, create, table, forceStub str
 			}
 			return map[string]any{"Table": t, "Migration": stamp + "_" + name}
 		},
-		register: &registration{file: "database/migrations/migrations.go", marker: "// torque:migrations",
+		register: &registration{file: "database/migrations/migrations.go", marker: "// cogwheel:migrations",
 			lineFn: func(typeName, fileBase string) string {
 				return fmt.Sprintf("{Name: %q, Migration: %s{}},", fileBase, typeName)
 			}},
@@ -291,7 +291,7 @@ func makeMigrationWith(c *console.Context, rawName, create, table, forceStub str
 func seederSpec() genSpec {
 	return genSpec{
 		kind: "Seeder", dir: "database/seeders", suffix: "Seeder", stub: "seeder",
-		register: &registration{file: "database/seeders/seeders.go", marker: "// torque:seeders", line: "%s{},"},
+		register: &registration{file: "database/seeders/seeders.go", marker: "// cogwheel:seeders", line: "%s{},"},
 	}
 }
 

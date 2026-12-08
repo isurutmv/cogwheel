@@ -11,7 +11,7 @@
 //
 // In the browser:
 //
-//	const echo = new TorqueEcho({ key: "app-key" })
+//	const echo = new CogwheelEcho({ key: "app-key" })
 //	echo.private("orders.7").listen("OrderShipped", (order) => { ... })
 package broadcast
 
@@ -33,7 +33,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/cogwheel/auth"
 )
 
 // Config configures a Server.

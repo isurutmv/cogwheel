@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // Builder runs schema changes on a connection. Migrations receive one; create

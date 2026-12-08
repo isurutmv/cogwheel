@@ -1,6 +1,6 @@
 package http
 
-const versionKey = "torque.api.version"
+const versionKey = "cogwheel.api.version"
 
 // Version registers a version of an API: routes under /<v> (Version("v1",
 // ...) serves /api/v1/...), named "<v>.<name>", whose handlers read the

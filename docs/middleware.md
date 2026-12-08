@@ -35,7 +35,7 @@ The application adds three middleware by default, in this order: `RequestID`,
 
 ## Built-in middleware
 
-All are in `github.com/isurutmv/torque/http/middleware`.
+All are in `github.com/isurutmv/cogwheel/http/middleware`.
 
 | Middleware | Purpose |
 |---|---|

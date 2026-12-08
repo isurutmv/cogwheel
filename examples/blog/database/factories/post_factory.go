@@ -1,10 +1,10 @@
 package factories
 
 import (
-	"github.com/isurutmv/torque/database/factory"
-	"github.com/isurutmv/torque/fake"
+	"github.com/isurutmv/cogwheel/database/factory"
+	"github.com/isurutmv/cogwheel/fake"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // Post builds posts with fake data. Set UserID with State, or use PostBy.

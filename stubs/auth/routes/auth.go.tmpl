@@ -1,15 +1,15 @@
 package routes
 
 import (
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/ratelimit"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/ratelimit"
 
 	"[[.Module]]/app/http/controllers"
 )
 
 // Auth registers the pages for logging in, registering, resetting passwords and
-// verifying email addresses, and the dashboard behind them. `torque make:auth`
+// verifying email addresses, and the dashboard behind them. `cogwheel make:auth`
 // created it; change anything you like.
 func Auth(r *http.Router) {
 	login := controllers.LoginController{}

@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/isurutmv/torque/database/schema"
+import "github.com/isurutmv/cogwheel/database/schema"
 
 // CreateJobsTable creates the tables of the database queue driver: jobs, batches
 // and failed jobs.

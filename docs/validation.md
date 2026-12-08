@@ -23,7 +23,7 @@ func (ctl *PostController) Store(c *http.Context) error {
 }
 ```
 
-`torque make:request StorePostRequest` creates the struct.
+`cogwheel make:request StorePostRequest` creates the struct.
 
 When validation fails, returning the error is all you do:
 

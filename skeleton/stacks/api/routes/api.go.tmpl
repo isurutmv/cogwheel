@@ -1,10 +1,10 @@
 package routes
 
 import (
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/ratelimit"
-	"github.com/isurutmv/torque/resource"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/ratelimit"
+	"github.com/isurutmv/cogwheel/resource"
 
 	"[[.Module]]/app/http/controllers/api"
 	"[[.Module]]/app/http/requests"
@@ -16,7 +16,7 @@ import (
 // from /api/register or /api/login.
 //
 // Summary, Accepts and Returns document the routes; locally, browse the API at
-// /_torque/docs (see docs/openapi.md).
+// /_cogwheel/docs (see docs/openapi.md).
 func API(r *http.Router) {
 	r.Get("/health", func(c *http.Context) error {
 		return c.JSON(http.StatusOK, http.Map{"status": "ok"})
@@ -33,7 +33,8 @@ func API(r *http.Router) {
 	guests.Post("/register", account.Register).Name("register").
 		Summary("Create an account").Accepts(requests.RegisterRequest{}).
 		Returns(201, map[string]any{"token": "", "user": user})
-	guests.Post("/login", account.Login).Name("login"). // throttled per email address in the controller
+	// Login is throttled per email address in the controller.
+	guests.Post("/login", account.Login).Name("login").
 		Summary("Log in for a token").Accepts(requests.LoginRequest{}).
 		Returns(200, map[string]any{"token": "", "user": user})
 	guests.Middleware(ratelimit.Middleware("password-email", sixPerMinute)).

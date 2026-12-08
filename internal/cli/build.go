@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/cogwheel/console"
 )
 
 type buildCommand struct{}

@@ -1,11 +1,11 @@
-// Package migrations holds the database migrations. `torque make:migration`
+// Package migrations holds the database migrations. `cogwheel make:migration`
 // creates new ones and registers them below.
 package migrations
 
-import "github.com/isurutmv/torque/database/migrate"
+import "github.com/isurutmv/cogwheel/database/migrate"
 
 // All returns every migration. They run in name order; run them with
-// `torque migrate`.
+// `cogwheel migrate`.
 func All() []migrate.Entry {
 	return []migrate.Entry{
 		{Name: "0001_01_01_000000_create_users_table", Migration: CreateUsersTable{}},
@@ -13,6 +13,6 @@ func All() []migrate.Entry {
 		{Name: "0001_01_01_000002_create_jobs_table", Migration: CreateJobsTable{}},
 		{Name: "0001_01_01_000003_create_cache_table", Migration: CreateCacheTable{}},
 		{Name: "0001_01_01_000004_create_notifications_table", Migration: CreateNotificationsTable{}},
-		// torque:migrations
+		// cogwheel:migrations
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // PresenceStore keeps who is in each presence channel. A member may be connected

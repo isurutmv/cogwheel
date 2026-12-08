@@ -4,7 +4,7 @@ import (
 	"go/token"
 	"strings"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 func words(s string) []string { return naming.Words(s) }

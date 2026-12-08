@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // TemporaryURLSigner makes a signed URL for a file of a local disk, valid until

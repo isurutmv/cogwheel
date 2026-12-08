@@ -1,9 +1,10 @@
-# Torque documentation
+# Cogwheel documentation
 
 **Getting started**
 
-- [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
-- [Starter kits](starter-kits.md): `torque new --stack=htmx|react|vue|api`, with auth and a live demo
+- [Tutorial](tutorial.md): build a bookmarks app, from `cogwheel new` to a production build
+- [The cogwheel CLI](cli.md): `cogwheel new`, `cogwheel dev`, generators, builds, project layout
+- [Starter kits](starter-kits.md): `cogwheel new --stack=htmx|react|vue|api`, with auth and a live demo
 - [Testing](testing.md): requests in-process, response and database assertions, fakes for mail, queues, events, storage and time
 - [The dashboard](dashboard.md): requests, queries with N+1 warnings, jobs, mail, logs and cache in development
 - [VS Code](vscode.md): go to routes, links from view, page and route names, snippets
@@ -30,6 +31,7 @@
 - [Authentication](auth.md): sessions and remember me, API tokens, JWTs, password resets, email verification, signed URLs
 - [Authorization](authorization.md): gates, policies, Before hooks, checks in handlers and templates
 - [Rate limiting](rate-limiting.md): throttling routes per user or IP, login attempt limits
+- [Security](security.md): what the framework protects against by default, and what stays your job
 
 **Database**
 
@@ -48,6 +50,12 @@
 - [Notifications](notifications.md): mail, database inbox and Slack channels, queued
 - [File storage](storage.md): local disks and S3-compatible buckets, uploads, temporary URLs
 
+**Production**
+
+- [Observability](observability.md): health and readiness checks, Prometheus metrics, tracing
+- [Deployment](deployment.md): maintenance mode, Docker, systemd, zero-downtime restarts
+- [Packages](packages.md): `cogwheel install`, and writing packages with service providers
+
 **Realtime and frontend**
 
 - [Broadcasting](broadcasting.md): WebSockets and SSE, private and presence channels, a JS client
@@ -57,5 +65,7 @@
 - [API resources](api-resources.md): shaping models into JSON, pagination envelopes, API versioning and deprecation headers
 - [OpenAPI](openapi.md): an OpenAPI 3.1 description built from your routes and request structs, browsable in development
 
-More sections arrive with each roadmap phase (validation, auth, queues...).
-See [PLAN.md](../PLAN.md).
+**Project**
+
+- [Stability and versioning](stability.md): what semantic versioning covers in Cogwheel, deprecations, Go versions
+- [Changelog](../CHANGELOG.md) and [security policy](../SECURITY.md)

@@ -11,7 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/labstack/echo/v4"
 
-	torque "github.com/isurutmv/torque/http"
+	cogwheel "github.com/isurutmv/cogwheel/http"
 )
 
 var (
@@ -31,10 +31,10 @@ func concrete(p string) string {
 
 // ---- Router constructors (empty handlers, so only routing is measured) -----
 
-func newTorque() http.Handler {
-	r := torque.NewRouter()
+func newCogwheel() http.Handler {
+	r := cogwheel.NewRouter()
 	for _, rt := range githubRoutes {
-		r.Handle(rt.method, rt.path, func(*torque.Context) error { return nil })
+		r.Handle(rt.method, rt.path, func(*cogwheel.Context) error { return nil })
 	}
 	r.Build()
 	return r
@@ -78,7 +78,7 @@ var routers = []struct {
 	name string
 	new  func() http.Handler
 }{
-	{"Torque", newTorque},
+	{"Cogwheel", newCogwheel},
 	{"Gin", newGin},
 	{"Echo", newEcho},
 	{"Chi", newChi},
@@ -109,10 +109,12 @@ func benchOne(b *testing.B, method, path string) {
 	}
 }
 
-func BenchmarkStatic(b *testing.B)   { benchOne(b, "GET", "/user/repos") }
-func BenchmarkParam(b *testing.B)    { benchOne(b, "GET", "/users/torque") }
-func BenchmarkParam3(b *testing.B)   { benchOne(b, "GET", "/repos/isurutmv/torque/pulls/42/files") }
-func BenchmarkCatchAll(b *testing.B) { benchOne(b, "GET", "/repos/isurutmv/torque/contents/a/b/c.md") }
+func BenchmarkStatic(b *testing.B) { benchOne(b, "GET", "/user/repos") }
+func BenchmarkParam(b *testing.B)  { benchOne(b, "GET", "/users/cogwheel") }
+func BenchmarkParam3(b *testing.B) { benchOne(b, "GET", "/repos/isurutmv/cogwheel/pulls/42/files") }
+func BenchmarkCatchAll(b *testing.B) {
+	benchOne(b, "GET", "/repos/isurutmv/cogwheel/contents/a/b/c.md")
+}
 
 func BenchmarkGitHubAll(b *testing.B) {
 	reqs := make([]*http.Request, len(githubRoutes))

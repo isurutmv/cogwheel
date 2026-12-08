@@ -11,16 +11,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/migrate"
-	"github.com/isurutmv/torque/database/seed"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/migrate"
+	"github.com/isurutmv/cogwheel/database/seed"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/queue"
 
-	"github.com/isurutmv/torque/examples/blog/bootstrap"
-	"github.com/isurutmv/torque/examples/blog/database/migrations"
-	"github.com/isurutmv/torque/examples/blog/database/seeders"
+	"github.com/isurutmv/cogwheel/examples/blog/bootstrap"
+	"github.com/isurutmv/cogwheel/examples/blog/database/migrations"
+	"github.com/isurutmv/cogwheel/examples/blog/database/seeders"
 )
 
 // The Phase 6 goal: registering sends a welcome email from the queue, and the

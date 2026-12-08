@@ -8,9 +8,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/isurutmv/torque/htmx"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/htmx"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/view"
 )
 
 type comp string

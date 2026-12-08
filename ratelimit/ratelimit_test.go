@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 type fakeClock struct {

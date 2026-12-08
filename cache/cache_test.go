@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/cache/cachetest"
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/cache/cachetest"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 func TestMemoryStore(t *testing.T) { cachetest.Run(t, cache.NewMemoryStore()) }
@@ -27,9 +27,9 @@ func TestFileStore(t *testing.T) {
 }
 
 func TestRedisStore(t *testing.T) {
-	url := os.Getenv("TORQUE_TEST_REDIS")
+	url := os.Getenv("COGWHEEL_TEST_REDIS")
 	if url == "" {
-		t.Skip("set TORQUE_TEST_REDIS to run against Redis")
+		t.Skip("set COGWHEEL_TEST_REDIS to run against Redis")
 	}
 	c := redis.MustNew(redis.Config{URL: url})
 	defer c.Close()

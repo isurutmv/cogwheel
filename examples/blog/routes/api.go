@@ -1,10 +1,10 @@
 package routes
 
 import (
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
 
-	"github.com/isurutmv/torque/examples/blog/app/http/controllers/api"
+	"github.com/isurutmv/cogwheel/examples/blog/app/http/controllers/api"
 )
 
 // API registers routes under /api. Errors on these routes are always rendered as JSON.

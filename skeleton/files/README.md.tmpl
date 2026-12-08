@@ -1,25 +1,25 @@
 # [[.Name]]
 
-A [Torque](https://github.com/isurutmv/torque) application.
+A [Cogwheel](https://github.com/isurutmv/cogwheel) application.
 
 ## Getting started
 
 ```bash
-torque dev          # run with hot reload at http://localhost:8000
+cogwheel dev          # run with hot reload at http://localhost:8000
 ```
 
 ## Common commands
 
 ```bash
-torque make:auth    # login, registration, password reset and email verification pages
-torque make:controller PostController --resource
-torque make:middleware EnsureTokenIsValid
-torque make:command SendReports
-torque route:list   # any of your app's own commands work through torque
-torque build        # single binary in bin/
+cogwheel make:auth    # login, registration, password reset and email verification pages
+cogwheel make:controller PostController --resource
+cogwheel make:middleware EnsureTokenIsValid
+cogwheel make:command SendReports
+cogwheel route:list   # any of your app's own commands work through cogwheel
+cogwheel build        # single binary in bin/
 ```
 
-Without the `torque` CLI, the app is a normal Go program:
+Without the `cogwheel` CLI, the app is a normal Go program:
 
 ```bash
 go run ./cmd/app serve

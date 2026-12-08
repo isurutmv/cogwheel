@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // tab is a page of the dashboard.
@@ -186,7 +186,7 @@ var pages = template.Must(template.New("devtools").Funcs(funcs).Parse(`
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · Torque dashboard</title>
+<title>{{.Title}} · Cogwheel dashboard</title>
 <style>
 :root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#ff5a36;--good:#15803d;--meh:#b45309;--bad:#dc2626;--code:#f1f5f9}
 @media (prefers-color-scheme:dark){:root{--bg:#0d0f13;--card:#151820;--text:#e2e8f0;--muted:#94a3b8;--border:#262b36;--code:#1c2029;--good:#4ade80;--meh:#fbbf24;--bad:#f87171}}
@@ -215,10 +215,10 @@ button.link{background:none;border:0;color:var(--muted);cursor:pointer;font:inhe
 </head>
 <body>
 <header>
-  <strong>Torque</strong>
+  <strong>Cogwheel</strong>
   <nav>{{range .Tabs}}<a href="{{.Path}}" class="{{if eq .Type $.Current}}on{{end}}">{{.Title}}<span>{{index $.Counts .Type}}</span></a>{{end}}</nav>
   <div class="right">
-    <a href="/_torque/mail">Mail preview</a><a href="/_torque/docs">API docs</a>
+    <a href="/_cogwheel/mail">Mail preview</a><a href="/_cogwheel/docs">API docs</a>
     <form method="POST" action="{{.Prefix}}/clear"><button class="link" title="Forget everything recorded">Clear</button></form>
   </div>
 </header>

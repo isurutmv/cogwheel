@@ -6,7 +6,7 @@
 //	env.Load() // reads .env if it exists
 //
 //	cfg := foundation.Config{
-//		Name:  env.String("APP_NAME", "Torque"),
+//		Name:  env.String("APP_NAME", "Cogwheel"),
 //		Debug: env.Bool("APP_DEBUG", false),
 //	}
 //

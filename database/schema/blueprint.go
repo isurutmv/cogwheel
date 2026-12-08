@@ -16,7 +16,7 @@ package schema
 import (
 	"strings"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 // Blueprint describes the columns and indexes of a table being created or changed.

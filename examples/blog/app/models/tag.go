@@ -1,6 +1,6 @@
 package models
 
-import "github.com/isurutmv/torque/orm"
+import "github.com/isurutmv/cogwheel/orm"
 
 // Tag labels posts, stored in the "tags" table and linked through "post_tag".
 type Tag struct {

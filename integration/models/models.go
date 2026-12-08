@@ -1,5 +1,5 @@
 // Package models exercises every ORM feature. The *_gen.go files are written by
-// `go test -run TestGenerated -update` (the same generator as `torque generate`).
+// `go test -run TestGenerated -update` (the same generator as `cogwheel generate`).
 package models
 
 import (
@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/cogwheel/orm"
 )
 
 type User struct {
@@ -102,7 +102,7 @@ type Account struct {
 
 // Setting has a hand-picked table and string key.
 //
-//torque:model table=app_settings key=name
+//cogwheel:model table=app_settings key=name
 type Setting struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`

@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/internal/ormgen"
-	"github.com/isurutmv/torque/skeleton"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/internal/ormgen"
+	"github.com/isurutmv/cogwheel/skeleton"
 )
 
 const goVersion = "1.25"
@@ -33,12 +33,12 @@ func (*newCommand) Signature() string {
 		{--stack=web : Starter kit: web, htmx (templ + htmx), react or vue (Inertia), or api (JSON + tokens)}
 		{--auth : Add login, registration and password reset pages to the web stack (the other stacks include them)}
 		{--no-npm : Skip npm install for the react and vue stacks}
-		{--framework= : Path to a local Torque checkout to use instead of a published version}
+		{--framework= : Path to a local Cogwheel checkout to use instead of a published version}
 		{--no-git : Do not initialize a git repository}
 		{--force : Create the project even if the directory is not empty}`
 }
 
-func (*newCommand) Description() string { return "Create a new Torque application" }
+func (*newCommand) Description() string { return "Create a new Cogwheel application" }
 
 func (*newCommand) Handle(c *console.Context) error {
 	start := time.Now()
@@ -90,17 +90,17 @@ func (*newCommand) Handle(c *console.Context) error {
 	}
 
 	data := skeleton.Data{
-		Name:          title(base),
-		Module:        module,
-		Package:       packageName(filepath.Base(module)),
-		GoVersion:     goVersion,
-		TorqueVersion: foundation.Version,
-		Database:      db,
-		Stack:         stack,
+		Name:            title(base),
+		Module:          module,
+		Package:         packageName(filepath.Base(module)),
+		GoVersion:       goVersion,
+		CogwheelVersion: foundation.Version,
+		Database:        db,
+		Stack:           stack,
 	}
 
 	c.Println("")
-	c.Info("Creating a Torque application in %s", c.Bold(dir))
+	c.Info("Creating a Cogwheel application in %s", c.Bold(dir))
 	c.Println("")
 
 	width := min(console.TerminalWidth(), 80)
@@ -167,7 +167,7 @@ func (*newCommand) Handle(c *console.Context) error {
 		return run(dir, "go", "mod", "tidy")
 	}); err != nil {
 		if framework == "" {
-			return fmt.Errorf("%w\n\nCould not download %s. Check your network connection, or use a local checkout:\n  torque new %s --framework=/path/to/torque", err, frameworkModule, name)
+			return fmt.Errorf("%w\n\nCould not download %s. Check your network connection, or use a local checkout:\n  cogwheel new %s --framework=/path/to/cogwheel", err, frameworkModule, name)
 		}
 		return err
 	}
@@ -237,8 +237,8 @@ func (*newCommand) Handle(c *console.Context) error {
 	if db != "sqlite" {
 		c.Println("    %s", c.Dim("# create the database and set DB_* in .env"))
 	}
-	c.Println("    torque migrate")
-	c.Println("    torque dev")
+	c.Println("    cogwheel migrate")
+	c.Println("    cogwheel dev")
 	c.Println("")
 	switch {
 	case stack == "api":
@@ -298,12 +298,12 @@ func composeStack(dir, module, stack string, data skeleton.Data) error {
 	if _, err := skeleton.RenderStack(dir, "demo", data); err != nil {
 		return err
 	}
-	if err := register("database/migrations/migrations.go", "// torque:migrations",
+	if err := register("database/migrations/migrations.go", "// cogwheel:migrations",
 		`{Name: "2026_01_01_000000_create_notes_table", Migration: CreateNotesTable{}},`); err != nil {
 		return err
 	}
 	if stack != "api" {
-		if err := register("routes/web.go", "// torque:routes", "Demo(r)"); err != nil {
+		if err := register("routes/web.go", "// cogwheel:routes", "Demo(r)"); err != nil {
 			return err
 		}
 	}
@@ -311,7 +311,7 @@ func composeStack(dir, module, stack string, data skeleton.Data) error {
 		if _, err := skeleton.RenderStack(dir, "inertia", data); err != nil {
 			return err
 		}
-		if err := register("bootstrap/providers.go", "// torque:providers", "&providers.InertiaServiceProvider{},"); err != nil {
+		if err := register("bootstrap/providers.go", "// cogwheel:providers", "&providers.InertiaServiceProvider{},"); err != nil {
 			return err
 		}
 	}
@@ -328,7 +328,7 @@ func resolveFramework(flag string) (string, error) {
 			return "", err
 		}
 		if !isFrameworkCheckout(abs) {
-			return "", fmt.Errorf("%s is not a Torque checkout (no go.mod for %s)", abs, frameworkModule)
+			return "", fmt.Errorf("%s is not a Cogwheel checkout (no go.mod for %s)", abs, frameworkModule)
 		}
 		return abs, nil
 	}

@@ -178,7 +178,7 @@ func TestAggregates(t *testing.T) {
 	expect(t, q, nil, `SELECT COUNT(DISTINCT "email") AS aggregate FROM "users"`)
 
 	q, _, _ = pg.Table("posts").Select("user_id").GroupBy("user_id").compileAggregate("COUNT", "*")
-	expect(t, q, nil, `SELECT COUNT(*) AS aggregate FROM (SELECT "user_id" FROM "posts" GROUP BY "user_id") AS torque_aggregate`)
+	expect(t, q, nil, `SELECT COUNT(*) AS aggregate FROM (SELECT "user_id" FROM "posts" GROUP BY "user_id") AS cogwheel_aggregate`)
 
 	q, args, _ = pg.Table("users").Where("id", 1).compileExists()
 	expect(t, q, args, `SELECT EXISTS(SELECT * FROM "users" WHERE "id" = $1) AS "exists"`, 1)

@@ -7,25 +7,28 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/broadcast"
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/devtools"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/notify"
-	"github.com/isurutmv/torque/openapi"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/ratelimit"
-	"github.com/isurutmv/torque/redis"
-	"github.com/isurutmv/torque/signedurl"
-	"github.com/isurutmv/torque/storage"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/broadcast"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/devtools"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/health"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/metrics"
+	"github.com/isurutmv/cogwheel/notify"
+	"github.com/isurutmv/cogwheel/openapi"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/ratelimit"
+	"github.com/isurutmv/cogwheel/redis"
+	"github.com/isurutmv/cogwheel/signedurl"
+	"github.com/isurutmv/cogwheel/storage"
+	"github.com/isurutmv/cogwheel/tracing"
+	"github.com/isurutmv/cogwheel/view"
 
 	"[[.Module]]/app/jobs"
 	"[[.Module]]/app/notifications"
@@ -109,15 +112,16 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 	// Queues: queue.Dispatch. Workers run the jobs listed in app/jobs/jobs.go.
 	queue.Register(jobs.All()...)
 	queue.Use(p.queue)
+	p.queue.PauseWhen(app.IsDownForMaintenance) // workers wait during `down`
 	container.Instance(c, p.queue)
 
-	// Mail: mail.Send, mail.Queue. Locally, sent mail is listed at /_torque/mail.
+	// Mail: mail.Send, mail.Queue. Locally, sent mail is listed at /_cogwheel/mail.
 	mail.Use(p.mailer)
 	container.Instance(c, p.mailer)
 	if app.IsLocal() {
-		mail.PreviewRoutes(app.Router(), "/_torque/mail", app.StoragePath("framework", "mail"))
-		// The API's OpenAPI description at /_torque/openapi.json, browsable at
-		// /_torque/docs (the viewer loads from a CDN). See docs/openapi.md.
+		mail.PreviewRoutes(app.Router(), "/_cogwheel/mail", app.StoragePath("framework", "mail"))
+		// The API's OpenAPI description at /_cogwheel/openapi.json, browsable at
+		// /_cogwheel/docs (the viewer loads from a CDN). See docs/openapi.md.
 		openapi.Routes(app.Router(), openapi.UIConfig{Config: apiDocs(app)})
 	}
 
@@ -167,9 +171,31 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error {
 	if app.IsLocal() {
 		// Requests, queries (with N+1 warnings), jobs, mail, logs and cache at
-		// /_torque/dashboard. See docs/dashboard.md.
+		// /_cogwheel/dashboard. See docs/dashboard.md.
 		devtools.Install(app, devtools.Config{Dir: app.StoragePath("framework", "devtools")})
 	}
+
+	// /health answers while the process is up; /ready checks what the app
+	// needs to serve traffic, for load balancers. See docs/observability.md.
+	checks := []health.Check{
+		health.Database(container.MustMake[*database.Manager](app.Container())),
+		health.Cache(p.cache.MustStore("")),
+		health.Queue(p.queue),
+	}
+	if usesRedis() {
+		checks = append(checks, health.Redis(p.redis))
+	}
+	health.Routes(app.Router(), health.Config{Checks: checks, Down: app.IsDownForMaintenance})
+
+	obs := config.Observability()
+	if obs.MetricsEnabled {
+		if err := metrics.Install(app, metrics.Config{Addr: obs.MetricsAddr, Token: obs.MetricsToken}); err != nil {
+			return err
+		}
+	}
+	// Traces of requests, queries and jobs, when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+	tracing.Install(app, tracing.Config{Endpoint: obs.TracesEndpoint, Headers: obs.TracesHeaders,
+		Service: obs.ServiceName, SampleRatio: obs.SampleRatio})
 	routes.Channels()
 	ctx, stop := context.WithCancel(context.Background())
 	go broadcast.Default().Run(ctx)
@@ -212,4 +238,15 @@ func validSignature(c *container.Container) http.Middleware {
 			return next(ctx)
 		}
 	}
+}
+
+// usesRedis reports whether a cache, queue, session or broadcasting driver is
+// set to Redis, so /ready checks it.
+func usesRedis() bool {
+	for _, key := range []string{"CACHE_STORE", "QUEUE_CONNECTION", "SESSION_DRIVER", "BROADCAST_CONNECTION"} {
+		if env.String(key, "") == "redis" {
+			return true
+		}
+	}
+	return false
 }

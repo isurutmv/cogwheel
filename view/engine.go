@@ -38,8 +38,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 // Config configures an Engine.

@@ -24,7 +24,7 @@ Drivers:
 |---|---|
 | `file` | `storage/framework/sessions`, one file per session |
 | `cookie` | the cookie itself, encrypted with `APP_KEY` (AES-256-GCM). No server storage, but browsers cap cookies at 4 KB |
-| `database` | a `sessions` table; create it with `torque make:session-table && torque migrate` |
+| `database` | a `sessions` table; create it with `cogwheel make:session-table && cogwheel migrate` |
 | `redis` | [Redis](redis.md), which expires sessions itself; servers behind a load balancer share them |
 | `memory` | memory, for tests |
 

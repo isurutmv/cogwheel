@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/console"
 )
 
 // Commands returns schedule:run, schedule:work, schedule:list and

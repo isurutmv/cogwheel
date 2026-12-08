@@ -1,4 +1,4 @@
-// Package middleware provides Torque's core HTTP middleware.
+// Package middleware provides Cogwheel's core HTTP middleware.
 //
 // Each middleware has a zero-config constructor and, where useful, a WithConfig
 // variant:
@@ -20,7 +20,7 @@ import (
 	nethttp "net/http"
 	"time"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Recover turns panics into errors so they are rendered by the router's error

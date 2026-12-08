@@ -3,8 +3,8 @@ package config
 import (
 	"time"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/env"
 )
 
 // Database returns the database connections. DB_CONNECTION picks the default;

@@ -75,7 +75,7 @@ AWS Signature V4).
 ## Previewing mail locally
 
 New projects default to `MAIL_MAILER=preview` in development. Every message is
-saved, and `http://localhost:8000/_torque/mail` lists them: open one to see its
+saved, and `http://localhost:8000/_cogwheel/mail` lists them: open one to see its
 headers, HTML and text versions, or download the `.eml`. The page only exists
 when `APP_ENV=local`.
 

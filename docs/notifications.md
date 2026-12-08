@@ -9,7 +9,7 @@ err := notify.Send(ctx, user, &notifications.InvoicePaid{InvoiceID: inv.ID})
 
 ## Writing notifications
 
-`torque make:notification InvoicePaid` creates one in `app/notifications` and
+`cogwheel make:notification InvoicePaid` creates one in `app/notifications` and
 registers it in `app/notifications/notifications.go`:
 
 ```go
@@ -85,7 +85,7 @@ regardless.
 ## The in-app inbox
 
 Database notifications are stored in the `notifications` table (new projects
-create it; `torque make:notifications-table` for older ones):
+create it; `cogwheel make:notifications-table` for older ones):
 
 ```go
 m := notify.Default()

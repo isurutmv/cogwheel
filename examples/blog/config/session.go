@@ -3,12 +3,12 @@ package config
 import (
 	"time"
 
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 // Session configures sessions for the web routes. Drivers: file, cookie,
-// database (run `torque make:session-table` first) and memory.
+// database (run `cogwheel make:session-table` first) and memory.
 func Session() session.Config {
 	return session.Config{
 		Driver:        env.String("SESSION_DRIVER", "file"),

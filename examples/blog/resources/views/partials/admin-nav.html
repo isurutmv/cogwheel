@@ -1,0 +1,5 @@
+<nav class="admin-nav">
+  <a href="{{route "admin.dashboard"}}" {{if .request.RouteIs "admin.dashboard"}}class="active"{{end}}>Overview</a>
+  <a href="{{route "admin.posts.index"}}" {{if .request.RouteIs "admin.posts.*"}}class="active"{{end}}>Posts</a>
+  <a href="{{route "admin.users.index"}}" {{if .request.RouteIs "admin.users.*"}}class="active"{{end}}>Users</a>
+</nav>

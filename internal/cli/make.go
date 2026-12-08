@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/internal/naming"
-	"github.com/isurutmv/torque/internal/ormgen"
-	"github.com/isurutmv/torque/skeleton"
-	"github.com/isurutmv/torque/stubs"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/ormgen"
+	"github.com/isurutmv/cogwheel/skeleton"
+	"github.com/isurutmv/cogwheel/stubs"
 )
 
 // genSpec describes one kind of generated file.
@@ -376,7 +376,7 @@ func (*makeProviderCommand) Description() string { return "Create a new service 
 func (*makeProviderCommand) Handle(c *console.Context) error {
 	return generate(c, genSpec{
 		kind: "Provider", dir: "app/providers", suffix: "Provider", stub: "provider",
-		register: &registration{file: "bootstrap/providers.go", marker: "// torque:providers", line: "&providers.%s{},"},
+		register: &registration{file: "bootstrap/providers.go", marker: "// cogwheel:providers", line: "&providers.%s{},"},
 	})
 }
 
@@ -399,7 +399,7 @@ func (*makeCommandCommand) Handle(c *console.Context) error {
 			}
 			return map[string]any{"Command": cmd}
 		},
-		register: &registration{file: "bootstrap/commands.go", marker: "// torque:commands", line: "&commands.%s{},"},
+		register: &registration{file: "bootstrap/commands.go", marker: "// cogwheel:commands", line: "&commands.%s{},"},
 	})
 }
 
@@ -440,11 +440,11 @@ func (*makePolicyCommand) Handle(c *console.Context) error {
 			return map[string]any{"Model": m, "Var": variable}
 		},
 		register: &registration{
-			file: "app/providers/auth_service_provider.go", marker: "// torque:policies",
+			file: "app/providers/auth_service_provider.go", marker: "// cogwheel:policies",
 			lineFn: func(name, _ string) string {
 				return fmt.Sprintf("authz.Policy[*models.%s](policies.%s{})", model(name), name)
 			},
-			imports: []string{"github.com/isurutmv/torque/authz", "MODULE/app/models", "MODULE/app/policies"},
+			imports: []string{"github.com/isurutmv/cogwheel/authz", "MODULE/app/models", "MODULE/app/policies"},
 		},
 	})
 }
@@ -453,8 +453,8 @@ type makeAuthCommand struct{}
 
 // authRegistrations are the lines make:auth adds to existing files.
 var authRegistrations = []struct{ file, marker, line string }{
-	{"routes/web.go", "// torque:routes", "Auth(r)"},
-	{"resources/views/layouts/app.html", "{{/* torque:nav */}}", `{{template "partials/auth-nav" .}}`},
+	{"routes/web.go", "// cogwheel:routes", "Auth(r)"},
+	{"resources/views/layouts/app.html", "{{/* cogwheel:nav */}}", `{{template "partials/auth-nav" .}}`},
 }
 
 // writeAuthKit writes the make:auth files into a project, those include
@@ -535,7 +535,7 @@ func (*makeAuthCommand) Handle(c *console.Context) error {
 		}
 	}
 	c.Println("")
-	c.Info("Authentication scaffolding added. Run %s, then open %s.", c.Bold("torque migrate"), c.Bold("/register"))
+	c.Info("Authentication scaffolding added. Run %s, then open %s.", c.Bold("cogwheel migrate"), c.Bold("/register"))
 	c.Println("Verification and password reset links are written to the log until mail is set up.")
 	c.Println("Tests: %s", c.Bold("go test ./tests"))
 	return nil
@@ -552,7 +552,7 @@ func (*makeJobCommand) Description() string { return "Create a new queued job" }
 func (*makeJobCommand) Handle(c *console.Context) error {
 	return generate(c, genSpec{
 		kind: "Job", dir: "app/jobs", stub: "job",
-		register: &registration{file: "app/jobs/jobs.go", marker: "// torque:jobs", line: "&%s{},"},
+		register: &registration{file: "app/jobs/jobs.go", marker: "// cogwheel:jobs", line: "&%s{},"},
 	})
 }
 
@@ -584,7 +584,7 @@ func (*makeListenerCommand) Handle(c *console.Context) error {
 		return fmt.Errorf("name the event: --event=UserRegistered")
 	}
 	queued := c.Flag("queued")
-	imports := []string{"github.com/isurutmv/torque/event", "MODULE/app/listeners"}
+	imports := []string{"github.com/isurutmv/cogwheel/event", "MODULE/app/listeners"}
 	if queued {
 		imports = append(imports, "MODULE/app/events") // named in the registration line
 	}
@@ -592,7 +592,7 @@ func (*makeListenerCommand) Handle(c *console.Context) error {
 		kind: "Listener", dir: "app/listeners", stub: "listener",
 		extra: func(string) map[string]any { return map[string]any{"Event": ev, "Queued": queued} },
 		register: &registration{
-			file: "app/providers/event_service_provider.go", marker: "// torque:listeners",
+			file: "app/providers/event_service_provider.go", marker: "// cogwheel:listeners",
 			lineFn: func(name, _ string) string {
 				if queued {
 					return fmt.Sprintf("event.ListenQueued[events.%s](&listeners.%s{})", ev, name)
@@ -615,6 +615,6 @@ func (*makeNotificationCommand) Description() string { return "Create a new noti
 func (*makeNotificationCommand) Handle(c *console.Context) error {
 	return generate(c, genSpec{
 		kind: "Notification", dir: "app/notifications", stub: "notification",
-		register: &registration{file: "app/notifications/notifications.go", marker: "// torque:notifications", line: "&%s{},"},
+		register: &registration{file: "app/notifications/notifications.go", marker: "// cogwheel:notifications", line: "&%s{},"},
 	})
 }

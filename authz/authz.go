@@ -22,8 +22,8 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Result is a Before hook's answer.

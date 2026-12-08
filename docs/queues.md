@@ -5,7 +5,7 @@ resizing images, calling other services, generating reports.
 
 ## Jobs
 
-A job is a struct with a `Handle` method. `torque make:job SendWelcomeEmail`
+A job is a struct with a `Handle` method. `cogwheel make:job SendWelcomeEmail`
 creates one in `app/jobs` and registers it in `app/jobs/jobs.go`:
 
 ```go
@@ -43,9 +43,9 @@ queue.DispatchSync(ctx, job) // run now, in this goroutine
 ## Running workers
 
 ```bash
-torque queue:work
-torque queue:work --queue=high,default --concurrency=4
-torque queue:work redis --tries=3 --backoff=10,60,300 --timeout=120
+cogwheel queue:work
+cogwheel queue:work --queue=high,default --concurrency=4
+cogwheel queue:work redis --tries=3 --backoff=10,60,300 --timeout=120
 ```
 
 | Option | Default | |
@@ -61,7 +61,7 @@ torque queue:work redis --tries=3 --backoff=10,60,300 --timeout=120
 On Ctrl+C or SIGTERM the worker stops taking jobs and waits for the running
 ones to finish, so deploys don't cut jobs off. Run workers under a process
 manager (systemd, Supervisor, a container platform) so they restart after a
-crash or a deploy. `torque dev` starts one for you.
+crash or a deploy. `cogwheel dev` starts one for you.
 
 ## Connections
 
@@ -69,7 +69,7 @@ crash or a deploy. `torque dev` starts one for you.
 
 | Driver | |
 |---|---|
-| `database` (default) | a `jobs` table; new projects create it (`torque make:queue-table` for older ones). Workers take jobs with `SELECT ... FOR UPDATE SKIP LOCKED` on PostgreSQL and MySQL |
+| `database` (default) | a `jobs` table; new projects create it (`cogwheel make:queue-table` for older ones). Workers take jobs with `SELECT ... FOR UPDATE SKIP LOCKED` on PostgreSQL and MySQL |
 | `redis` | [Redis](redis.md) lists, with sorted sets for delayed and reserved jobs |
 | `sync` | runs jobs as they are dispatched; `Dispatch` returns the job's error. For tests and local scripts |
 | `memory` | this process only; jobs are lost on restart |
@@ -101,11 +101,11 @@ func (j *SendWelcomeEmail) Failed(ctx context.Context, err error) { /* alert som
 Jobs that fail for good go to the `failed_jobs` table:
 
 ```bash
-torque queue:failed            # list them
-torque queue:retry 5f3c...     # push one back (or: all)
-torque queue:forget 5f3c...    # delete one
-torque queue:flush             # delete them all
-torque queue:clear --queue=emails   # delete the jobs waiting on a queue
+cogwheel queue:failed            # list them
+cogwheel queue:retry 5f3c...     # push one back (or: all)
+cogwheel queue:forget 5f3c...    # delete one
+cogwheel queue:flush             # delete them all
+cogwheel queue:clear --queue=emails   # delete the jobs waiting on a queue
 ```
 
 ## Chains

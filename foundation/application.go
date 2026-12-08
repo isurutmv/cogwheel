@@ -1,4 +1,4 @@
-// Package foundation ties Torque together: configuration, the service container,
+// Package foundation ties Cogwheel together: configuration, the service container,
 // logging, the router, service providers and the server lifecycle.
 //
 // A project's bootstrap/app.go configures the application:
@@ -32,13 +32,14 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/http/middleware"
-	"github.com/isurutmv/torque/logging"
-	"github.com/isurutmv/torque/schedule"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/http/middleware"
+	"github.com/isurutmv/cogwheel/logging"
+	"github.com/isurutmv/cogwheel/schedule"
 )
 
 // Provider registers services in the container. Register runs for every provider
@@ -88,7 +89,7 @@ type Routing struct {
 	Public fs.FS
 }
 
-// Application is a Torque application.
+// Application is a Cogwheel application.
 type Application struct {
 	webMiddleware []http.Middleware
 	config        Config
@@ -111,6 +112,8 @@ type Application struct {
 	bootErr      error
 	shutdownOnce sync.Once
 	shutdownErr  error
+
+	maint maintenanceState
 }
 
 // New creates an application. It does no I/O; call Boot or Run to start it.
@@ -251,7 +254,10 @@ func (a *Application) boot() error {
 		r.Use(expectJSONUnder(apiPrefix))
 	}
 	if !a.noDefaultMW {
-		r.Use(middleware.RequestID(), middleware.Logger(a.logger), middleware.Recover())
+		r.Use(middleware.RequestID(), middleware.Logger(a.logger), middleware.Recover(), a.maintenanceMiddleware)
+		if n := a.config.Server.MaxBodyBytes; n > 0 {
+			r.Use(middleware.BodyLimit(n))
+		}
 	}
 	r.Use(a.middleware...)
 
@@ -322,18 +328,31 @@ func (a *Application) Serve(ctx context.Context) error {
 	if err := a.Boot(); err != nil {
 		return err
 	}
-	var lc net.ListenConfig
-	ln, err := lc.Listen(ctx, "tcp", a.config.Server.Addr)
+	// A socket handed over by the process this one replaces (a zero-downtime
+	// restart), or by systemd socket activation.
+	ln, err := inheritedListener()
 	if err != nil {
-		return fmt.Errorf("foundation: listen on %s: %w", a.config.Server.Addr, err)
+		return err
 	}
-	return a.ServeListener(ctx, ln)
+	if ln == nil {
+		var lc net.ListenConfig
+		if ln, err = lc.Listen(ctx, "tcp", a.config.Server.Addr); err != nil {
+			return fmt.Errorf("foundation: listen on %s: %w", a.config.Server.Addr, err)
+		}
+	}
+	return a.serve(ctx, ln, true)
 }
 
 // ServeListener serves HTTP on ln until ctx is cancelled, then stops accepting
 // connections, waits for in-flight requests (up to ShutdownTimeout) and runs
 // shutdown hooks.
 func (a *Application) ServeListener(ctx context.Context, ln net.Listener) error {
+	return a.serve(ctx, ln, false)
+}
+
+// serve serves on ln; with restarts, SIGHUP starts a new copy of the program
+// on the same socket and this one shuts down once it serves.
+func (a *Application) serve(ctx context.Context, ln net.Listener, restarts bool) error {
 	if err := a.Boot(); err != nil {
 		ln.Close()
 		return err
@@ -362,15 +381,36 @@ func (a *Application) ServeListener(ctx context.Context, ln net.Listener) error 
 			errCh <- srv.Serve(ln)
 		}
 	}()
-	a.logger.Info(a.config.Name+" is running", "url", scheme+"://"+displayAddr(ln.Addr()), "env", a.config.Env, "debug", a.config.Debug)
+	a.logger.Info(a.config.Name+" is running", "url", scheme+"://"+displayAddr(ln.Addr()), "env", a.config.Env,
+		"debug", a.config.Debug, "pid", os.Getpid())
+	signalReady()
 
-	select {
-	case err := <-errCh:
-		if errors.Is(err, nethttp.ErrServerClosed) {
-			err = nil
+	var hup <-chan os.Signal
+	if restarts {
+		var stop func()
+		hup, stop = reloadSignals()
+		defer stop()
+	}
+wait:
+	for {
+		select {
+		case err := <-errCh:
+			if errors.Is(err, nethttp.ErrServerClosed) {
+				err = nil
+			}
+			return errors.Join(err, a.Shutdown(context.Background()))
+		case <-ctx.Done():
+			break wait
+		case <-hup:
+			a.logger.Info("restarting: starting the new process")
+			pid, err := handOver(ln, 60*time.Second)
+			if err != nil {
+				a.logger.Error("restart failed; still serving", "error", err)
+				continue
+			}
+			a.logger.Info("restarted: the new process serves; finishing requests", "pid", pid)
+			break wait
 		}
-		return errors.Join(err, a.Shutdown(context.Background()))
-	case <-ctx.Done():
 	}
 
 	a.logger.Info("shutting down", "timeout", sc.ShutdownTimeout)

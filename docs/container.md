@@ -4,7 +4,7 @@ The container holds your application's services and builds them on demand. Bindi
 are keyed by Go type, so lookups are type-safe and need no casting.
 
 ```go
-import "github.com/isurutmv/torque/container"
+import "github.com/isurutmv/cogwheel/container"
 
 c := app.Container()
 

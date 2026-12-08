@@ -3,11 +3,11 @@ package seeders
 import (
 	"context"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/fake"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/fake"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
-	"github.com/isurutmv/torque/examples/blog/database/factories"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/database/factories"
 )
 
 // BlogSeeder creates authors (one you can log in as), tagged posts and comments.
@@ -23,9 +23,9 @@ func (BlogSeeder) Run(ctx context.Context, db *database.DB) error {
 		}
 		tagIDs = append(tagIDs, tag.ID)
 	}
-	// A known account to log in with: demo@example.com / password.
+	// A known account to log in with, an administrator: demo@example.com / password.
 	demo, err := factories.User().State(func(u *models.User) {
-		u.Name, u.Email = "Demo Author", "demo@example.com"
+		u.Name, u.Email, u.IsAdmin = "Demo Author", "demo@example.com", true
 	}).Create(ctx)
 	if err != nil {
 		return err

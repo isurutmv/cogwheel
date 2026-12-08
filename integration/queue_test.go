@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/schema"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/queue/queuetest"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/schema"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/queue/queuetest"
 )
 
-// createQueueTables mirrors the migration of torque make:queue-table.
+// createQueueTables mirrors the migration of cogwheel make:queue-table.
 func createQueueTables(t *testing.T, s *schema.Builder) {
 	t.Helper()
 	must(t, s.Create("jobs", func(t *schema.Blueprint) {

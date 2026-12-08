@@ -12,9 +12,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/view"
 )
 
 func views() fstest.MapFS {

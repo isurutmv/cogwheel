@@ -12,6 +12,7 @@ package redis
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha1" //nolint:gosec // Redis names scripts by their SHA-1
 	"crypto/tls"
@@ -365,7 +366,20 @@ func readLine(r *bufio.Reader) (string, error) {
 	return line[:len(line)-2], nil
 }
 
-func readReply(r *bufio.Reader) (any, error) {
+// Limits on what a reply may claim, so a broken or hostile server can't make
+// the client allocate without bound: Redis's own maximum bulk length, and a
+// nesting depth no real reply reaches.
+const (
+	maxBulkLen    = 512 << 20
+	maxReplyDepth = 64
+)
+
+func readReply(r *bufio.Reader) (any, error) { return readReplyDepth(r, 0) }
+
+func readReplyDepth(r *bufio.Reader, depth int) (any, error) {
+	if depth > maxReplyDepth {
+		return nil, errors.New("redis: reply nested too deeply")
+	}
 	line, err := readLine(r)
 	if err != nil {
 		return nil, err
@@ -388,11 +402,16 @@ func readReply(r *bufio.Reader) (any, error) {
 		if n < 0 {
 			return nil, nil
 		}
-		buf := make([]byte, n+2)
-		if _, err := io.ReadFull(r, buf); err != nil {
+		if n > maxBulkLen {
+			return nil, fmt.Errorf("redis: bulk reply of %d bytes is over the 512 MB limit", n)
+		}
+		// Grow the buffer as the data arrives rather than trusting the length.
+		var b bytes.Buffer
+		b.Grow(min(n+2, 64<<10))
+		if _, err := io.CopyN(&b, r, int64(n)+2); err != nil {
 			return nil, err
 		}
-		return string(buf[:n]), nil
+		return string(b.Bytes()[:n]), nil
 	case '*':
 		n, err := strconv.Atoi(line[1:])
 		if err != nil {
@@ -401,10 +420,10 @@ func readReply(r *bufio.Reader) (any, error) {
 		if n < 0 {
 			return nil, nil
 		}
-		out := make([]any, n)
+		out := make([]any, 0, min(n, 1024))
 		var firstErr error
-		for i := range out {
-			v, err := readReply(r)
+		for range n {
+			v, err := readReplyDepth(r, depth+1)
 			var re Error
 			if err != nil && !errors.As(err, &re) {
 				return nil, err
@@ -412,7 +431,7 @@ func readReply(r *bufio.Reader) (any, error) {
 			if err != nil && firstErr == nil {
 				firstErr = err // e.g. one failed command in EXEC; keep reading
 			}
-			out[i] = v
+			out = append(out, v)
 		}
 		return out, firstErr
 	}

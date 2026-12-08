@@ -1,0 +1,28 @@
+# [[.Name]]: queue workers. Made by `cogwheel make:systemd`.
+# On stop they finish the jobs they are running first (up to TimeoutStopSec).
+# After a deploy: sudo systemctl restart [[.Package]]-worker
+
+[Unit]
+Description=[[.Name]] queue worker
+After=network-online.target [[.Package]].service
+
+[Service]
+Type=simple
+User=[[.User]]
+Group=[[.User]]
+WorkingDirectory=[[.Dir]]
+EnvironmentFile=[[.Dir]]/.env
+ExecStart=[[.Dir]]/app queue:work --concurrency=4 --tries=3
+KillSignal=SIGTERM
+TimeoutStopSec=300
+Restart=always
+RestartSec=2
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=[[.Dir]]/storage [[.Dir]]/database
+
+[Install]
+WantedBy=multi-user.target

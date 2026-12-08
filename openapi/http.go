@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // ScalarScript is the API reference viewer the docs page loads, from a CDN.
@@ -14,7 +14,7 @@ const ScalarScript = "https://cdn.jsdelivr.net/npm/@scalar/api-reference"
 // UIConfig configures the docs page.
 type UIConfig struct {
 	Config
-	// Prefix is where the routes go (default "/_torque").
+	// Prefix is where the routes go (default "/_cogwheel").
 	Prefix string
 	// Script is the viewer's script URL (default ScalarScript).
 	Script string
@@ -41,7 +41,7 @@ var page = template.Must(template.New("docs").Parse(`<!DOCTYPE html>
 func Routes(r *http.Router, cfg UIConfig) {
 	prefix := strings.TrimRight(cfg.Prefix, "/")
 	if prefix == "" {
-		prefix = "/_torque"
+		prefix = "/_cogwheel"
 	}
 	script := cfg.Script
 	if script == "" {

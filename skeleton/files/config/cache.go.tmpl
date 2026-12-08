@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/env"
 )
 
 // Cache lists the cache stores; CACHE_STORE picks the default.

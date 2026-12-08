@@ -1,55 +1,61 @@
 # Blog example
 
-A blog built with Torque: users, posts, comments and tags, as server-rendered
+A blog built with Cogwheel: users, posts, comments and tags, as server-rendered
 pages and a JSON API. It shows typed ORM queries, eager loading, soft deletes,
 offset and cursor pagination, a transaction around creating a post with its
 tags, forms with validation, translations, and authentication: accounts from
-`torque make:auth`, a policy that lets only authors change their posts, and API
+`cogwheel make:auth`, a policy that lets only authors change their posts, and API
 tokens for writing through the API. New users get a welcome email from the
-queue, and the scheduler emails a daily report. It runs unchanged on SQLite,
-PostgreSQL and MySQL.
+queue, and the scheduler emails a daily report. Administrators get an admin
+area (`/admin`) to publish, unpublish and delete any post and to manage
+accounts, behind an `admin` gate. It runs unchanged on SQLite, PostgreSQL and
+MySQL.
 
 It was generated with the CLI:
 
 ```bash
-torque new blog
-torque make:model Post -m -f
-torque make:model Comment -m -f
-torque make:model Tag -m
-torque make:migration create_post_tag_table
-torque make:controller Api/PostController --api
-torque make:controller Api/CommentController
-torque make:auth
-torque make:policy PostPolicy
-torque make:event UserRegistered
-torque make:listener SendWelcomeEmail --event=UserRegistered --queued
-torque make:command DailyReport --command=blog:report
-torque make:notification DailyReport
+cogwheel new blog
+cogwheel make:model Post -m -f
+cogwheel make:model Comment -m -f
+cogwheel make:model Tag -m
+cogwheel make:migration create_post_tag_table
+cogwheel make:controller Api/PostController --api
+cogwheel make:controller Api/CommentController
+cogwheel make:auth
+cogwheel make:policy PostPolicy
+cogwheel make:event UserRegistered
+cogwheel make:listener SendWelcomeEmail --event=UserRegistered --queued
+cogwheel make:command DailyReport --command=blog:report
+cogwheel make:notification DailyReport
+cogwheel make:migration add_is_admin_to_users_table
+cogwheel make:command MakeAdmin
 ```
 
 ## Run it
 
 ```bash
 cp .env.example .env
-torque key:generate
-torque migrate --seed
-torque dev
+cogwheel key:generate
+cogwheel migrate --seed
+cogwheel dev
 ```
 
 Open http://localhost:8000/posts and log in as `demo@example.com` with the
-password `password`, or register. Emails (the verification link, the welcome
-email sent from the queue) show up at http://localhost:8000/_torque/mail;
-`torque dev` runs the queue worker and the scheduler for you.
+password `password` (an administrator: see http://localhost:8000/admin), or
+register. `cogwheel blog:make-admin you@example.com` makes any account an
+administrator. Emails (the verification link, the welcome
+email sent from the queue) show up at http://localhost:8000/_cogwheel/mail;
+`cogwheel dev` runs the queue worker and the scheduler for you.
 
 ```bash
-torque blog:report --to=you@example.com   # the report the scheduler sends at 08:00
-torque schedule:list
+cogwheel blog:report --to=you@example.com   # the report the scheduler sends at 08:00
+cogwheel schedule:list
 ```
 
 Reading the API is public; writing needs a token:
 
 ```bash
-torque token:create demo@example.com --ability=posts:write
+cogwheel token:create demo@example.com --ability=posts:write
 TOKEN='1|...'   # the token it printed
 
 curl 'localhost:8000/api/posts?tag=go&search=lorem'
@@ -86,5 +92,5 @@ To use PostgreSQL or MySQL, set `DB_CONNECTION` and the `DB_*` settings (or
 
 ```bash
 go test ./...                     # SQLite
-TORQUE_TEST_POSTGRES='postgres://...' TORQUE_TEST_MYSQL='user:pass@tcp(host:3306)/db?parseTime=true' go test ./...
+COGWHEEL_TEST_POSTGRES='postgres://...' COGWHEEL_TEST_MYSQL='user:pass@tcp(host:3306)/db?parseTime=true' go test ./...
 ```

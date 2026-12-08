@@ -1,18 +1,18 @@
 # OpenAPI
 
-Torque describes your API as an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
+Cogwheel describes your API as an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
 document, built from your routes, so clients, code generators and API tools
 always see the API you actually serve.
 
 In development, new projects serve:
 
-- `/_torque/docs`: a browsable reference ([Scalar](https://github.com/scalar/scalar), loaded from a CDN when the page opens)
-- `/_torque/openapi.json`: the document
+- `/_cogwheel/docs`: a browsable reference ([Scalar](https://github.com/scalar/scalar), loaded from a CDN when the page opens)
+- `/_cogwheel/openapi.json`: the document
 
 and `openapi:export` writes it, for CI or publishing:
 
 ```bash
-torque openapi:export --output=openapi.json
+cogwheel openapi:export --output=openapi.json
 ```
 
 ## What it knows by itself

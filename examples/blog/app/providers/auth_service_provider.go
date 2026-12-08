@@ -3,18 +3,18 @@ package providers
 import (
 	"context"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/authz"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/hash"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/authz"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/hash"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/view"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
-	"github.com/isurutmv/torque/examples/blog/app/policies"
-	"github.com/isurutmv/torque/examples/blog/config"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/policies"
+	"github.com/isurutmv/cogwheel/examples/blog/config"
 )
 
 // AuthServiceProvider sets up password hashing, authentication (sessions, API
@@ -59,12 +59,20 @@ func (p *AuthServiceProvider) Register(app *foundation.Application) error {
 	return nil
 }
 
-// Boot registers gates and policies. `torque make:policy` adds policies here.
+// Boot registers gates and policies. `cogwheel make:policy` adds policies here.
 //
 //	authz.Define("view-reports", func(ctx context.Context, user *models.User) bool { ... })
 func (p *AuthServiceProvider) Boot(app *foundation.Application) error {
+	// Administrators use /admin, and may do anything the policies allow authors.
+	authz.Define("admin", func(ctx context.Context, user *models.User) bool { return user.IsAdmin })
+	authz.Before(func(ctx context.Context, u auth.Authenticatable, ability string, args ...any) authz.Result {
+		if user, ok := u.(*models.User); ok && user.IsAdmin {
+			return authz.Allow
+		}
+		return authz.Next
+	})
 	authz.Policy[*models.Post](policies.PostPolicy{})
-	// torque:policies
+	// cogwheel:policies
 	return nil
 }
 

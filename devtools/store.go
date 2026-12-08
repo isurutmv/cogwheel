@@ -37,7 +37,7 @@ const (
 var types = []string{TypeRequest, TypeQuery, TypeJob, TypeMail, TypeLog, TypeCache}
 
 // store keeps the newest entries of each type, in memory and, with a file,
-// across restarts (torque dev restarts the app on every change).
+// across restarts (cogwheel dev restarts the app on every change).
 type store struct {
 	mu       sync.Mutex
 	next     int64

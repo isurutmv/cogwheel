@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/isurutmv/torque/container"
+	"github.com/isurutmv/cogwheel/container"
 )
 
 // Context is passed to a command's Handle method. It gives access to arguments and

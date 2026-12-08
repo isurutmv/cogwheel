@@ -1,17 +1,17 @@
 # Starter kits
 
-`torque new --stack=...` creates a project with login, registration, password
+`cogwheel new --stack=...` creates a project with login, registration, password
 reset and email verification already built, plus a small demo: a dashboard of
 notes that updates live in every open tab, through [broadcasting](broadcasting.md).
 Each kit ships with tests for all of it (`go test ./tests`).
 
 ```bash
-torque new blog                  # web: server-rendered templates, no auth pages
-torque new blog --auth           # web, with the auth pages (as `torque make:auth` adds them)
-torque new blog --stack=htmx     # templ components and htmx
-torque new blog --stack=react    # React pages through Inertia
-torque new blog --stack=vue      # Vue pages through Inertia
-torque new blog --stack=api      # a JSON API with token authentication
+cogwheel new blog                  # web: server-rendered templates, no auth pages
+cogwheel new blog --auth           # web, with the auth pages (as `cogwheel make:auth` adds them)
+cogwheel new blog --stack=htmx     # templ components and htmx
+cogwheel new blog --stack=react    # React pages through Inertia
+cogwheel new blog --stack=vue      # Vue pages through Inertia
+cogwheel new blog --stack=api      # a JSON API with token authentication
 ```
 
 All the code is yours: the kits write ordinary controllers, routes and views
@@ -20,14 +20,14 @@ into the project, with nothing hidden in the framework.
 | Kit | Pages | Forms and updates | Build step |
 |---|---|---|---|
 | `web --auth` | `html/template` views in `resources/views` | full page loads | none |
-| `htmx` | templ components in `views/` | htmx swaps, `hx-boost` | `templ generate` (run for you by `torque dev` and `torque build`) |
-| `react`, `vue` | components in `resources/js/Pages` | Inertia visits | Vite (`torque dev` runs it) |
+| `htmx` | templ components in `views/` | htmx swaps, `hx-boost` | `templ generate` (run for you by `cogwheel dev` and `cogwheel build`) |
+| `react`, `vue` | components in `resources/js/Pages` | Inertia visits | Vite (`cogwheel dev` runs it) |
 | `api` | none: JSON under `/api` | bearer tokens | none |
 
 ## web
 
 The default skeleton. `--auth` adds the same files as running
-`torque make:auth` in a new project: controllers in `app/http/controllers`,
+`cogwheel make:auth` in a new project: controllers in `app/http/controllers`,
 form requests in `app/http/requests`, routes in `routes/auth.go`, views in
 `resources/views/auth` and tests in `tests/`.
 
@@ -37,7 +37,7 @@ Pages are [templ](https://templ.guide) components in `views/`: `layout.templ`
 (the page shell, which sends the CSRF token with every htmx request),
 `auth.templ` and `dashboard.templ`. The project lists templ as a tool in
 `go.mod`, so `go tool templ generate` works without installing anything, and
-`torque dev` regenerates the components when you edit them.
+`cogwheel dev` regenerates the components when you edit them.
 
 `hx-boost` on the body turns links and forms into page swaps without full
 reloads. The dashboard adds and deletes notes with `hx-post` and `hx-delete`,
@@ -53,9 +53,9 @@ props with every page: the logged-in user (`auth.user`), the flash message,
 validation errors and the broadcasting key. The root HTML page is
 `resources/views/app.html`.
 
-`torque new` runs `npm install` (skip it with `--no-npm`). `torque dev` starts
+`cogwheel new` runs `npm install` (skip it with `--no-npm`). `cogwheel dev` starts
 Vite next to the Go server, with hot module replacement; `npm run build`
-writes the production assets to `public/build`, which `torque build` embeds.
+writes the production assets to `public/build`, which `cogwheel build` embeds.
 
 ## API
 

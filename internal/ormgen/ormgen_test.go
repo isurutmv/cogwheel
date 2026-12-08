@@ -16,7 +16,7 @@ func writePkg(t *testing.T, src string) string {
 	return dir
 }
 
-const prelude = "package models\n\nimport (\n\t\"time\"\n\n\t\"github.com/isurutmv/torque/orm\"\n)\n\nvar _ time.Time\n\n"
+const prelude = "package models\n\nimport (\n\t\"time\"\n\n\t\"github.com/isurutmv/cogwheel/orm\"\n)\n\nvar _ time.Time\n\n"
 
 func TestGenerateWritesAndCleans(t *testing.T) {
 	dir := writePkg(t, prelude+`
@@ -81,7 +81,7 @@ type Post struct { orm.Model }`,
 		"needs a pointer": `type User struct { orm.Model; Profile Profile ` + "`orm:\"hasOne\"`" + ` }
 type Profile struct { orm.Model; UserID int64 }`,
 		"no model declares": `type Comment struct { orm.Model; ThingID int64; ThingType string; Thing any ` + "`orm:\"morphTo\"`" + ` }`,
-		"has no \"id\" column": `//torque:model
+		"has no \"id\" column": `//cogwheel:model
 type Setting struct { Name string }`,
 	}
 	for want, body := range cases {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // GzipConfig configures Gzip.

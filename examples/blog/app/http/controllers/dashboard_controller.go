@@ -1,6 +1,6 @@
 package controllers
 
-import "github.com/isurutmv/torque/http"
+import "github.com/isurutmv/cogwheel/http"
 
 // DashboardController shows the page users land on after logging in.
 type DashboardController struct{}

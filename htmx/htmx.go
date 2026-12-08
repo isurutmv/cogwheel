@@ -16,7 +16,7 @@ import (
 	"encoding/json"
 	"net/url"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // ---- request -------------------------------------------------------------------------

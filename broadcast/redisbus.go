@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/isurutmv/torque/redis"
+	"github.com/isurutmv/cogwheel/redis"
 )
 
 // RedisBus publishes events through Redis pub/sub, so every server delivers

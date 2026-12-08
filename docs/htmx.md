@@ -2,7 +2,7 @@
 
 [htmx](https://htmx.org) updates parts of a page with HTML from the server:
 the server renders, the browser swaps. The `htmx` package helps handlers answer
-its requests. The `torque new --stack=htmx` starter kit is built on it.
+its requests. The `cogwheel new --stack=htmx` starter kit is built on it.
 
 ## Rendering part of a page
 

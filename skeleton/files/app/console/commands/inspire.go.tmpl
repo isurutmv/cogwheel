@@ -4,7 +4,7 @@ package commands
 import (
 	"math/rand/v2"
 
-	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/cogwheel/console"
 )
 
 // Inspire prints a quote: ./app inspire

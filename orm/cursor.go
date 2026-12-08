@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 type cursorError struct{}

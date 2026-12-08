@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // CORSConfig configures cross-origin resource sharing.
