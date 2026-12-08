@@ -303,6 +303,13 @@ func (m *Manager) Disk(name string) (*Storage, error) {
 	return s, nil
 }
 
+// Set replaces a disk, such as with a temporary one in tests.
+func (m *Manager) Set(name string, s *Storage) {
+	m.mu.Lock()
+	m.disks[name] = s
+	m.mu.Unlock()
+}
+
 // MustDisk is Disk that panics.
 func (m *Manager) MustDisk(name string) *Storage {
 	d, err := m.Disk(name)
