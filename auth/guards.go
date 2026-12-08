@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/session"
 )
@@ -31,6 +32,22 @@ func cachedUser(c *http.Context, guard string) (Authenticatable, bool) {
 }
 
 func cacheUser(c *http.Context, guard string, u Authenticatable) { c.Set(userKey+guard, cached{u}) }
+
+// SetUser makes u the request's user for the named guards (every guard when
+// none are named) without touching the session or tokens: the test client's
+// ActingAs uses it.
+func SetUser(c *http.Context, u Authenticatable, guards ...string) {
+	if len(guards) == 0 {
+		if m := Default(); m != nil {
+			for name := range m.guards {
+				guards = append(guards, name)
+			}
+		}
+	}
+	for _, g := range guards {
+		cacheUser(c, g, u)
+	}
+}
 
 // ---- session ------------------------------------------------------------------------
 
@@ -273,7 +290,7 @@ func (m *Manager) CreateToken(ctx context.Context, u Authenticatable, name strin
 	}
 	secret := randomToken(20)
 	abil, _ := json.Marshal(abilities)
-	now := time.Now().UTC().Truncate(time.Second)
+	now := clock.Now().UTC().Truncate(time.Second)
 	row := map[string]any{
 		"user_id": fmt.Sprint(u.AuthID()), "name": name, "token": sha256Hex(secret),
 		"abilities": string(abil), "created_at": now, "updated_at": now,
@@ -381,7 +398,7 @@ func (g *TokenGuard) resolve(c *http.Context) (Authenticatable, *Token, error) {
 	if subtle.ConstantTimeCompare([]byte(row.Token), []byte(sha256Hex(secret))) != 1 {
 		return nil, nil, nil
 	}
-	if row.ExpiresAt != nil && time.Now().After(*row.ExpiresAt) {
+	if row.ExpiresAt != nil && clock.Now().After(*row.ExpiresAt) {
 		return nil, nil, nil
 	}
 	u, err := g.m.o.Provider.ByID(c, row.UserID)
@@ -391,7 +408,7 @@ func (g *TokenGuard) resolve(c *http.Context) (Authenticatable, *Token, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	now := time.Now().UTC().Truncate(time.Second)
+	now := clock.Now().UTC().Truncate(time.Second)
 	if row.LastUsedAt == nil || now.Sub(*row.LastUsedAt) > time.Minute {
 		_, _ = db.Table(g.m.o.TokensTable).Where("id", id).Update(c, map[string]any{"last_used_at": now})
 	}

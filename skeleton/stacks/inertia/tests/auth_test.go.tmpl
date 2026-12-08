@@ -1,107 +1,90 @@
 package tests
 
 import (
-	"context"
-	"net/url"
-	"strconv"
+	"fmt"
+	"strings"
 	"testing"
+
+	"github.com/isurutmv/torque/apptest"
 
 	"[[.Module]]/database/factories"
 )
 
+// The client makes requests as Inertia's does: JSON page objects, form data
+// sent as JSON, and redirects back when validation fails.
+
 func TestRegistrationAndEmailVerification(t *testing.T) {
-	a := newApp(t)
-	b := a.browser()
-	assertComponent(t, b.get("/register"), "Auth/Register")
+	app := newApp(t)
+	mails := app.FakeMail()
+	app.Inertia()
 
-	p := b.visit("POST", "/register", map[string]any{"name": "Ann", "email": "ann@example.com", "password": "short", "password_confirmation": "nope"})
-	assertRedirect(t, p, "/register")
-	p = b.visit("GET", "/register", nil)
-	if errorsOf(p)["password"] != "The password field must be at least 8 characters." {
-		t.Fatalf("errors = %v", p.Props["errors"])
-	}
+	app.Get("/register").AssertInertia("Auth/Register")
+	app.PostJSON("/register", apptest.JSON{"name": "Ann", "email": "ann@example.com", "password": "short", "password_confirmation": "nope"}).
+		AssertRedirect("/register").
+		AssertInvalid("password")
+	app.Get("/register").AssertInertia("Auth/Register", "errors.password", "The password field must be at least 8 characters.")
 
-	p = b.visit("POST", "/register", map[string]any{"name": "Ann", "email": "Ann@Example.com", "password": "correct horse", "password_confirmation": "correct horse"})
-	assertRedirect(t, p, "/dashboard")
-	assertRedirect(t, b.visit("GET", "/dashboard", nil), "/verify-email")
-	p = b.visit("GET", "/verify-email", nil)
-	assertComponent(t, p, "Auth/VerifyEmail")
-	if p.Props["email"] != "ann@example.com" {
-		t.Errorf("email prop = %v", p.Props["email"])
-	}
-	b.visit("GET", a.links.last(t), nil)
-	p = b.visit("GET", "/dashboard", nil)
-	assertComponent(t, p, "Dashboard")
-	user := p.Props["auth"].(map[string]any)["user"].(map[string]any)
-	if user["name"] != "Ann" || user["verified"] != true {
-		t.Errorf("auth.user = %v", user)
-	}
+	app.PostJSON("/register", apptest.JSON{"name": "Ann", "email": "Ann@Example.com", "password": "correct horse", "password_confirmation": "correct horse"}).
+		AssertRedirect("/dashboard")
+	app.Get("/dashboard").AssertRedirect("/verify-email")
+	app.Get("/verify-email").AssertInertia("Auth/VerifyEmail", "email", "ann@example.com")
+
+	link := apptest.LinkIn(mails.AssertSent(apptest.To("ann@example.com"), apptest.Subject("Verify")), "/verify-email/")
+	app.Get(link).AssertRedirect("/dashboard")
+	app.Get("/dashboard").AssertInertia("Dashboard", "auth.user.name", "Ann", "auth.user.verified", true)
 }
 
 func TestLoginAndLogout(t *testing.T) {
-	a := newApp(t)
-	user := factories.User().MustCreate(context.Background())
-	b := a.browser()
-	assertRedirect(t, b.get("/dashboard"), "/login")
-	b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "wrong"})
-	if p := b.visit("GET", "/login", nil); errorsOf(p)["email"] != "These credentials do not match our records." {
-		t.Fatalf("errors = %v", p.Props["errors"])
-	}
-	assertRedirect(t, b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "password"}), "/dashboard")
-	assertComponent(t, b.visit("GET", "/dashboard", nil), "Dashboard")
+	app := newApp(t)
+	user := factories.User().MustCreate(app)
+	app.Inertia()
+
+	app.Get("/dashboard").AssertRedirect("/login")
+	app.Get("/login").AssertInertia("Auth/Login")
+	app.PostJSON("/login", apptest.JSON{"email": user.Email, "password": "wrong"}).
+		AssertInvalidMessage("email", "These credentials do not match our records.")
+	app.PostJSON("/login", apptest.JSON{"email": user.Email, "password": "password"}).AssertRedirect("/dashboard")
+	app.Get("/dashboard").AssertInertia("Dashboard", "auth.user.email", user.Email)
+
 	// Logging out reloads the whole page.
-	if p := b.visit("POST", "/logout", map[string]any{}); p.Code != 409 || p.Location != "/" {
-		t.Errorf("logout = %d %q", p.Code, p.Location)
-	}
-	assertRedirect(t, b.visit("GET", "/dashboard", nil), "/login")
+	app.PostJSON("/logout", apptest.JSON{}).AssertStatus(409).AssertHeader("X-Inertia-Location", "/")
+	app.Get("/dashboard").AssertRedirect("/login")
 }
 
 func TestPasswordReset(t *testing.T) {
-	a := newApp(t)
-	user := factories.User().MustCreate(context.Background())
-	b := a.browser()
-	b.get("/forgot-password")
-	assertRedirect(t, b.visit("POST", "/forgot-password", map[string]any{"email": user.Email}), "/forgot-password")
-	p := b.visit("GET", "/forgot-password", nil)
-	if p.Props["flash"].(map[string]any)["status"] == "" {
-		t.Error("no status message")
-	}
-	link := a.links.last(t)
-	p = b.visit("GET", link, nil)
-	assertComponent(t, p, "Auth/ResetPassword")
-	u, _ := url.Parse(link)
-	token := u.Path[len("/reset-password/"):]
-	if p.Props["token"] != token || p.Props["email"] != user.Email {
-		t.Errorf("reset props = %v", p.Props)
-	}
-	assertRedirect(t, b.visit("POST", "/reset-password", map[string]any{"token": token, "email": user.Email,
-		"password": "new password", "password_confirmation": "new password"}), "/login")
-	assertRedirect(t, b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "new password"}), "/dashboard")
+	app := newApp(t)
+	mails := app.FakeMail()
+	user := factories.User().MustCreate(app)
+	app.Inertia()
+
+	app.Get("/forgot-password").AssertInertia("Auth/ForgotPassword")
+	app.PostJSON("/forgot-password", apptest.JSON{"email": user.Email}).AssertRedirect("/forgot-password")
+	app.Get("/forgot-password").AssertInertia("Auth/ForgotPassword",
+		"flash.status", "If that address has an account, we have emailed it a password reset link.")
+
+	link := apptest.LinkIn(mails.AssertSent(apptest.To(user.Email), apptest.Subject("Reset")), "/reset-password/")
+	token := strings.TrimPrefix(strings.Split(link, "?")[0], "/reset-password/")
+	app.Get(link).AssertInertia("Auth/ResetPassword", "token", token, "email", user.Email)
+
+	app.PostJSON("/reset-password", apptest.JSON{"token": token, "email": user.Email,
+		"password": "new password", "password_confirmation": "new password"}).AssertRedirect("/login")
+	app.PostJSON("/login", apptest.JSON{"email": user.Email, "password": "new password"}).AssertRedirect("/dashboard")
 }
 
 func TestNotesDemo(t *testing.T) {
-	a := newApp(t)
-	user := factories.User().MustCreate(context.Background())
-	b := a.browser()
-	b.get("/login")
-	b.visit("POST", "/login", map[string]any{"email": user.Email, "password": "password"})
+	app := newApp(t)
+	user := factories.User().MustCreate(app)
+	app.Inertia().ActingAs(user)
 
-	b.visit("POST", "/notes", map[string]any{"body": ""})
-	if p := b.visit("GET", "/dashboard", nil); errorsOf(p)["body"] == nil {
-		t.Errorf("empty note errors = %v", p.Props["errors"])
-	}
-	assertRedirect(t, b.visit("POST", "/notes", map[string]any{"body": "Buy milk"}), "/dashboard")
-	p := b.visit("GET", "/dashboard", nil)
-	notes := p.Props["notes"].([]any)
-	if len(notes) != 1 || notes[0].(map[string]any)["body"] != "Buy milk" {
-		t.Fatalf("notes = %v", notes)
-	}
-	id := int(notes[0].(map[string]any)["id"].(float64))
+	app.Get("/dashboard").AssertInertia("Dashboard", "notes", []any{})
+	app.PostJSON("/notes", apptest.JSON{"body": ""}).AssertRedirect().AssertInvalid("body")
+	app.PostJSON("/notes", apptest.JSON{"body": "Buy milk"}).AssertRedirect("/dashboard")
+
+	page := app.Get("/dashboard").AssertInertia("Dashboard", "notes.0.body", "Buy milk").Inertia()
+	id := page.Props["notes"].([]any)[0].(map[string]any)["id"]
+
 	// After DELETE the redirect is a 303, so the browser follows with a GET.
-	if p := b.visit("DELETE", "/notes/"+strconv.Itoa(id), nil); p.Code != 303 {
-		t.Errorf("delete = %d", p.Code)
-	}
-	if p := b.visit("GET", "/dashboard", nil); len(p.Props["notes"].([]any)) != 0 {
-		t.Error("note not deleted")
-	}
+	app.DeleteJSON(fmt.Sprintf("/notes/%v", id)).AssertStatus(303)
+	app.Get("/dashboard").AssertInertia("Dashboard", "notes", []any{})
+	app.AssertDatabaseEmpty("notes")
 }

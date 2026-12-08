@@ -1,0 +1,13 @@
+package tests
+
+import "testing"
+
+// A unit test: plain Go, without booting the application. Tests of a single
+// package usually sit next to its code instead (app/services/billing_test.go).
+
+func Test[[.Subject]](t *testing.T) {
+	got, want := 1+1, 2
+	if got != want {
+		t.Errorf("got %d, want %d", got, want)
+	}
+}

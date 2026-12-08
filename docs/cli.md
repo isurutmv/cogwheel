@@ -103,6 +103,8 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque make:controller Admin/UserController` | a controller in the `admin` package |
 | `torque make:middleware EnsureTokenIsValid` | middleware in `app/http/middleware` |
 | `torque make:request StorePostRequest` | an input struct in `app/http/requests` |
+| `torque make:resource PostResource` | an API resource in `app/http/resources`, listing the model's fields (`--model=` to pick it); see [API resources](api-resources.md) |
+| `torque make:test PostTest` | a test in `tests/` that boots the app (`--unit` for a plain Go test); see [testing](testing.md) |
 | `torque make:auth` | login, registration, password reset and email verification pages, with routes and tests (see [authentication](auth.md#starter-kit)) |
 | `torque make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
 | `torque make:provider BillingServiceProvider` | a provider, registered in `bootstrap/providers.go` |
@@ -182,6 +184,7 @@ Built-in commands:
 | `about` | Show application and environment information (`--json`) |
 | `key:generate` | Write a new `APP_KEY` to `.env` (`--show` prints it; asks before replacing an existing key unless `--force`) |
 | `migrate`, `migrate:*`, `db:*` | Run migrations and seeders; see [migrations](migrations.md#commands) |
+| `openapi:export` | Write the OpenAPI description of the API (`--output=file`); see [OpenAPI](openapi.md) |
 | `list`, `help <command>` | Discover commands and their options |
 
 Writing your own commands is covered in [console commands](console.md).
@@ -217,7 +220,8 @@ blog/
 │   └── lang/                translations (en.json, es.json, es/validation.json...)
 ├── routes/                  web.go, api.go, console.go (the schedule); auth.go after torque make:auth
 ├── storage/                 logs, sessions, framework files (git-ignored)
+├── tests/                   tests that boot the app (go test ./...): main_test.go has newApp
 ├── resources.go             embeds public/, resources/views/ and resources/lang/ into the binary
-├── .env / .env.example
+├── .env / .env.example      (.env.testing: settings for tests, on PostgreSQL and MySQL)
 └── go.mod
 ```

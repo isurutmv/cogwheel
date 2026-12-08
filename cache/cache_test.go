@@ -12,6 +12,7 @@ import (
 
 	"github.com/isurutmv/torque/cache"
 	"github.com/isurutmv/torque/cache/cachetest"
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/redis"
 )
 
@@ -275,5 +276,23 @@ func TestManagerAndDefault(t *testing.T) {
 	_ = cache.Flush(ctx)
 	if ok, _ := cache.Has(ctx, "answer"); ok {
 		t.Error("default flush")
+	}
+}
+
+func TestExpiryFollowsTheClock(t *testing.T) {
+	t.Cleanup(clock.Reset)
+	clock.Freeze()
+	ctx := context.Background()
+	s := cache.NewMemoryStore()
+	if err := s.Put(ctx, "k", []byte("v"), time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	clock.Travel(59 * time.Minute)
+	if _, ok, _ := s.Get(ctx, "k"); !ok {
+		t.Fatal("the entry expired early")
+	}
+	clock.Travel(2 * time.Minute)
+	if _, ok, _ := s.Get(ctx, "k"); ok {
+		t.Fatal("the entry should expire after an hour on the clock")
 	}
 }

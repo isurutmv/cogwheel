@@ -134,6 +134,9 @@ func (s *devServer) run(ctx context.Context) error {
 	c.Println("  %s %s", c.Bold("Torque dev server"), c.Dim(foundation.Version))
 	c.Println("")
 	c.Println("  %s App:       %s", c.Green("➜"), c.Cyan(displayURL(s.addr)))
+	if src, err := os.ReadFile(s.p.path("app", "providers", "infrastructure_service_provider.go")); err == nil && strings.Contains(string(src), "devtools.Install") {
+		c.Println("  %s Dashboard: %s", c.Green("➜"), c.Cyan(strings.TrimRight(displayURL(s.addr), "/")+"/_torque/dashboard"))
+	}
 	c.Println("  %s Watching:  %s", c.Green("➜"), c.Dim(s.p.root))
 	if s.proxy {
 		c.Println("  %s Reload:    %s", c.Green("➜"), c.Dim("browser refreshes on save"))

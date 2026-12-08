@@ -11,9 +11,11 @@ import (
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/i18n"
 	"github.com/isurutmv/torque/ratelimit"
+	"github.com/isurutmv/torque/resource"
 	"github.com/isurutmv/torque/validation"
 
 	"[[.Module]]/app/http/requests"
+	"[[.Module]]/app/http/resources"
 	"[[.Module]]/app/models"
 )
 
@@ -30,7 +32,7 @@ func tokenResponse(c *http.Context, code int, user *models.User, device string) 
 	if err != nil {
 		return err
 	}
-	return c.JSON(code, http.Map{"token": token, "user": user})
+	return c.JSON(code, http.Map{"token": token, "user": resource.Nested(c, user, resources.UserResource{})})
 }
 
 // Register creates an account, emails the verification link and answers with
@@ -95,7 +97,7 @@ func (AuthController) Logout(c *http.Context) error {
 
 // User answers with the logged-in user.
 func (AuthController) User(c *http.Context) error {
-	return c.JSON(http.StatusOK, http.Map{"user": auth.User[*models.User](c)})
+	return c.JSON(http.StatusOK, http.Map{"user": resource.Nested(c, auth.User[*models.User](c), resources.UserResource{})})
 }
 
 // ForgotPassword emails a password reset link. The answer is the same whether

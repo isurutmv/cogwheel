@@ -4,6 +4,8 @@ import (
 	"context"
 	"sync"
 	"time"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 type window struct {
@@ -21,7 +23,7 @@ type MemoryStore struct {
 
 // NewMemoryStore returns an empty memory store.
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{windows: map[string]*window{}, now: time.Now}
+	return &MemoryStore{windows: map[string]*window{}, now: clock.Now}
 }
 
 // sweep drops expired windows now and then, so memory doesn't grow with every

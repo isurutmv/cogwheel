@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 // WorkerOptions configures Work.
@@ -161,6 +163,16 @@ func (m *Manager) run(ctx context.Context, p *Payload, o WorkerOptions) result {
 		Queue: p.Queue, Attempts: p.Attempts, BatchID: p.Batch})
 	jctx, cancel := context.WithTimeout(jctx, timeout)
 	defer cancel()
+	started := time.Now()
+	defer func() {
+		m.mu.Lock()
+		hooks := m.onJob
+		m.mu.Unlock()
+		for _, h := range hooks {
+			h(jctx, JobEvent{Name: p.Job, UUID: p.UUID, Connection: p.Connection, Queue: p.Queue,
+				Attempts: p.Attempts, Duration: time.Since(started), Err: err})
+		}
+	}()
 
 	done := make(chan error, 1)
 	go func() {
@@ -195,7 +207,7 @@ func (m *Manager) process(ctx context.Context, conn string, d Driver, r *Reserve
 	if err := json.Unmarshal(r.Payload, &p); err != nil {
 		m.log().Error("queue: corrupt payload; recorded as failed", "connection", conn, "queue", r.Queue, "error", err)
 		_ = m.failed.Log(ctx, FailedJob{UUID: newUUID(), Connection: conn, Queue: r.Queue, Payload: r.Payload,
-			Exception: err.Error(), FailedAt: time.Now()})
+			Exception: err.Error(), FailedAt: clock.Now()})
 		_ = d.Ack(ctx, r)
 		return
 	}
@@ -266,7 +278,7 @@ func (m *Manager) fail(ctx context.Context, p *Payload, res result) {
 	if p.Connection != "sync" {
 		raw, _ := json.Marshal(p)
 		if err := m.failed.Log(ctx, FailedJob{UUID: p.UUID, Connection: p.Connection, Queue: p.Queue,
-			Payload: raw, Exception: res.err.Error(), FailedAt: time.Now()}); err != nil {
+			Payload: raw, Exception: res.err.Error(), FailedAt: clock.Now()}); err != nil {
 			m.log().Error("queue: recording the failed job failed", "uuid", p.UUID, "error", err)
 		}
 	}

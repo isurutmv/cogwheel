@@ -75,6 +75,11 @@ Route-specific middleware:
 r.Get("/reports", reports.Index).Middleware(cacheFor(time.Minute))
 ```
 
+API versions are groups too: `r.Version("v1", fn)` prefixes the routes with
+`/v1` and their names with `v1.`, and handlers read the version with
+`http.APIVersion(c)`. See [API resources](api-resources.md#versioning), which
+also covers header-based versions and deprecation headers.
+
 ## Named routes and URLs
 
 ```go

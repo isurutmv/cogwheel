@@ -1,0 +1,95 @@
+{
+  "Torque controller action": {
+    "prefix": "taction",
+    "body": [
+      "// ${1:Index} ${2:lists posts}.",
+      "func (ctl ${3:PostController}) ${1:Index}(c *http.Context) error {",
+      "\t$0",
+      "\treturn c.View(\"${4:posts/index}\", http.Map{})",
+      "}"
+    ],
+    "description": "A controller action"
+  },
+  "Torque JSON action": {
+    "prefix": "tjson",
+    "body": [
+      "func (ctl ${1:PostController}) ${2:Show}(c *http.Context) error {",
+      "\t${3:post}, err := models.${4:Posts}.Find(c, c.Param(\"${5:post}\"))",
+      "\tif err != nil {",
+      "\t\treturn err",
+      "\t}",
+      "\treturn resource.One(c, ${3:post}, resources.${6:PostResource}{}).Send()",
+      "}"
+    ],
+    "description": "An API action answering with a resource"
+  },
+  "Torque validated action": {
+    "prefix": "tvalidate",
+    "body": [
+      "var req requests.${1:StorePostRequest}",
+      "if err := c.Validate(&req); err != nil {",
+      "\treturn err",
+      "}",
+      "$0"
+    ],
+    "description": "Validate the request into a request struct"
+  },
+  "Torque route": {
+    "prefix": "troute",
+    "body": ["r.${1|Get,Post,Put,Patch,Delete|}(\"${2:/posts}\", ${3:controllers.PostController{\\}.Index}).Name(\"${4:posts.index}\")"],
+    "description": "Register a route"
+  },
+  "Torque request struct": {
+    "prefix": "trequest",
+    "body": [
+      "// ${1:StorePostRequest} is the input of ${2:creating a post}.",
+      "type ${1:StorePostRequest} struct {",
+      "\t${3:Title} string `json:\"${4:title}\" form:\"${4:title}\" validate:\"${5:required|max:255}\"`",
+      "}"
+    ],
+    "description": "A request struct with validation rules"
+  },
+  "Torque migration table": {
+    "prefix": "tcreate",
+    "body": [
+      "return s.Create(\"${1:posts}\", func(t *schema.Blueprint) {",
+      "\tt.ID()",
+      "\tt.${2:String}(\"${3:title}\")",
+      "\t$0",
+      "\tt.Timestamps()",
+      "})"
+    ],
+    "description": "Create a table in a migration"
+  },
+  "Torque job": {
+    "prefix": "tjob",
+    "body": [
+      "// ${1:SendReceipt} ${2:emails a receipt}.",
+      "type ${1:SendReceipt} struct {",
+      "\t${3:OrderID} int64 `json:\"${4:order_id}\"`",
+      "}",
+      "",
+      "// Handle implements queue.Job.",
+      "func (j *${1:SendReceipt}) Handle(ctx context.Context) error {",
+      "\t$0",
+      "\treturn nil",
+      "}"
+    ],
+    "description": "A queued job"
+  },
+  "Torque feature test": {
+    "prefix": "ttest",
+    "body": [
+      "func Test${1:CreatingAPost}(t *testing.T) {",
+      "\tapp := newApp(t)",
+      "\tuser := factories.User().MustCreate(app)",
+      "",
+      "\tapp.ActingAs(user).",
+      "\t\t${2:Post}(\"${3:/posts}\", apptest.Form{${4:\"title\": \"Hello\"}}).",
+      "\t\t${5:AssertRedirect(\"/posts/1\")}",
+      "\t$0",
+      "}"
+    ],
+    "description": "A test that makes requests with apptest"
+  }
+}

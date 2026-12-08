@@ -6,7 +6,9 @@ import (
 	"github.com/isurutmv/torque/auth"
 	"github.com/isurutmv/torque/broadcast"
 	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/resource"
 
+	"[[.Module]]/app/http/resources"
 	"[[.Module]]/app/models"
 )
 
@@ -25,15 +27,18 @@ func (NotesController) Index(c *http.Context) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, http.Map{"data": notes})
+	return resource.Many(c, notes, resources.NoteResource{}).Send()
+}
+
+// StoreNoteRequest is a new note.
+type StoreNoteRequest struct {
+	Body string `json:"body" validate:"required|max:500"`
 }
 
 // Store adds a note.
 func (NotesController) Store(c *http.Context) error {
 	user := auth.User[*models.User](c)
-	var in struct {
-		Body string `json:"body" validate:"required|max:500"`
-	}
+	var in StoreNoteRequest
 	if err := c.Validate(&in); err != nil {
 		return err
 	}
@@ -42,7 +47,7 @@ func (NotesController) Store(c *http.Context) error {
 		return err
 	}
 	notesChanged(c, user)
-	return c.JSON(http.StatusCreated, http.Map{"data": note})
+	return resource.One(c, note, resources.NoteResource{}).Send(http.StatusCreated)
 }
 
 // Destroy deletes one of the user's notes.

@@ -1,0 +1,30 @@
+package [[.Package]]
+
+import (
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/resource"
+
+	"[[.Module]]/app/models"
+)
+
+// [[.Name]] is the JSON form of a models.[[.Model]], for API responses:
+//
+//	return resource.One(c, [[.Var]], [[.Ref]]{}).Send()
+//	return resource.Paginated(c, page, [[.Ref]]{}).Send()
+//
+// Only the fields listed here are shown. See docs/api-resources.md.
+type [[.Name]] struct{}
+
+// Transform implements resource.Transformer.
+func ([[.Name]]) Transform(c *http.Context, m *models.[[.Model]]) resource.Map {
+	return resource.Map{
+[[- range .Fields]]
+		[[printf "%q" .Key]]: m.[[.Go]],
+[[- else]]
+		"id": m.ID,
+[[- end]]
+[[- range .Relations]]
+		// [[printf "%q" .Key]]: resource.[[if .Many]]WhenLoadedMany[[else]]WhenLoaded[[end]](c, m.[[.Go]], [[.Target]]Resource{}),
+[[- end]]
+	}
+}

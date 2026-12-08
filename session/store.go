@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 )
 
@@ -46,7 +47,7 @@ func (m *MemoryStore) Read(_ context.Context, id string) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	e, ok := m.data[id]
-	if !ok || time.Now().After(e.expires) {
+	if !ok || clock.Now().After(e.expires) {
 		return nil, nil
 	}
 	return e.data, nil
@@ -56,7 +57,7 @@ func (m *MemoryStore) Read(_ context.Context, id string) ([]byte, error) {
 func (m *MemoryStore) Write(_ context.Context, id string, data []byte, lifetime time.Duration) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.data[id] = memEntry{data: append([]byte(nil), data...), expires: time.Now().Add(lifetime)}
+	m.data[id] = memEntry{data: append([]byte(nil), data...), expires: clock.Now().Add(lifetime)}
 	return nil
 }
 
@@ -72,7 +73,7 @@ func (m *MemoryStore) Destroy(_ context.Context, id string) error {
 func (m *MemoryStore) GC(context.Context, time.Duration) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	now := time.Now()
+	now := clock.Now()
 	for id, e := range m.data {
 		if now.After(e.expires) {
 			delete(m.data, id)
@@ -116,7 +117,7 @@ func (f *FileStore) Read(_ context.Context, id string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if f.lifetime > 0 && time.Since(info.ModTime()) > f.lifetime {
+	if f.lifetime > 0 && clock.Since(info.ModTime()) > f.lifetime {
 		return nil, nil
 	}
 	return os.ReadFile(f.path(id))
@@ -151,7 +152,7 @@ func (f *FileStore) Touch(_ context.Context, id string) error {
 	if !validID(id) {
 		return nil
 	}
-	now := time.Now()
+	now := clock.Now()
 	return os.Chtimes(f.path(id), now, now)
 }
 
@@ -180,7 +181,7 @@ func (f *FileStore) GC(_ context.Context, lifetime time.Duration) error {
 		if e.IsDir() || (!validID(e.Name()) && !strings.HasPrefix(e.Name(), ".tmp-")) {
 			continue // not ours
 		}
-		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > lifetime {
+		if info, err := e.Info(); err == nil && clock.Since(info.ModTime()) > lifetime {
 			_ = os.Remove(filepath.Join(f.dir, e.Name()))
 		}
 	}
@@ -222,7 +223,7 @@ func (d *DatabaseStore) Read(ctx context.Context, id string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d.lifetime > 0 && row.LastActivity < time.Now().Add(-d.lifetime).Unix() {
+	if d.lifetime > 0 && row.LastActivity < clock.Now().Add(-d.lifetime).Unix() {
 		return nil, nil
 	}
 	return []byte(row.Payload), nil
@@ -235,7 +236,7 @@ func (d *DatabaseStore) Write(ctx context.Context, id string, data []byte, _ tim
 		return err
 	}
 	_, err = db.Table(d.table).Upsert(ctx, []database.Map{{
-		"id": id, "payload": string(data), "last_activity": time.Now().Unix(),
+		"id": id, "payload": string(data), "last_activity": clock.Now().Unix(),
 	}}, []string{"id"}, "payload", "last_activity")
 	return err
 }
@@ -246,7 +247,7 @@ func (d *DatabaseStore) Touch(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	_, err = db.Table(d.table).Where("id", id).Update(ctx, database.Map{"last_activity": time.Now().Unix()})
+	_, err = db.Table(d.table).Where("id", id).Update(ctx, database.Map{"last_activity": clock.Now().Unix()})
 	return err
 }
 
@@ -266,6 +267,6 @@ func (d *DatabaseStore) GC(ctx context.Context, lifetime time.Duration) error {
 	if err != nil {
 		return err
 	}
-	_, err = db.Table(d.table).Where("last_activity", "<", time.Now().Add(-lifetime).Unix()).Delete(ctx)
+	_, err = db.Table(d.table).Where("last_activity", "<", clock.Now().Add(-lifetime).Unix()).Delete(ctx)
 	return err
 }

@@ -33,6 +33,8 @@ func newApp() *console.Application {
 		&makeControllerCommand{},
 		&makeMiddlewareCommand{},
 		&makeRequestCommand{},
+		&makeTestCommand{},
+		&makeResourceCommand{},
 		&makePolicyCommand{},
 		&makeAuthCommand{},
 		&makeProviderCommand{},

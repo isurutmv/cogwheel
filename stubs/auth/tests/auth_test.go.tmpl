@@ -1,128 +1,124 @@
 package tests
 
 import (
-	"context"
-	"net/url"
+	"strings"
 	"testing"
+	"time"
 
-	"[[.Module]]/app/models"
+	"github.com/isurutmv/torque/apptest"
+
 	"[[.Module]]/database/factories"
 )
 
 func TestRegistrationAndEmailVerification(t *testing.T) {
-	a := newApp(t)
-	b := a.browser()
+	app := newApp(t)
+	mails := app.FakeMail()
 
-	assertSee(t, b.get("/register"), "Create an account")
-	r := b.submit("/register", "/register", url.Values{"name": {"Ann"}, "email": {"ann@example.com"},
-		"password": {"short"}, "password_confirmation": {"different"}})
-	assertRedirect(t, r, "/register")
-	assertSee(t, b.get("/register"), "The password field must be at least 8 characters.", `value="ann@example.com"`)
+	app.Get("/register").AssertOK().AssertSee("Create an account")
+	app.Post("/register", apptest.Form{"name": "Ann", "email": "ann@example.com",
+		"password": "short", "password_confirmation": "different"}).
+		AssertRedirect("/register").
+		AssertInvalid("password")
+	app.Get("/register").AssertSee("The password field must be at least 8 characters.", `value="ann@example.com"`)
 
-	r = b.submit("/register", "/register", url.Values{"name": {"Ann"}, "email": {"Ann@Example.com"},
-		"password": {"correct horse"}, "password_confirmation": {"correct horse"}})
-	assertRedirect(t, r, "/dashboard")
+	app.Post("/register", apptest.Form{"name": "Ann", "email": "Ann@Example.com",
+		"password": "correct horse", "password_confirmation": "correct horse"}).
+		AssertRedirect("/dashboard")
+	app.AssertDatabaseHas("users", apptest.Row{"email": "ann@example.com", "email_verified_at": nil})
 
 	// The dashboard needs a verified address.
-	assertRedirect(t, b.get("/dashboard"), "/verify-email")
-	assertSee(t, b.get("/verify-email"), "ann@example.com")
-	b.get(a.links.last(t))
-	r = b.get("/dashboard")
-	assertSee(t, r, "Dashboard", "Ann")
+	app.Get("/dashboard").AssertRedirect("/verify-email")
+	app.Get("/verify-email").AssertSee("ann@example.com")
+	msg := mails.AssertSent(apptest.To("ann@example.com"), apptest.Subject("Verify"))
+	app.Get(apptest.LinkIn(msg, "/verify-email/")).AssertRedirect("/dashboard")
+	app.Get("/dashboard").AssertOK().AssertSee("Dashboard", "Ann")
 
 	// The address is taken now.
-	other := a.browser()
-	other.submit("/register", "/register", url.Values{"name": {"Imposter"}, "email": {"ann@example.com"},
-		"password": {"correct horse"}, "password_confirmation": {"correct horse"}})
-	assertSee(t, other.get("/register"), "The email has already been taken.")
+	other := app.NewClient()
+	other.Get("/register")
+	other.Post("/register", apptest.Form{"name": "Imposter", "email": "ann@example.com",
+		"password": "correct horse", "password_confirmation": "correct horse"}).
+		AssertInvalidMessage("email", "has already been taken")
 }
 
-func TestVerificationLinksCannotBeForged(t *testing.T) {
-	a := newApp(t)
-	user := factories.UnverifiedUser().MustCreate(context.Background())
-	b := a.browser()
-	b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
-	b.submit("/verify-email", "/email/verification-notification", url.Values{})
-	link := a.links.last(t)
-	if r := b.get(link + "x"); r.Code != 403 {
-		t.Errorf("tampered link = %d, want 403", r.Code)
-	}
-	assertRedirect(t, b.get(link), "/dashboard")
+func TestVerificationLinks(t *testing.T) {
+	app := newApp(t)
+	mails := app.FakeMail()
+	user := factories.UnverifiedUser().MustCreate(app)
+	app.ActingAs(user)
+
+	app.Get("/verify-email")
+	app.Post("/email/verification-notification", nil).AssertRedirect("/verify-email")
+	link := apptest.LinkIn(mails.AssertSent(apptest.To(user.Email)), "/verify-email/")
+
+	app.Get(link + "x").AssertForbidden() // altered
+	app.Travel(2 * time.Hour)
+	app.Get(link).AssertForbidden() // expired
+	app.Travel(-2 * time.Hour)
+	app.Get(link).AssertRedirect("/dashboard")
+	app.AssertDatabaseMissing("users", apptest.Row{"id": user.ID, "email_verified_at": nil})
 }
 
 func TestLoginAndLogout(t *testing.T) {
-	a := newApp(t)
-	user := factories.User().MustCreate(context.Background())
-	b := a.browser()
+	app := newApp(t)
+	user := factories.User().MustCreate(app)
 
 	// Guests are sent to the login page, and back after logging in.
-	assertRedirect(t, b.get("/dashboard"), "/login")
-	r := b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"wrong"}})
-	assertRedirect(t, r, "/login")
-	assertSee(t, b.get("/login"), "These credentials do not match our records.")
+	app.Get("/dashboard").AssertRedirect("/login")
+	app.Get("/login").AssertOK()
+	app.Post("/login", apptest.Form{"email": user.Email, "password": "wrong"}).
+		AssertRedirect("/login").
+		AssertInvalidMessage("email", "These credentials do not match our records.")
 
-	r = b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
-	assertRedirect(t, r, "/dashboard")
-	assertSee(t, b.get("/dashboard"), user.Name)
-	assertRedirect(t, b.get("/login"), "/dashboard") // guests only
+	app.Post("/login", apptest.Form{"email": user.Email, "password": "password"}).AssertRedirect("/dashboard")
+	app.Get("/dashboard").AssertOK().AssertSee(user.Name)
+	app.Get("/login").AssertRedirect("/dashboard") // guests only
 
-	assertRedirect(t, b.submit("/dashboard", "/logout", url.Values{}), "/")
-	assertRedirect(t, b.get("/dashboard"), "/login")
+	app.Post("/logout", nil).AssertRedirect("/")
+	app.Get("/dashboard").AssertRedirect("/login")
 }
 
 func TestLoginIsThrottled(t *testing.T) {
-	a := newApp(t)
-	user := factories.User().MustCreate(context.Background())
-	b := a.browser()
+	app := newApp(t)
+	user := factories.User().MustCreate(app)
+	app.Get("/login")
 	for range 5 {
-		b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"wrong"}})
+		app.Post("/login", apptest.Form{"email": user.Email, "password": "wrong"})
 	}
 	// Even the right password is refused until the minute is up.
-	b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"password"}})
-	assertSee(t, b.get("/login"), "Too many login attempts.")
+	app.Post("/login", apptest.Form{"email": user.Email, "password": "password"}).
+		AssertInvalidMessage("email", "Too many login attempts.")
 }
 
 func TestPasswordReset(t *testing.T) {
-	a := newApp(t)
-	user := factories.User().MustCreate(context.Background())
-	b := a.browser()
+	app := newApp(t)
+	mails := app.FakeMail()
+	user := factories.User().MustCreate(app)
 
-	r := b.submit("/forgot-password", "/forgot-password", url.Values{"email": {user.Email}})
-	assertRedirect(t, r, "/forgot-password")
-	assertSee(t, b.get("/forgot-password"), "we have emailed it a password reset link")
+	app.Get("/forgot-password")
+	app.Post("/forgot-password", apptest.Form{"email": user.Email}).AssertRedirect("/forgot-password")
+	app.Get("/forgot-password").AssertSee("we have emailed it a password reset link")
 
-	link := a.links.last(t)
-	assertSee(t, b.get(link), "Choose a new password")
-	if r := b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {"forged"},
-		"password": {"new password"}, "password_confirmation": {"new password"}}); r.Code < 300 || r.Code > 399 {
-		t.Fatalf("a forged token: got %d, want a redirect back to the form", r.Code)
-	}
-	assertSee(t, b.get(link), "This password reset link is invalid or has expired.")
+	link := apptest.LinkIn(mails.AssertSent(apptest.To(user.Email), apptest.Subject("Reset")), "/reset-password/")
+	app.Get(link).AssertOK().AssertSee("Choose a new password")
+	token := strings.TrimPrefix(strings.Split(link, "?")[0], "/reset-password/")
 
-	r = b.submit(link, "/reset-password", url.Values{"email": {user.Email}, "token": {tokenOf(t, link)},
-		"password": {"new password"}, "password_confirmation": {"new password"}})
-	assertRedirect(t, r, "/login")
+	app.Post("/reset-password", apptest.Form{"email": user.Email, "token": "forged",
+		"password": "new password", "password_confirmation": "new password"}).
+		AssertInvalidMessage("email", "This password reset link is invalid or has expired.")
 
-	r = b.submit("/login", "/login", url.Values{"email": {user.Email}, "password": {"new password"}})
-	assertRedirect(t, r, "/dashboard")
+	app.Post("/reset-password", apptest.Form{"email": user.Email, "token": token,
+		"password": "new password", "password_confirmation": "new password"}).
+		AssertRedirect("/login")
+
+	app.Post("/login", apptest.Form{"email": user.Email, "password": "new password"}).AssertRedirect("/dashboard")
 }
 
 func TestUnknownAddressesGetTheSameAnswer(t *testing.T) {
-	a := newApp(t)
-	b := a.browser()
-	b.submit("/forgot-password", "/forgot-password", url.Values{"email": {"nobody@example.com"}})
-	assertSee(t, b.get("/forgot-password"), "we have emailed it a password reset link")
-	if n, _ := models.Users.Query().Count(context.Background()); n != 0 {
-		t.Errorf("%d users", n)
-	}
-}
-
-// tokenOf returns the token in a /reset-password/{token}?email=... link.
-func tokenOf(t *testing.T, link string) string {
-	t.Helper()
-	u, err := url.Parse(link)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return u.Path[len("/reset-password/"):]
+	app := newApp(t)
+	mails := app.FakeMail()
+	app.Get("/forgot-password")
+	app.Post("/forgot-password", apptest.Form{"email": "nobody@example.com"}).AssertRedirect("/forgot-password")
+	app.Get("/forgot-password").AssertSee("we have emailed it a password reset link")
+	mails.AssertNothingSent()
 }

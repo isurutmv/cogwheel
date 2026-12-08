@@ -18,6 +18,7 @@ import (
 
 	nethttp "net/http"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/crypt"
 	"github.com/isurutmv/torque/http"
 )
@@ -95,7 +96,7 @@ func (s *Signer) Valid(r *nethttp.Request) bool {
 	}
 	if exp := r.URL.Query().Get("expires"); exp != "" {
 		ts, err := strconv.ParseInt(exp, 10, 64)
-		if err != nil || time.Now().Unix() > ts {
+		if err != nil || clock.Now().Unix() > ts {
 			return false
 		}
 	}

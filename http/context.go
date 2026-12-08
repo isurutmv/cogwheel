@@ -143,12 +143,27 @@ func (c *Context) Response() *Response { return &c.res }
 func (c *Context) Route() *Route { return c.route }
 
 // Logger returns the router's logger.
+//
+// When the request has an ID (the RequestID middleware), records carry it as
+// request_id, tying them to the request's access log line.
 func (c *Context) Logger() *slog.Logger {
-	if c.core.logger != nil {
-		return c.core.logger
+	base := c.core.logger
+	if base == nil {
+		base = slog.Default()
 	}
-	return slog.Default()
+	id, ok := c.Get(KeyRequestID)
+	if !ok {
+		return base
+	}
+	if l, ok := c.Get(loggerKey); ok {
+		return l.(*slog.Logger)
+	}
+	l := base.With(slog.Any("request_id", id))
+	c.Set(loggerKey, l)
+	return l
 }
+
+const loggerKey = "torque.logger"
 
 // Debug reports whether the router is in debug mode.
 func (c *Context) Debug() bool { return c.core.debug }

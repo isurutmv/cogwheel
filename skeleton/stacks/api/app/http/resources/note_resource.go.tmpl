@@ -1,0 +1,20 @@
+package resources
+
+import (
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/resource"
+
+	"[[.Module]]/app/models"
+)
+
+// NoteResource is the JSON form of a note.
+type NoteResource struct{}
+
+// Transform implements resource.Transformer.
+func (NoteResource) Transform(c *http.Context, n *models.Note) resource.Map {
+	return resource.Map{
+		"id":         n.ID,
+		"body":       n.Body,
+		"created_at": n.CreatedAt,
+	}
+}

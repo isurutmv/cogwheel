@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/console"
 )
 
@@ -20,7 +21,7 @@ func (*runCmd) Description() string {
 	return "Run the scheduled tasks that are due (call it every minute from cron)"
 }
 func (r *runCmd) Handle(c *console.Context) error {
-	results := r.s.RunDue(c.Context(), time.Now())
+	results := r.s.RunDue(c.Context(), clock.Now())
 	ran, failed := 0, 0
 	for _, res := range results {
 		switch {
@@ -62,7 +63,7 @@ func (l *listCmd) Handle(c *console.Context) error {
 		return nil
 	}
 	rows := make([][]string, 0, len(l.s.Tasks()))
-	now := time.Now()
+	now := clock.Now()
 	for _, t := range l.s.Tasks() {
 		next := "invalid"
 		if n, err := t.Next(now); err == nil && !n.IsZero() {

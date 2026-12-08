@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 next (testing and developer tools)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ · Phase 9 next (production readiness → v1.0)
 
 ## 1. Vision
 
@@ -105,10 +105,11 @@ torque/                         (github.com/isurutmv/torque)
 ├── crypt/  hash/               # AES-GCM encryption with APP_KEY; bcrypt/argon2id
 ├── logging/                    # slog channels
 ├── console/                    # Command framework: Laravel-style signatures, help, output, tables, prompts
-├── testing/                    # HTTP test client, DB refresh, fakes (mail, queue, events, storage)
+├── apptest/                    # HTTP test client, DB refresh, fakes (mail, queue, events, storage); clock/ moves time
 ├── support/                    # Generic collections, string helpers, Carbon-like time helpers
-├── telescope/                  # Dev dashboard (requests, queries, jobs, mail, logs)
+├── devtools/                   # Dev dashboard (requests, queries, jobs, mail, logs, cache)
 ├── openapi/                    # OpenAPI 3.1 generation from routes + request/response types
+├── resource/                   # API resources: models shaped into JSON, pagination envelopes
 ├── stubs/                      # Templates used by make:* generators
 ├── skeleton/                   # The default project template used by `torque new`
 ├── examples/                   # hello (single file), blog (CRUD API on all three databases)
@@ -227,14 +228,14 @@ s.Command("reports:daily").DailyAt("02:00").WithoutOverlapping().OnOneServer()
 **Tests**
 ```go
 func TestCreatePost(t *testing.T) {
-    app := testing.New(t).RefreshDatabase()
-    user := factories.User().Create(app)
+    app := apptest.New(t, bootstrap.App).RefreshDatabase(migrations.All()...)
+    user := factories.User().MustCreate(app)
 
     app.ActingAs(user).
-        Post("/dashboard/posts", map[string]string{"title": "Hello", "body": "World"}).
+        Post("/dashboard/posts", apptest.Form{"title": "Hello", "body": "World"}).
         AssertRedirect("/dashboard/posts/1")
 
-    app.AssertDatabaseHas("posts", map[string]any{"title": "Hello"})
+    app.AssertDatabaseHas("posts", apptest.Row{"title": "Hello"})
 }
 ```
 
@@ -461,13 +462,42 @@ Each phase ends with something usable and released (tagged `v0.x`).
     request through any wrapping); laravel-vite-plugin writes its manifest where the asset version
     wasn't looking; React's fast refresh needs a preamble in development (`{{viteReactRefresh}}`).
 
-### Phase 8 — Testing and developer tools
+### Phase 8 — Testing and developer tools ✅
 - Testing package: HTTP client with assertions, `RefreshDatabase`, factories, fakes for mail/queue/events/storage/time
 - Telescope-style dev dashboard (requests, queries + N+1 detection, jobs, mail, logs, cache)
 - OpenAPI 3.1 generation from routes + request/response structs; Swagger/Scalar UI in dev
 - API resources (response transformers) and versioning helpers
 - VS Code extension (route/view navigation, snippets)
 - **Done when:** `torque make:test` + `go test ./...` covers a scaffolded app; dashboard works in `dev`
+  (result: new projects have `tests/` with an `apptest`-based `newApp` and example tests, so
+  `go test ./...` passes from the start; the CLI end-to-end test runs `make:test` and `go test ./...`
+  in a generated project, and every starter kit's tests now use `apptest`. The dashboard was
+  checked in a browser under `torque dev`, recording real requests with their queries and mail)
+- Design notes:
+  - The testing package is `apptest` (like `httptest`), not `testing`, which would clash with Go's.
+    Requests run in-process through the app's handler, with a cookie jar, so sessions and logins
+    carry over. CSRF checks are skipped unless asked for, as Laravel does; `ActingAs` sets the
+    user for the request without a session or token. A test middleware reads the session as the
+    response is written, which is when failed validation flashes its errors, so `AssertInvalid`
+    works for form posts as well as 422 JSON.
+  - Fakes use small hooks rather than replacing services: `Intercept` on the mail manager, the
+    queue manager and the event bus, `storage.Manager.Set`. Time travel needed a framework-wide
+    clock: wall-clock decisions (expiry, delays, timestamps, schedules) moved to `clock.Now`,
+    while latency measurements stay on `time.Now`.
+  - API resources build `resource.Map`s whose conditional values are left out when they don't
+    apply. OpenAPI response schemas for resources are learned by transforming an empty model in a
+    throwaway request, so no annotations duplicate the resource. Request schemas reuse the
+    validation rules, which already describe the input.
+  - The dashboard is built on hooks others can use too: a context on query events (tying queries to
+    their request or job, which is how N+1 patterns are counted per request), job events, mail
+    observers, log taps (records at every level, even those a channel filters out) and cache
+    events. Entries persist in a JSON lines file, since `torque dev` restarts the app on every
+    change. It has no login, so new projects install it only when `APP_ENV=local`.
+  - The VS Code extension is plain JavaScript with no build step and no dependencies; its logic is
+    tested with Node's test runner. `route:list --json` gained handler locations; method values
+    have none (Go generates their wrapper), so the extension finds them by name.
+  - Building it found and fixed the double `api.` prefix on the API kit's route names (Phase 7), and
+    request logs that couldn't be tied to their request (`Context.Logger` now adds the request ID).
 
 ### Phase 9 — Production readiness and ecosystem → **v1.0**
 - Observability: OpenTelemetry tracing, Prometheus metrics, health/readiness endpoints

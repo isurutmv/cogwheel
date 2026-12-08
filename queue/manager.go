@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/redis"
 )
@@ -51,8 +52,48 @@ type Manager struct {
 	failed  FailedStore
 	batches BatchStore
 
-	mu      sync.Mutex
-	drivers map[string]Driver
+	mu        sync.Mutex
+	drivers   map[string]Driver
+	intercept func(ctx context.Context, p Pushed) error
+	onJob     []func(ctx context.Context, e JobEvent)
+}
+
+// JobEvent describes a job that ran (on a worker or a sync connection).
+type JobEvent struct {
+	Name       string
+	UUID       string
+	Connection string
+	Queue      string
+	Attempts   int
+	Duration   time.Duration
+	Err        error // nil when it succeeded
+}
+
+// OnJob calls fn after every job runs, with the job's context (queue.Current
+// tells which job it was).
+func (m *Manager) OnJob(fn func(ctx context.Context, e JobEvent)) {
+	m.mu.Lock()
+	m.onJob = append(m.onJob, fn)
+	m.mu.Unlock()
+}
+
+// Pushed is a job handed to an interceptor instead of its connection.
+type Pushed struct {
+	Job        Job
+	Name       string // the registered job name
+	Connection string
+	Queue      string
+	Delay      time.Duration
+	Payload    *Payload
+}
+
+// Intercept hands every pushed job to fn instead of its connection (sync
+// connections included), until Intercept(nil). A queue fake in tests records
+// jobs this way.
+func (m *Manager) Intercept(fn func(ctx context.Context, p Pushed) error) {
+	m.mu.Lock()
+	m.intercept = fn
+	m.mu.Unlock()
 }
 
 // ManagerOption configures a Manager.
@@ -206,6 +247,16 @@ func (m *Manager) push(ctx context.Context, p *Payload, opts ...Option) error {
 		o.queue = cc.Queue
 	}
 	p.Connection, p.Queue = name, o.queue
+	m.mu.Lock()
+	intercept := m.intercept
+	m.mu.Unlock()
+	if intercept != nil {
+		job, err := newJob(p.Job, p.Data)
+		if err != nil {
+			return err
+		}
+		return intercept(ctx, Pushed{Job: job, Name: p.Job, Connection: name, Queue: o.queue, Delay: max(o.delay, 0), Payload: p})
+	}
 	if cc.Driver == "sync" {
 		return m.runSync(ctx, p)
 	}
@@ -222,7 +273,7 @@ func (m *Manager) push(ctx context.Context, p *Payload, opts ...Option) error {
 
 func (m *Manager) pushLink(ctx context.Context, l Link, rest []Link) error {
 	p := &Payload{UUID: newUUID(), Job: l.Job, Data: l.Data, Chain: rest,
-		Connection: l.Connection, Queue: l.Queue, PushedAt: time.Now().UnixMilli()}
+		Connection: l.Connection, Queue: l.Queue, PushedAt: clock.Now().UnixMilli()}
 	if job, err := newJob(l.Job, l.Data); err == nil {
 		if fresh, err := payloadOf(job); err == nil {
 			p.Tries, p.Backoff, p.Timeout = fresh.Tries, fresh.Backoff, fresh.Timeout
@@ -372,9 +423,9 @@ func (b *PendingBatch) Dispatch(ctx context.Context) (*BatchInfo, error) {
 		}
 	}
 	info := &BatchInfo{ID: newUUID(), Name: b.name, TotalJobs: len(b.jobs), PendingJobs: len(b.jobs),
-		Options: b.bo, CreatedAt: time.Now()}
+		Options: b.bo, CreatedAt: clock.Now()}
 	if len(b.jobs) == 0 {
-		now := time.Now()
+		now := clock.Now()
 		info.FinishedAt = &now
 	}
 	if err := b.m.batches.Create(ctx, info); err != nil {
@@ -405,7 +456,7 @@ func (m *Manager) FindBatch(ctx context.Context, id string) (*BatchInfo, error) 
 func (m *Manager) CancelBatch(ctx context.Context, id string) error {
 	_, err := m.batches.Update(ctx, id, func(b *BatchInfo) {
 		if b.CancelledAt == nil {
-			now := time.Now()
+			now := clock.Now()
 			b.CancelledAt = &now
 		}
 	})
@@ -424,7 +475,7 @@ func (m *Manager) succeeded(ctx context.Context, p *Payload) error {
 		b, err := m.batches.Update(ctx, p.Batch, func(b *BatchInfo) {
 			b.PendingJobs = max(b.PendingJobs-1, 0)
 			if b.PendingJobs == 0 && b.FinishedAt == nil {
-				now := time.Now()
+				now := clock.Now()
 				b.FinishedAt = &now
 			}
 		})
@@ -462,7 +513,7 @@ func (m *Manager) failedInBatch(ctx context.Context, p *Payload) {
 		b.FailedJobs++
 		b.FailedJobIDs = append(b.FailedJobIDs, p.UUID)
 		if !b.Options.AllowFailures && b.CancelledAt == nil {
-			now := time.Now()
+			now := clock.Now()
 			b.CancelledAt = &now
 		}
 	})

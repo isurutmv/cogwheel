@@ -27,6 +27,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/mail"
 	"github.com/isurutmv/torque/queue"
@@ -293,7 +294,7 @@ func (m *Manager) sendDatabase(ctx context.Context, to Notifiable, n Notificatio
 	}
 	return db.Table(m.table).Insert(ctx, database.Map{
 		"id": newID(), "type": NameOf(n), "notifiable_type": route.Type, "notifiable_id": route.ID,
-		"data": string(raw), "read_at": nil, "created_at": time.Now().UTC(),
+		"data": string(raw), "read_at": nil, "created_at": clock.Now().UTC(),
 	})
 }
 
@@ -513,7 +514,7 @@ func (m *Manager) MarkAsRead(ctx context.Context, to Notifiable, ids ...string) 
 	if len(ids) > 0 {
 		q.WhereIn("id", ids)
 	}
-	_, err = q.WhereNull("read_at").Update(ctx, database.Map{"read_at": time.Now().UTC()})
+	_, err = q.WhereNull("read_at").Update(ctx, database.Map{"read_at": clock.Now().UTC()})
 	return err
 }
 

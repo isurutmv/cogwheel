@@ -4,6 +4,9 @@
 
 - [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
 - [Starter kits](starter-kits.md): `torque new --stack=htmx|react|vue|api`, with auth and a live demo
+- [Testing](testing.md): requests in-process, response and database assertions, fakes for mail, queues, events, storage and time
+- [The dashboard](dashboard.md): requests, queries with N+1 warnings, jobs, mail, logs and cache in development
+- [VS Code](vscode.md): go to routes, links from view, page and route names, snippets
 
 **The basics**
 
@@ -51,6 +54,8 @@
 - [WebSockets](websockets.md): the WebSocket implementation underneath
 - [htmx](htmx.md): partial page updates, HX-* request and response headers
 - [Inertia.js](inertia.md): React, Vue or Svelte pages from Go handlers
+- [API resources](api-resources.md): shaping models into JSON, pagination envelopes, API versioning and deprecation headers
+- [OpenAPI](openapi.md): an OpenAPI 3.1 description built from your routes and request structs, browsable in development
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

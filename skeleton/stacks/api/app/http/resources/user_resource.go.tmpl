@@ -1,0 +1,24 @@
+// Package resources shapes models into the JSON the API shows. See
+// docs/api-resources.md; `torque make:resource` adds more.
+package resources
+
+import (
+	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/torque/resource"
+
+	"[[.Module]]/app/models"
+)
+
+// UserResource is the JSON form of a user.
+type UserResource struct{}
+
+// Transform implements resource.Transformer.
+func (UserResource) Transform(c *http.Context, u *models.User) resource.Map {
+	return resource.Map{
+		"id":                u.ID,
+		"name":              u.Name,
+		"email":             u.Email,
+		"email_verified_at": u.EmailVerifiedAt,
+		"created_at":        u.CreatedAt,
+	}
+}

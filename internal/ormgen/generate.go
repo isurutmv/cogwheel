@@ -452,3 +452,33 @@ func relationCode(m *model, r *relation, models map[string]*model) (struct{ decl
 	}
 	return out, nil
 }
+
+// Field is a column or relation of a model, as Describe reports it.
+type Field struct {
+	Go     string // Go field path from the model, e.g. "ID" or "Title"
+	Column string // the column, or the relation's kind (belongsTo, hasMany...)
+	Target string // a relation's model
+	Many   bool   // a relation to many models
+	Hidden bool   // tagged json:"-"
+}
+
+// Describe returns the columns and relations of the model named name in dir.
+func Describe(dir, name string) (columns, relations []Field, err error) {
+	_, models, err := parsePackage(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, m := range models {
+		if m.Name != name {
+			continue
+		}
+		for _, c := range m.Columns {
+			columns = append(columns, Field{Go: c.Name, Column: c.Column, Hidden: c.Hidden})
+		}
+		for _, r := range m.Relations {
+			relations = append(relations, Field{Go: r.Field, Column: r.Kind, Target: r.Target, Many: r.Slice})
+		}
+		return columns, relations, nil
+	}
+	return nil, nil, fmt.Errorf("no model %s in %s", name, dir)
+}
