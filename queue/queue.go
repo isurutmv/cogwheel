@@ -149,6 +149,9 @@ type Payload struct {
 	Connection string          `json:"connection,omitempty"`
 	Queue      string          `json:"queue,omitempty"`
 	PushedAt   int64           `json:"pushed_at"`
+	// Meta carries context from the code that dispatched the job, such as the
+	// trace it belongs to (see Manager.OnPush).
+	Meta map[string]string `json:"meta,omitempty"`
 }
 
 // Link is a job waiting in a chain or a batch callback.
@@ -234,6 +237,8 @@ type Info struct {
 	Queue      string
 	Attempts   int    // this run is attempt number Attempts (1 for the first)
 	BatchID    string // "" outside batches
+	// Meta is what Manager.OnPush hooks stored when the job was dispatched.
+	Meta map[string]string
 }
 
 // Current returns the running job's details; ok is false outside a job.

@@ -27,6 +27,7 @@ import (
 	"github.com/isurutmv/torque/redis"
 	"github.com/isurutmv/torque/signedurl"
 	"github.com/isurutmv/torque/storage"
+	"github.com/isurutmv/torque/tracing"
 	"github.com/isurutmv/torque/view"
 
 	"[[.Module]]/app/jobs"
@@ -185,11 +186,15 @@ func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error 
 	}
 	health.Routes(app.Router(), health.Config{Checks: checks})
 
-	if obs := config.Observability(); obs.MetricsEnabled {
+	obs := config.Observability()
+	if obs.MetricsEnabled {
 		if err := metrics.Install(app, metrics.Config{Addr: obs.MetricsAddr, Token: obs.MetricsToken}); err != nil {
 			return err
 		}
 	}
+	// Traces of requests, queries and jobs, when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+	tracing.Install(app, tracing.Config{Endpoint: obs.TracesEndpoint, Headers: obs.TracesHeaders,
+		Service: obs.ServiceName, SampleRatio: obs.SampleRatio})
 	routes.Channels()
 	ctx, stop := context.WithCancel(context.Background())
 	go broadcast.Default().Run(ctx)

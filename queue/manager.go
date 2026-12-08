@@ -56,6 +56,25 @@ type Manager struct {
 	drivers   map[string]Driver
 	intercept func(ctx context.Context, p Pushed) error
 	onJob     []func(ctx context.Context, e JobEvent)
+	onPush    []func(ctx context.Context, p *Payload)
+	onStart   []func(ctx context.Context, info Info) context.Context
+}
+
+// OnJobStart calls fn before every job runs; the context it returns is the
+// job's (tracing starts the job's span this way, so its queries nest in it).
+func (m *Manager) OnJobStart(fn func(ctx context.Context, info Info) context.Context) {
+	m.mu.Lock()
+	m.onStart = append(m.onStart, fn)
+	m.mu.Unlock()
+}
+
+// OnPush calls fn with every job's payload as it is dispatched, with the
+// dispatching code's context, so it can add Meta (tracing records the trace
+// the job belongs to this way).
+func (m *Manager) OnPush(fn func(ctx context.Context, p *Payload)) {
+	m.mu.Lock()
+	m.onPush = append(m.onPush, fn)
+	m.mu.Unlock()
 }
 
 // JobEvent describes a job that ran (on a worker or a sync connection).
@@ -248,8 +267,11 @@ func (m *Manager) push(ctx context.Context, p *Payload, opts ...Option) error {
 	}
 	p.Connection, p.Queue = name, o.queue
 	m.mu.Lock()
-	intercept := m.intercept
+	intercept, onPush := m.intercept, m.onPush
 	m.mu.Unlock()
+	for _, fn := range onPush {
+		fn(ctx, p)
+	}
 	if intercept != nil {
 		job, err := newJob(p.Job, p.Data)
 		if err != nil {
