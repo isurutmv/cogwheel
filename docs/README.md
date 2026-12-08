@@ -48,6 +48,10 @@
 - [Notifications](notifications.md): mail, database inbox and Slack channels, queued
 - [File storage](storage.md): local disks and S3-compatible buckets, uploads, temporary URLs
 
+**Production**
+
+- [Observability](observability.md): health and readiness checks, Prometheus metrics, tracing
+
 **Realtime and frontend**
 
 - [Broadcasting](broadcasting.md): WebSockets and SSE, private and presence channels, a JS client
