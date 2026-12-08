@@ -219,8 +219,8 @@ func (m *Manager) save(c *http.Context, s *Session) {
 		return
 	}
 	s.saved = true
-	if isPageLoad(c) {
-		s.SetPreviousURL(c.Request().URL.RequestURI())
+	if uri := c.Request().URL.RequestURI(); isPageLoad(c) && http.IsLocalPath(uri) {
+		s.SetPreviousURL(uri)
 	}
 	s.ageFlash()
 	payload, err := json.Marshal(s.values)
@@ -283,6 +283,9 @@ func (m *Manager) respond(c *http.Context, errs *validation.Errors) error {
 		s.FlashInput(req.PostForm)
 	}
 	back := s.PreviousURL()
+	if !http.IsLocalPath(back) {
+		back = ""
+	}
 	if back == "" {
 		back = sameHostReferer(c)
 	}
@@ -298,7 +301,7 @@ func sameHostReferer(c *http.Context) string {
 		return ""
 	}
 	u, err := url.Parse(ref)
-	if err != nil || u.Host != c.Request().Host {
+	if err != nil || u.Host != c.Request().Host || !http.IsLocalPath(u.RequestURI()) {
 		return ""
 	}
 	return u.RequestURI()

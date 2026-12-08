@@ -1,8 +1,6 @@
 package auth
 
 import (
-	"strings"
-
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/session"
 	"github.com/isurutmv/torque/signedurl"
@@ -61,7 +59,7 @@ func (m *Manager) unauthenticated(c *http.Context) error {
 // fallback.
 func Intended(c *http.Context, fallback string) error {
 	if s := session.From(c); s != nil {
-		if to, ok := s.Pull(intendedKey).(string); ok && strings.HasPrefix(to, "/") && !strings.HasPrefix(to, "//") {
+		if to, ok := s.Pull(intendedKey).(string); ok && http.IsLocalPath(to) {
 			return c.Redirect(to)
 		}
 	}

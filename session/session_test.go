@@ -315,3 +315,19 @@ func TestFileStoreExpiry(t *testing.T) {
 		t.Error("path traversal in session id")
 	}
 }
+
+func TestBackNeverLeavesTheSite(t *testing.T) {
+	for name, m := range managers(t) {
+		t.Run(name, func(t *testing.T) {
+			srv := app(t, m)
+			host := strings.TrimPrefix(srv.URL, "http://")
+			for _, ref := range []string{"http://" + host + "//evil.com/x", "http://" + host + "/\\evil.com", "https://evil.com/form"} {
+				b := newBrowser(t, srv)
+				code, _, h := b.do("POST", "/form", url.Values{"title": {"ab"}, "password": {"x"}}, "Referer", ref)
+				if loc := h.Get("Location"); code != 303 || !http.IsLocalPath(loc) || strings.HasPrefix(loc, "/evil") {
+					t.Errorf("Referer %q: back to %q, want a path on this site", ref, loc)
+				}
+			}
+		})
+	}
+}
