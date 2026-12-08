@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+# Made by `torque make:docker`. Build and run:
+#
+#   docker build -t [[.Package]] .
+#   docker run -p 8000:8000 --env-file .env -v [[.Package]]-storage:/srv/storage [[.Package]]
+#
+# The image holds one static binary with views, assets and migrations inside.
+# Run migrations with: docker run --env-file .env [[.Package]] migrate --force
+[[- if .Assets]]
+
+# Frontend assets (Vite).
+FROM node:22-alpine AS assets
+WORKDIR /src
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+COPY . .
+RUN npm run build
+[[- end]]
+
+FROM golang:[[.GoVersion]]-alpine AS build
+WORKDIR /src
+[[- if not .Vendor]]
+COPY go.mod go.sum ./
+RUN go mod download
+[[- end]]
+COPY . .
+[[- if .Assets]]
+COPY --from=assets /src/public/build ./public/build
+[[- end]]
+[[- if .Templ]]
+RUN go tool templ generate
+[[- end]]
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/app \
+ && mkdir -p /out/storage/app/public /out/storage/framework /out/storage/logs /out/database
+
+# A minimal image with no shell, running as an unprivileged user.
+FROM gcr.io/distroless/static-debian12:nonroot
+WORKDIR /srv
+COPY --from=build /out/app /srv/app
+COPY --from=build --chown=nonroot:nonroot /out/storage /srv/storage
+COPY --from=build --chown=nonroot:nonroot /out/database /srv/database
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    APP_ADDR=:8000 \
+    LOG_CHANNEL=stderr
+EXPOSE 8000
+USER nonroot
+ENTRYPOINT ["/srv/app"]
+CMD ["serve"]

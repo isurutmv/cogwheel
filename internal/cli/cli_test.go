@@ -227,6 +227,8 @@ func TestEndToEnd(t *testing.T) {
 		{"make:listener", "EmailReceipt", "--event=OrderPlaced", "--queued"},
 		{"make:listener", "AuditOrder", "--event=OrderPlaced"},
 		{"make:notification", "OrderShipped"},
+		{"make:docker"},
+		{"make:systemd", "--user=deploy", "--dir=/srv/shop"},
 		{"make:test", "ProductTest"},
 		{"make:test", "Pricing", "--unit"},
 	} {
@@ -245,6 +247,13 @@ func TestEndToEnd(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("make:model didn't create %s", f)
 		}
+	}
+	if df, _ := os.ReadFile(filepath.Join(dir, "Dockerfile")); !strings.Contains(string(df), "distroless") || !strings.Contains(string(df), "./cmd/app") {
+		t.Errorf("Dockerfile:\n%s", df)
+	}
+	if unit, _ := os.ReadFile(filepath.Join(dir, "deploy", "systemd", "my-shop.service")); !strings.Contains(string(unit), "ExecStart=/srv/shop/app serve") ||
+		!strings.Contains(string(unit), "User=deploy") || !strings.Contains(string(unit), "ExecReload=/bin/kill -HUP $MAINPID") {
+		t.Errorf("unit:\n%s", unit)
 	}
 	migs, _ := os.ReadFile(filepath.Join(dir, "database", "migrations", "migrations.go"))
 	if !strings.Contains(string(migs), "_create_products_table\", Migration: CreateProductsTable{}}") ||

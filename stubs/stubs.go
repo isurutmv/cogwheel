@@ -28,3 +28,13 @@ func AuthKit() fs.FS {
 	}
 	return sub
 }
+
+//go:embed deploy
+var deployFiles embed.FS
+
+// Deploy returns a deployment template: Dockerfile, dockerignore, app.service,
+// worker.service or scheduler.service.
+func Deploy(name string) (string, error) {
+	b, err := fs.ReadFile(deployFiles, "deploy/"+name+".tmpl")
+	return string(b), err
+}

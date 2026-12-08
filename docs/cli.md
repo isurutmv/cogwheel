@@ -104,6 +104,8 @@ directories, test files and editor swap files. Build artifacts go to
 | `torque make:middleware EnsureTokenIsValid` | middleware in `app/http/middleware` |
 | `torque make:request StorePostRequest` | an input struct in `app/http/requests` |
 | `torque make:resource PostResource` | an API resource in `app/http/resources`, listing the model's fields (`--model=` to pick it); see [API resources](api-resources.md) |
+| `torque make:docker` | a `Dockerfile` and `.dockerignore` for a small production image; see [deployment](deployment.md#docker) |
+| `torque make:systemd` | systemd units for the server, workers and scheduler (`--user=`, `--dir=`) |
 | `torque make:test PostTest` | a test in `tests/` that boots the app (`--unit` for a plain Go test); see [testing](testing.md) |
 | `torque make:auth` | login, registration, password reset and email verification pages, with routes and tests (see [authentication](auth.md#starter-kit)) |
 | `torque make:policy PostPolicy` | a policy in `app/policies` (`--model` names the model), registered in `AuthServiceProvider` |
