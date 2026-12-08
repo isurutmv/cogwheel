@@ -2,13 +2,14 @@
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
-> Status: **Phase 7 of 9.** The core runtime, the CLI, the database layer, the web
-> essentials, auth, the async and infrastructure services, and realtime and
-> frontend stacks are done: accounts, forms and translations, a JSON API with
-> tokens, queues and scheduled tasks, mail, notifications, caching, file storage,
-> live updates over WebSockets, and starter kits for htmx, React, Vue and APIs, on
-> PostgreSQL, MySQL or SQLite. Not yet ready for production; see [PLAN.md](PLAN.md)
-> for the roadmap.
+> Status: **Phase 8 of 9.** The core runtime, the CLI, the database layer, the web
+> essentials, auth, the async and infrastructure services, realtime and frontend
+> stacks, and testing and developer tools are done: accounts, forms and
+> translations, a JSON API with tokens, queues and scheduled tasks, mail,
+> notifications, caching, file storage, live updates over WebSockets, starter kits
+> for htmx, React, Vue and APIs, a testing package, a dev dashboard and OpenAPI
+> docs, on PostgreSQL, MySQL or SQLite. Not yet ready for production; see
+> [PLAN.md](PLAN.md) for the roadmap.
 
 ```bash
 go install github.com/isurutmv/torque/cmd/torque@latest
@@ -17,8 +18,9 @@ torque new blog                  # --database=postgres or mysql; SQLite by defau
 cd blog
 torque make:auth                 # login, registration, password reset, email verification
 torque migrate
-torque dev                       # http://localhost:8000, reloads on save
+torque dev                       # http://localhost:8000, reloads on save; dashboard at /_torque/dashboard
 torque make:model Post --all     # model, migration, factory, seeder, controller
+torque make:test PostTest        # then go test ./...
 torque route:list
 torque build                     # one static binary with views and assets embedded
 ```
@@ -52,6 +54,23 @@ func (ctl *PostController) Store(c *http.Context) error {
 	}
 	session.From(c).Flash("status", "Post created!")
 	return c.RedirectRoute("posts.show", post.ID)
+}
+```
+
+A test, Laravel-style, with the app booted in-process:
+
+```go
+func TestCreatingAPost(t *testing.T) {
+	app := newApp(t) // apptest.New(t, bootstrap.App).RefreshDatabase(...)
+	mails := app.FakeMail()
+	user := factories.User().MustCreate(app)
+
+	app.ActingAs(user).
+		Post("/posts", apptest.Form{"title": "Hello"}).
+		AssertRedirect("/posts/1")
+
+	app.AssertDatabaseHas("posts", apptest.Row{"title": "Hello"})
+	mails.AssertSent(apptest.To("editor@example.com"))
 }
 ```
 
@@ -126,6 +145,10 @@ func main() {
 | **Storage** | Local disks (sandboxed with `os.Root`) and S3-compatible buckets (S3, R2, MinIO, Spaces, GCS); uploads, public and temporary URLs |
 | **Redis** | A built-in client (RESP2, pooling, TLS, Lua scripts) used by the cache, queues, sessions, rate limits and broadcasting |
 | **Broadcasting** | A WebSocket server inside your app speaking the Pusher protocol; public, private and presence channels with rules in Go; client events; Server-Sent Events; a JS client served by the app; Redis pub/sub across servers |
+| **Testing** | `apptest`: requests in-process with cookies, `ActingAs`, CSRF handled; assertions for status, HTML, JSON paths, validation errors, the session and Inertia pages; database assertions and `RefreshDatabase`; fakes for mail, queues, events and storage; time travel through a framework-wide clock; `make:test` |
+| **Dev dashboard** | `/_torque/dashboard` in development: requests with their queries (N+1 and slow queries flagged), jobs, mail, logs at every level and cache operations, kept across `torque dev` restarts |
+| **API tooling** | API resources (`resource.One/Many/Paginated`, conditional fields, loaded relations, `make:resource`); versioning by URL or header with deprecation headers; OpenAPI 3.1 built from routes and request structs (validation rules become schema constraints), browsable at `/_torque/docs` |
+| **Editors** | A VS Code extension: go to route, links from view, Inertia page and route names, snippets |
 | **Frontend** | An Inertia.js adapter (partial reloads, deferred, optional and merge props, asset versioning); htmx helpers for `HX-*` headers and rendering one block of a template; Vite with hot reload |
 | **Translations** | JSON files per locale or group, `:placeholders`, plurals with per-language rules, locale from `?lang=`, session or `Accept-Language`, translated validation messages |
 | **Console** | Laravel-style command signatures (`mail:send {user} {--queue=default}`), help and listing, colored output, tables, prompts; built-in `serve`, `route:list`, `about`, `key:generate` |
