@@ -36,6 +36,8 @@ func newApp() *console.Application {
 		&makeTestCommand{},
 		&makeResourceCommand{},
 		&makeDockerCommand{},
+		&installCommand{},
+		&uninstallCommand{},
 		&makeSystemdCommand{},
 		&makePolicyCommand{},
 		&makeAuthCommand{},

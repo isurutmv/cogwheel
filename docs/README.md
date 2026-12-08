@@ -52,6 +52,7 @@
 
 - [Observability](observability.md): health and readiness checks, Prometheus metrics, tracing
 - [Deployment](deployment.md): maintenance mode, Docker, systemd, zero-downtime restarts
+- [Packages](packages.md): `torque install`, and writing packages with service providers
 
 **Realtime and frontend**
 
