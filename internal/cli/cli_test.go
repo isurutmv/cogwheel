@@ -227,6 +227,8 @@ func TestEndToEnd(t *testing.T) {
 		{"make:listener", "EmailReceipt", "--event=OrderPlaced", "--queued"},
 		{"make:listener", "AuditOrder", "--event=OrderPlaced"},
 		{"make:notification", "OrderShipped"},
+		{"make:test", "ProductTest"},
+		{"make:test", "Pricing", "--unit"},
 	} {
 		if code, out := runCLI(t, ctx, args...); code != 0 {
 			t.Fatalf("%v failed:\n%s", args, out)
@@ -260,8 +262,14 @@ func TestEndToEnd(t *testing.T) {
 	os.WriteFile(routes, src, 0o644)
 
 	goCmd(t, dir, "vet", "./...")
-	// make:auth's tests: registration, verification, login, throttling, resets.
-	goCmd(t, dir, "test", "./tests")
+	// The skeleton's example tests, make:test's and make:auth's (registration,
+	// verification, login, throttling, resets).
+	testOut := goCmd(t, dir, "test", "-count=1", "-v", "./...")
+	for _, want := range []string{"TestTheHomePageLoads", "TestProduct", "TestPricing", "TestPasswordReset"} {
+		if !strings.Contains(testOut, "--- PASS: "+want) {
+			t.Errorf("go test ./... didn't pass %s:\n%s", want, testOut)
+		}
+	}
 	if src, _ := os.ReadFile(filepath.Join(dir, "app", "providers", "auth_service_provider.go")); !strings.Contains(string(src), "authz.Policy[*models.Product](policies.ProductPolicy{})") {
 		t.Errorf("make:policy didn't register the policy:\n%s", src)
 	}
@@ -460,7 +468,7 @@ func TestStarterKits(t *testing.T) {
 				}
 			}
 			goCmd(t, dir, "vet", "./...")
-			goCmd(t, dir, "test", "-count=1", "./tests")
+			goCmd(t, dir, "test", "-count=1", "./...")
 		})
 	}
 }

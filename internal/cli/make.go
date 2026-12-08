@@ -290,6 +290,33 @@ func (*makeRequestCommand) Handle(c *console.Context) error {
 	return generate(c, genSpec{kind: "Request", dir: "app/http/requests", suffix: "Request", nested: true, stub: "request"})
 }
 
+type makeTestCommand struct{}
+
+func (*makeTestCommand) Signature() string {
+	return `make:test
+		{name : Test name, e.g. PostTest}
+		{--unit : A plain Go test that doesn't boot the application}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeTestCommand) Description() string { return "Create a new test in tests/" }
+func (*makeTestCommand) Handle(c *console.Context) error {
+	stub := "test"
+	if c.Flag("unit") {
+		stub = "test.unit"
+	}
+	subject := func(name string) string {
+		if s := strings.TrimSuffix(name, "Test"); s != "" {
+			return s
+		}
+		return name
+	}
+	return generate(c, genSpec{
+		kind: "Test", dir: "tests", stub: stub,
+		extra:    func(name string) map[string]any { return map[string]any{"Subject": subject(name)} },
+		fileName: func(name string) string { return snake(subject(name)) + "_test" },
+	})
+}
+
 type makeProviderCommand struct{}
 
 func (*makeProviderCommand) Signature() string {

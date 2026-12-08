@@ -1,0 +1,18 @@
+package tests
+
+import (
+	"testing"
+
+	"github.com/isurutmv/torque/apptest"
+)
+
+// See docs/testing.md for requests, assertions and fakes.
+
+func Test[[.Subject]](t *testing.T) {
+	app := newApp(t)
+	// user := factories.User().MustCreate(app)
+	// app.ActingAs(user)
+
+	app.Get("/").AssertOK()
+	app.GetJSON("/api/health").AssertJSON(apptest.JSON{"status": "ok"})
+}

@@ -80,6 +80,7 @@ func New(t testing.TB, boot func() *foundation.Application, opts ...Option) *App
 		"APP_ENV":                "testing",
 		"APP_DEBUG":              "false",
 		"APP_KEY":                testKey,
+		"APP_URL":                baseURL,
 		"LOG_CHANNEL":            "stderr",
 		"LOG_LEVEL":              "error",
 		"DB_CONNECTION":          "sqlite",

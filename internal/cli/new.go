@@ -178,7 +178,13 @@ func (*newCommand) Handle(c *console.Context) error {
 			return err
 		}
 		env := appKeyLine.ReplaceAllString(string(example), "APP_KEY="+foundation.GenerateKey())
-		return os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600) //nolint:gosec // dir is the developer's own argument
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600); err != nil { //nolint:gosec // dir is the developer's own argument
+			return err
+		}
+		if db == "sqlite" {
+			return nil // tests use a temporary SQLite file
+		}
+		return os.WriteFile(filepath.Join(dir, ".env.testing"), testingEnv(string(example)), 0o600) //nolint:gosec // the developer's own project
 	}); err != nil {
 		return err
 	}
@@ -350,4 +356,24 @@ func quoteIfNeeded(s string) string {
 		return fmt.Sprintf("%q", s)
 	}
 	return s
+}
+
+// testingEnv makes .env.testing for projects on PostgreSQL or MySQL: the same
+// connection as .env.example, with a separate database for tests, which
+// RefreshDatabase empties.
+func testingEnv(example string) []byte {
+	var b strings.Builder
+	b.WriteString("# Settings for go test (see docs/testing.md). Tests empty this database:\n")
+	b.WriteString("# create it, and never point it at real data.\n")
+	for _, line := range strings.Split(example, "\n") {
+		line = strings.TrimRight(line, "\r")
+		if !strings.HasPrefix(line, "DB_") {
+			continue
+		}
+		if name, ok := strings.CutPrefix(line, "DB_DATABASE="); ok {
+			line = "DB_DATABASE=" + name + "_test"
+		}
+		b.WriteString(line + "\n")
+	}
+	return []byte(b.String())
 }

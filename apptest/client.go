@@ -100,9 +100,9 @@ func (c *Client) FollowRedirects() *Client {
 	return c
 }
 
-// From makes the next requests come from a page (the Referer), which is where
-// a form that fails validation sends the browser back to. Clients do this by
-// themselves after a GET.
+// From makes the next request come from a page (its Referer), where a form that
+// fails validation sends the browser back to when the session doesn't know the
+// previous page. Loading the form with Get first, as a browser does, works too.
 func (c *Client) From(path string) *Client {
 	c.referer = path
 	return c
@@ -112,9 +112,12 @@ func (c *Client) From(path string) *Client {
 func (c *Client) Htmx() *Client { return c.WithHeader("HX-Request", "true") }
 
 // Inertia makes requests as Inertia's client does: JSON page objects instead of
-// HTML. version is the asset version it believes is current.
+// HTML, and redirects (not 422s) when validation fails. Send form data with
+// PostJSON, as Inertia does. version is the asset version it believes is
+// current.
 func (c *Client) Inertia(version ...string) *Client {
-	c.WithHeader("X-Inertia", "true").WithHeader("X-Requested-With", "XMLHttpRequest")
+	c.WithHeader("X-Inertia", "true").WithHeader("X-Requested-With", "XMLHttpRequest").
+		WithHeader("Accept", "text/html, application/xhtml+xml")
 	v := ""
 	if len(version) > 0 {
 		v = version[0]
@@ -190,7 +193,7 @@ func (c *Client) send(method, path string, data any, asJSON bool) *Response {
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	if asJSON {
+	if asJSON && c.headers.Get("Accept") == "" {
 		req.Header.Set("Accept", "application/json")
 	}
 	return c.Do(req)
@@ -240,6 +243,7 @@ func (c *Client) do(req *nethttp.Request) *Response {
 			req.Header.Set("Referer", c.lastPage)
 		}
 	}
+	c.referer = ""
 	for _, ck := range c.jar.Cookies(req.URL) {
 		req.AddCookie(ck)
 	}
