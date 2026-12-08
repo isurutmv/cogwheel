@@ -254,3 +254,47 @@ func (d *Document) Send(status ...int) error {
 	}
 	return d.c.JSON(code, d)
 }
+
+// ---- shapes, for API documentation ------------------------------------------------------
+
+// ShapeKind is the kind of document a Shape describes.
+type ShapeKind int
+
+// Document kinds.
+const (
+	KindOne ShapeKind = iota
+	KindMany
+	KindPaginated
+	KindCursorPaginated
+	KindNested
+)
+
+// Shape describes the document a route returns, for API documentation:
+//
+//	r.Get("/posts", ctl.Index).Returns(200, resource.PageOf(resources.PostResource{}))
+//
+// The openapi package learns the resource's fields by transforming an empty
+// model, so fields that depend on the request or on loaded relations may not
+// all appear.
+type Shape struct {
+	Transformer any // a Transformer[T] for some T
+	Kind        ShapeKind
+}
+
+// OneOf is the shape of One's documents.
+func OneOf(t any) Shape { return Shape{Transformer: t, Kind: KindOne} }
+
+// ManyOf is the shape of Many's documents.
+func ManyOf(t any) Shape { return Shape{Transformer: t, Kind: KindMany} }
+
+// PageOf is the shape of Paginated's documents.
+func PageOf(t any) Shape { return Shape{Transformer: t, Kind: KindPaginated} }
+
+// NestedOf is the shape of a resource inside other JSON, without the data
+// wrapper (resource.Nested), for Returns bodies given as maps:
+//
+//	Returns(201, map[string]any{"token": "", "user": resource.NestedOf(UserResource{})})
+func NestedOf(t any) Shape { return Shape{Transformer: t, Kind: KindNested} }
+
+// CursorPageOf is the shape of CursorPaginated's documents.
+func CursorPageOf(t any) Shape { return Shape{Transformer: t, Kind: KindCursorPaginated} }

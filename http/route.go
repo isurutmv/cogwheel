@@ -25,6 +25,7 @@ type Route struct {
 	params     []string
 	chain      HandlerFunc
 	label      string // handler description for listings, when the func name is unhelpful
+	docs       *RouteDoc
 }
 
 // RouteInfo describes a route, for listings such as `route:list`.
@@ -33,8 +34,9 @@ type RouteInfo struct {
 	Pattern    string
 	Name       string
 	Params     []string
-	Middleware int    // number of middleware layers, including global and group middleware
-	Handler    string // e.g. "controllers.(*PostController).Show" or "closure"
+	Middleware int      // number of middleware layers, including global and group middleware
+	Handler    string   // e.g. "controllers.(*PostController).Show" or "closure"
+	Doc        RouteDoc `json:"-"`
 }
 
 // Name names the route so URLs can be generated with Router.URL. The group's name
@@ -83,6 +85,7 @@ func (rt *Route) Info() RouteInfo {
 		Params:     append([]string(nil), rt.params...),
 		Middleware: len(rt.middlewareStack()),
 		Handler:    rt.handlerName(),
+		Doc:        rt.Doc(),
 	}
 }
 

@@ -4,36 +4,58 @@ import (
 	"github.com/isurutmv/torque/auth"
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/ratelimit"
+	"github.com/isurutmv/torque/resource"
 
 	"[[.Module]]/app/http/controllers/api"
+	"[[.Module]]/app/http/requests"
+	"[[.Module]]/app/http/resources"
 )
 
 // API registers routes under /api. Errors on these routes are always rendered
 // as JSON. Clients authenticate with "Authorization: Bearer <token>", the token
 // from /api/register or /api/login.
+//
+// Summary, Accepts and Returns document the routes; locally, browse the API at
+// /_torque/docs (see docs/openapi.md).
 func API(r *http.Router) {
 	r.Get("/health", func(c *http.Context) error {
 		return c.JSON(http.StatusOK, http.Map{"status": "ok"})
-	}).Name("health")
+	}).Name("health").Summary("Check that the service is up").Tags("system").
+		Returns(200, map[string]any{"status": "ok"})
 
 	account := api.AuthController{}
 	notes := api.NotesController{}
 	sixPerMinute := ratelimit.PerMinute(6)
+	user := resource.NestedOf(resources.UserResource{})
+	message := map[string]any{"message": ""}
 
-	r.Post("/register", account.Register).Name("api.register")
-	r.Post("/login", account.Login).Name("api.login") // throttled per email address in the controller
-	r.Middleware(ratelimit.Middleware("password-email", sixPerMinute)).
-		Post("/forgot-password", account.ForgotPassword).Name("api.password.email")
-	r.Post("/reset-password", account.ResetPassword).Name("api.password.store")
+	guests := r.Tags("auth")
+	guests.Post("/register", account.Register).Name("register").
+		Summary("Create an account").Accepts(requests.RegisterRequest{}).
+		Returns(201, map[string]any{"token": "", "user": user})
+	guests.Post("/login", account.Login).Name("login"). // throttled per email address in the controller
+		Summary("Log in for a token").Accepts(requests.LoginRequest{}).
+		Returns(200, map[string]any{"token": "", "user": user})
+	guests.Middleware(ratelimit.Middleware("password-email", sixPerMinute)).
+		Post("/forgot-password", account.ForgotPassword).Name("password.email").
+		Summary("Email a password reset link").Accepts(requests.ForgotPasswordRequest{}).Returns(200, message)
+	guests.Post("/reset-password", account.ResetPassword).Name("password.store").
+		Summary("Choose a new password").Accepts(requests.ResetPasswordRequest{}).Returns(200, message)
 
-	user := r.Middleware(auth.Authenticate("api"))
-	user.Get("/user", account.User).Name("api.user")
-	user.Post("/logout", account.Logout).Name("api.logout")
-	user.Middleware(ratelimit.Middleware("verification-send", sixPerMinute)).
-		Post("/email/verification-notification", account.ResendVerification).Name("api.verification.send")
+	users := r.Middleware(auth.Authenticate("api")).Secured()
+	users.Tags("auth").Get("/user", account.User).Name("user").
+		Summary("Get the logged-in user").Returns(200, map[string]any{"user": user})
+	users.Tags("auth").Post("/logout", account.Logout).Name("logout").
+		Summary("Revoke this token").Returns(204, nil)
+	users.Tags("auth").Middleware(ratelimit.Middleware("verification-send", sixPerMinute)).
+		Post("/email/verification-notification", account.ResendVerification).Name("verification.send").
+		Summary("Send a new verification link").Returns(202, message)
 
-	verified := user.Middleware(auth.Verified())
-	verified.Get("/notes", notes.Index).Name("api.notes.index")
-	verified.Post("/notes", notes.Store).Name("api.notes.store")
-	verified.Delete("/notes/{note}", notes.Destroy).Name("api.notes.destroy")
+	verified := users.Middleware(auth.Verified())
+	verified.Get("/notes", notes.Index).Name("notes.index").
+		Returns(200, resource.ManyOf(resources.NoteResource{}))
+	verified.Post("/notes", notes.Store).Name("notes.store").
+		Accepts(api.StoreNoteRequest{}).Returns(201, resource.OneOf(resources.NoteResource{}))
+	verified.Delete("/notes/{note}", notes.Destroy).Name("notes.destroy").
+		Returns(204, nil).Returns(404, nil)
 }
