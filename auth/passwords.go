@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/url"
 	"time"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 // Password reset errors.
@@ -36,14 +38,14 @@ func (m *Manager) SendResetLink(ctx context.Context, email string) error {
 	var existing resetRow
 	err = db.Table(m.o.ResetsTable).Where("email", email).UseWriter().Scan(ctx, &existing)
 	switch {
-	case err == nil && time.Since(existing.CreatedAt) < m.o.ResetThrottle:
+	case err == nil && clock.Since(existing.CreatedAt) < m.o.ResetThrottle:
 		return ErrResetThrottled
 	case err != nil && !isNotFound(err):
 		return err
 	}
 	token := randomToken(32)
 	_, err = db.Table(m.o.ResetsTable).Upsert(ctx, []map[string]any{{
-		"email": email, "token": sha256Hex(token), "created_at": time.Now().UTC().Truncate(time.Second),
+		"email": email, "token": sha256Hex(token), "created_at": clock.Now().UTC().Truncate(time.Second),
 	}}, []string{"email"}, "token", "created_at")
 	if err != nil {
 		return err
@@ -71,7 +73,7 @@ func (m *Manager) ResetPassword(ctx context.Context, email, token, password stri
 	if err != nil {
 		return nil, err
 	}
-	if time.Since(row.CreatedAt) > m.o.ResetExpiry {
+	if clock.Since(row.CreatedAt) > m.o.ResetExpiry {
 		_, _ = db.Table(m.o.ResetsTable).Where("email", email).Delete(ctx)
 		return nil, ErrInvalidResetToken
 	}

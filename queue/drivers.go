@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 	"github.com/isurutmv/torque/redis"
 )
@@ -71,7 +72,7 @@ func (d *MemoryDriver) Push(_ context.Context, queue string, payload []byte, del
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.next++
-	d.queues[queue] = append(d.queues[queue], &memJob{id: d.next, payload: append([]byte(nil), payload...), available: time.Now().Add(delay)})
+	d.queues[queue] = append(d.queues[queue], &memJob{id: d.next, payload: append([]byte(nil), payload...), available: clock.Now().Add(delay)})
 	return nil
 }
 
@@ -79,7 +80,7 @@ func (d *MemoryDriver) Push(_ context.Context, queue string, payload []byte, del
 func (d *MemoryDriver) Pop(_ context.Context, queue string) (*Reserved, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	now := time.Now()
+	now := clock.Now()
 	for _, j := range d.queues[queue] {
 		free := j.reserved.IsZero() && !now.Before(j.available)
 		stale := !j.reserved.IsZero() && now.Sub(j.reserved) >= d.retryAfter
@@ -118,7 +119,7 @@ func (d *MemoryDriver) Release(_ context.Context, r *Reserved, delay time.Durati
 	defer d.mu.Unlock()
 	if _, j := d.find(r); j != nil {
 		j.reserved = time.Time{}
-		j.available = time.Now().Add(delay)
+		j.available = clock.Now().Add(delay)
 	}
 	return nil
 }
@@ -168,7 +169,7 @@ func (d *DatabaseDriver) Push(ctx context.Context, queue string, payload []byte,
 	if err != nil {
 		return err
 	}
-	now := time.Now()
+	now := clock.Now()
 	return db.Table(d.table).Insert(ctx, database.Map{
 		"queue": queue, "payload": string(payload), "attempts": 0,
 		"available_at": now.Add(delay).Unix(), "created_at": now.Unix(),
@@ -189,7 +190,7 @@ func (d *DatabaseDriver) Pop(ctx context.Context, queue string) (*Reserved, erro
 	}
 	var r *Reserved
 	err = db.Transaction(ctx, func(ctx context.Context) error {
-		now := time.Now().Unix()
+		now := clock.Now().Unix()
 		var job dbJob
 		err := db.Table(d.table).Select("id", "payload", "attempts").
 			Where("queue", queue).
@@ -228,7 +229,7 @@ func (d *DatabaseDriver) Release(ctx context.Context, r *Reserved, delay time.Du
 		return err
 	}
 	_, err = db.Table(d.table).Where("id", r.ID).Update(ctx, database.Map{
-		"reserved_at": nil, "available_at": time.Now().Add(delay).Unix(),
+		"reserved_at": nil, "available_at": clock.Now().Add(delay).Unix(),
 	})
 	return err
 }
@@ -282,7 +283,7 @@ func (d *RedisDriver) Push(ctx context.Context, queue string, payload []byte, de
 	}
 	list, delayed, _ := d.keys(queue)
 	if delay > 0 {
-		_, err = c.Do(ctx, "ZADD", delayed, time.Now().Add(delay).UnixMilli(), payload)
+		_, err = c.Do(ctx, "ZADD", delayed, clock.Now().Add(delay).UnixMilli(), payload)
 	} else {
 		_, err = c.Do(ctx, "RPUSH", list, payload)
 	}
@@ -314,13 +315,13 @@ func (d *RedisDriver) Pop(ctx context.Context, queue string) (*Reserved, error) 
 		return nil, err
 	}
 	list, delayed, reserved := d.keys(queue)
-	now := time.Now().UnixMilli()
+	now := clock.Now().UnixMilli()
 	for _, from := range []string{delayed, reserved} {
 		if _, err := migrate.Run(ctx, c, []string{from, list}, now); err != nil {
 			return nil, err
 		}
 	}
-	v, err := pop.Run(ctx, c, []string{list, reserved}, time.Now().Add(d.retryAfter).UnixMilli())
+	v, err := pop.Run(ctx, c, []string{list, reserved}, clock.Now().Add(d.retryAfter).UnixMilli())
 	if err != nil || v == nil {
 		return nil, err
 	}
@@ -357,7 +358,7 @@ func (d *RedisDriver) Release(ctx context.Context, r *Reserved, delay time.Durat
 		return err
 	}
 	_, delayed, reserved := d.keys(r.Queue)
-	_, err = release.Run(ctx, c, []string{reserved, delayed}, r.ID, time.Now().Add(delay).UnixMilli())
+	_, err = release.Run(ctx, c, []string{reserved, delayed}, r.ID, clock.Now().Add(delay).UnixMilli())
 	return err
 }
 

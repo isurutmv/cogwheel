@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 // Faker generates fake data.
@@ -271,7 +273,7 @@ func (f *Faker) Past(d ...time.Duration) time.Time {
 	if len(d) > 0 {
 		span = d[0]
 	}
-	now := time.Now()
+	now := clock.Now()
 	return f.Time(now.Add(-span), now)
 }
 
@@ -281,6 +283,6 @@ func (f *Faker) Future(d ...time.Duration) time.Time {
 	if len(d) > 0 {
 		span = d[0]
 	}
-	now := time.Now()
+	now := clock.Now()
 	return f.Time(now, now.Add(span))
 }

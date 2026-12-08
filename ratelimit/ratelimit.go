@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/isurutmv/torque/auth"
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/http"
 )
 
@@ -97,7 +98,7 @@ func New(store Store) *Limiter {
 	if store == nil {
 		store = NewMemoryStore()
 	}
-	return &Limiter{store: store, named: map[string]func(*http.Context) Limit{}, now: time.Now}
+	return &Limiter{store: store, named: map[string]func(*http.Context) Limit{}, now: clock.Now}
 }
 
 // Store returns the limiter's store.

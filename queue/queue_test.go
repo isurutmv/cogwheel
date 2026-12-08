@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/queue"
 	"github.com/isurutmv/torque/queue/queuetest"
 	"github.com/isurutmv/torque/redis"
@@ -431,3 +432,20 @@ type renamed struct{}
 
 func (*renamed) Handle(context.Context) error { return nil }
 func (*renamed) JobName() string              { return "queue_test.Say" }
+
+func TestDelaysFollowTheClock(t *testing.T) {
+	t.Cleanup(clock.Reset)
+	clock.Freeze()
+	m := newManager(t)
+	ctx := context.Background()
+	_ = m.Dispatch(ctx, &Say{Word: "later"}, queue.Delay(10*time.Minute))
+	drain(t, m)
+	if got := ran(); len(got) != 0 {
+		t.Fatalf("a delayed job ran early: %v", got)
+	}
+	clock.Travel(11 * time.Minute)
+	drain(t, m)
+	if got := ran(); len(got) != 1 || got[0] != "later@default" {
+		t.Fatalf("after the delay = %v", got)
+	}
+}

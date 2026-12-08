@@ -5,8 +5,8 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
-	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/http"
 )
 
@@ -21,7 +21,7 @@ func (m *Manager) VerificationURL(u Authenticatable) (string, error) {
 	if m.signer == nil {
 		return "", errors.New("auth: verification links need Options.Encrypter")
 	}
-	link, err := m.signer.Route(m.o.Router, m.o.VerifyRoute, time.Now().Add(m.o.VerifyExpiry), u.AuthID(), emailHash(v.AuthEmail()))
+	link, err := m.signer.Route(m.o.Router, m.o.VerifyRoute, clock.Now().Add(m.o.VerifyExpiry), u.AuthID(), emailHash(v.AuthEmail()))
 	if err != nil {
 		return "", err
 	}

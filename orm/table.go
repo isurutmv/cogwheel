@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/database"
 )
 
@@ -188,7 +189,7 @@ func hook[H any](m any, call func(H) error) error {
 	return nil
 }
 
-func now() time.Time { return time.Now().UTC().Truncate(time.Second) }
+func now() time.Time { return clock.Now().UTC().Truncate(time.Second) }
 
 // Create inserts a copy of m and returns it with its key and timestamps set:
 //

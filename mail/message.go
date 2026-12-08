@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 // Address is a mailbox: an email address with an optional display name.
@@ -158,7 +160,7 @@ func (m *Message) Bytes() ([]byte, error) {
 		h.Set("Reply-To", joinAddrs(m.ReplyTo))
 	}
 	h.Set("Subject", mime.QEncoding.Encode("utf-8", m.Subject))
-	h.Set("Date", time.Now().Format(time.RFC1123Z))
+	h.Set("Date", clock.Now().Format(time.RFC1123Z))
 	domain := "localhost"
 	if i := strings.LastIndexByte(m.From.Email, '@'); i >= 0 {
 		domain = m.From.Email[i+1:]

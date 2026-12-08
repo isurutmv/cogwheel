@@ -20,6 +20,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/isurutmv/torque/clock"
 )
 
 // Field is the value a rule checks, with its rule parameters.
@@ -293,7 +295,7 @@ func dateParam(f *Field) (time.Time, string, error) {
 		return time.Time{}, "", fmt.Errorf("validation: date rule on %s needs a date or field", f.Key)
 	}
 	p := f.Params[0]
-	now := time.Now()
+	now := clock.Now()
 	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	switch p {
 	case "now":

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/http"
 )
 
@@ -43,7 +44,7 @@ func (m *Manager) IssueJWT(u Authenticatable, ttl ...time.Duration) (string, err
 	if len(ttl) > 0 && ttl[0] != 0 {
 		life = ttl[0]
 	}
-	now := time.Now()
+	now := clock.Now()
 	claims, err := json.Marshal(jwtClaims{Sub: fmt.Sprint(u.AuthID()), Iss: m.o.Issuer, Iat: now.Unix(), Nbf: now.Unix(), Exp: now.Add(life).Unix(), Jti: randomToken(8)})
 	if err != nil {
 		return "", err
@@ -76,7 +77,7 @@ func (m *Manager) parseJWT(token string) (*jwtClaims, bool) {
 	if json.Unmarshal(cb, &c) != nil || c.Sub == "" {
 		return nil, false
 	}
-	now := time.Now().Unix()
+	now := clock.Now().Unix()
 	const leeway = 30
 	if now > c.Exp+leeway || now+leeway < c.Nbf || (m.o.Issuer != "" && c.Iss != m.o.Issuer) {
 		return nil, false

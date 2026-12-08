@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/isurutmv/torque/cache"
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/queue"
 )
 
@@ -404,7 +405,7 @@ func nowFrom(ctx context.Context) time.Time {
 	if t, ok := ctx.Value(nowKey{}).(time.Time); ok {
 		return t
 	}
-	return time.Now()
+	return clock.Now()
 }
 
 func parseClock(s string) (int, int, error) {
@@ -470,7 +471,7 @@ func (s *Schedule) RunDue(ctx context.Context, now time.Time) []Result {
 // Run runs one task now (schedule:test), ignoring its timetable and
 // OnOneServer, but not WithoutOverlapping.
 func (s *Schedule) Run(ctx context.Context, t *Task) Result {
-	return s.runTask(ctx, t, time.Now().Truncate(time.Minute), true)
+	return s.runTask(ctx, t, clock.Now().Truncate(time.Minute), true)
 }
 
 func (s *Schedule) runTask(ctx context.Context, t *Task, now time.Time, manual ...bool) Result {

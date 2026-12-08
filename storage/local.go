@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/isurutmv/torque/clock"
 	"github.com/isurutmv/torque/http"
 )
 
@@ -224,7 +225,7 @@ func (l *Local) TemporaryURL(_ context.Context, p string, expires time.Duration)
 	if err != nil {
 		return "", err
 	}
-	return l.signer(l.disk, p, time.Now().Add(expires))
+	return l.signer(l.disk, p, clock.Now().Add(expires))
 }
 
 func escapePath(p string) string {
