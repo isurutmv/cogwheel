@@ -75,5 +75,5 @@ Scripts run with `EVALSHA` and are loaded on first use (or after
 
 ## Testing
 
-The framework's Redis tests run when `TORQUE_TEST_REDIS` holds a URL;
+The framework's Redis tests run when `COGWHEEL_TEST_REDIS` holds a URL;
 `make db-up` starts a throwaway Redis on port 56379.

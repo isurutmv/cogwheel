@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/isurutmv/torque/database/schema"
+import "github.com/isurutmv/cogwheel/database/schema"
 
 // CreatePersonalAccessTokensTable creates the table for API tokens (the "api"
 // auth guard).

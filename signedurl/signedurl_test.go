@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/signedurl"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/signedurl"
 )
 
 func signer(t *testing.T) *signedurl.Signer {

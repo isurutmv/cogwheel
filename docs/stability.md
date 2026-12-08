@@ -1,6 +1,6 @@
 # Stability and versioning
 
-Torque follows [semantic versioning](https://semver.org) from v1.0.0: upgrading
+Cogwheel follows [semantic versioning](https://semver.org) from v1.0.0: upgrading
 within a major version (1.x) doesn't break code that uses the framework as
 documented.
 
@@ -18,7 +18,7 @@ documented.
   version wrote, so upgrading doesn't log users out, invalidate links or lose
   queued jobs.
 - **The CLI**: commands, their arguments and flags, and the markers generators
-  edit in projects (`// torque:routes`, `// torque:providers` and the others).
+  edit in projects (`// cogwheel:routes`, `// cogwheel:providers` and the others).
 - **Configuration**: the environment variables the framework and new projects
   read (`APP_*`, `DB_*`, `SESSION_*`, `OTEL_*`...).
 - **Endpoints it serves**: `/health`, `/ready`, `/metrics`, the broadcasting
@@ -48,7 +48,7 @@ next one.
 
 ## Go versions
 
-Torque supports the two most recent Go releases, as Go itself does. A minor
+Cogwheel supports the two most recent Go releases, as Go itself does. A minor
 release may raise the minimum Go version, never a patch release.
 
 ## Releases

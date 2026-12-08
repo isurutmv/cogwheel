@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"strconv"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/orm"
 )
 
 func isNotFound(err error) bool { return errors.Is(err, database.ErrNotFound) }

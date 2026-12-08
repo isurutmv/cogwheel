@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // ddl compiles a blueprint into statements for one driver.

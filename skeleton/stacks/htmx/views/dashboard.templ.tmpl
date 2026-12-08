@@ -27,9 +27,9 @@ templ Dashboard(user *models.User, notes []*models.Note) {
 		<script>
 			(function () {
 				var live = document.getElementById("live");
-				if (!live || window.__torqueEcho) return;
-				window.__torqueEcho = new TorqueEcho({ key: live.dataset.key });
-				window.__torqueEcho.private("users." + live.dataset.user).listen("NotesChanged", function () {
+				if (!live || window.__cogwheelEcho) return;
+				window.__cogwheelEcho = new CogwheelEcho({ key: live.dataset.key });
+				window.__cogwheelEcho.private("users." + live.dataset.user).listen("NotesChanged", function () {
 					var list = document.getElementById("notes");
 					if (list) htmx.trigger(list, "refresh");
 				});

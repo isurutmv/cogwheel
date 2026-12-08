@@ -4,15 +4,15 @@ import { router, useForm, usePage } from "@inertiajs/vue3";
 import AppLayout from "../Layouts/AppLayout.vue";
 
 // The demo page: notes saved through Inertia forms, refreshed live in every
-// open tab by broadcasting (window.TorqueEcho comes from /broadcasting/client.js).
+// open tab by broadcasting (window.CogwheelEcho comes from /broadcasting/client.js).
 defineProps({ notes: Array });
 const page = usePage();
 const form = useForm({ body: "" });
 let echo;
 
 onMounted(() => {
-  if (!window.TorqueEcho) return;
-  echo = new window.TorqueEcho({ key: page.props.broadcastKey });
+  if (!window.CogwheelEcho) return;
+  echo = new window.CogwheelEcho({ key: page.props.broadcastKey });
   echo.private(`users.${page.props.auth.user.id}`).listen("NotesChanged", () => router.reload({ only: ["notes"] }));
 });
 onUnmounted(() => echo && echo.disconnect());

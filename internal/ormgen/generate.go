@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 // Result lists what Generate did.
@@ -87,7 +87,7 @@ var reserved = map[string]bool{
 	"AddGlobalScope": true,
 }
 
-func tableVar(m *model) string { return "torque" + m.Name + "Table" }
+func tableVar(m *model) string { return "cogwheel" + m.Name + "Table" }
 
 func publicVar(m *model) string {
 	p := naming.Plural(m.Name)

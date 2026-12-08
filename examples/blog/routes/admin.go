@@ -1,11 +1,11 @@
 package routes
 
 import (
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/authz"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/authz"
+	"github.com/isurutmv/cogwheel/http"
 
-	"github.com/isurutmv/torque/examples/blog/app/http/controllers/admin"
+	"github.com/isurutmv/cogwheel/examples/blog/app/http/controllers/admin"
 )
 
 // Admin registers the administration area, for administrators only (make one

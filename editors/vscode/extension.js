@@ -1,4 +1,4 @@
-// The Torque extension for VS Code. Plain JavaScript, no build step.
+// The Cogwheel extension for VS Code. Plain JavaScript, no build step.
 "use strict";
 const vscode = require("vscode");
 const cp = require("child_process");
@@ -9,7 +9,7 @@ const lib = require("./lib");
 let routes = null; // promise of the parsed route list, cached until a Go file changes
 let output;
 
-// projectRoot finds the Torque project of a file: the nearest directory with
+// projectRoot finds the Cogwheel project of a file: the nearest directory with
 // cmd/app/main.go, or the first workspace folder that has one.
 function projectRoot(fromFile) {
   let dir = fromFile ? path.dirname(fromFile) : null;
@@ -30,12 +30,12 @@ function activeRoot() {
 
 function loadRoutes(root) {
   if (routes) return routes;
-  const command = vscode.workspace.getConfiguration("torque").get("routeListCommand");
+  const command = vscode.workspace.getConfiguration("cogwheel").get("routeListCommand");
   routes = new Promise((resolve, reject) => {
     cp.exec(command, { cwd: root, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
         output.appendLine(stderr || String(err));
-        reject(new Error("Listing the routes failed; see the Torque output."));
+        reject(new Error("Listing the routes failed; see the Cogwheel output."));
         return;
       }
       try {
@@ -75,11 +75,11 @@ async function open(loc) {
 async function goToRoute() {
   const root = activeRoot();
   if (!root) {
-    vscode.window.showWarningMessage("No Torque project (cmd/app/main.go) in this workspace.");
+    vscode.window.showWarningMessage("No Cogwheel project (cmd/app/main.go) in this workspace.");
     return;
   }
   const list = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Window, title: "Torque: listing routes" },
+    { location: vscode.ProgressLocation.Window, title: "Cogwheel: listing routes" },
     () => loadRoutes(root),
   ).catch((e) => { vscode.window.showErrorMessage(e.message); return null; });
   if (!list) return;
@@ -145,18 +145,18 @@ const hoverProvider = {
 };
 
 function activate(context) {
-  output = vscode.window.createOutputChannel("Torque");
+  output = vscode.window.createOutputChannel("Cogwheel");
   const selector = [{ language: "go" }, { language: "html" }, { language: "go-template" }];
   context.subscriptions.push(
     output,
-    vscode.commands.registerCommand("torque.goToRoute", goToRoute),
-    vscode.commands.registerCommand("torque.refreshRoutes", () => {
+    vscode.commands.registerCommand("cogwheel.goToRoute", goToRoute),
+    vscode.commands.registerCommand("cogwheel.refreshRoutes", () => {
       routes = null;
-      vscode.window.setStatusBarMessage("Torque: routes will be listed again", 3000);
+      vscode.window.setStatusBarMessage("Cogwheel: routes will be listed again", 3000);
     }),
-    vscode.commands.registerCommand("torque.openDashboard", () => {
-      const url = vscode.workspace.getConfiguration("torque").get("appURL").replace(/\/$/, "");
-      vscode.env.openExternal(vscode.Uri.parse(url + "/_torque/dashboard"));
+    vscode.commands.registerCommand("cogwheel.openDashboard", () => {
+      const url = vscode.workspace.getConfiguration("cogwheel").get("appURL").replace(/\/$/, "");
+      vscode.env.openExternal(vscode.Uri.parse(url + "/_cogwheel/dashboard"));
     }),
     vscode.languages.registerDocumentLinkProvider(selector, linkProvider),
     vscode.languages.registerHoverProvider(selector, hoverProvider),

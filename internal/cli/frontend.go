@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/cogwheel/console"
 )
 
 // ---- templ ----------------------------------------------------------------------

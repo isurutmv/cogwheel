@@ -4,7 +4,7 @@ package [[.Package]]
 //
 //	err := event.Dispatch(ctx, events.[[.Name]]{})
 //
-// and listeners in app/listeners react to it (`torque make:listener --event=[[.Name]]`).
+// and listeners in app/listeners react to it (`cogwheel make:listener --event=[[.Name]]`).
 // Queued listeners receive it as JSON, so keep its fields to IDs and plain values.
 type [[.Name]] struct {
 	// UserID int64 `json:"user_id"`

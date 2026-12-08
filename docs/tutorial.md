@@ -10,23 +10,23 @@ You need Go 1.25 or later.
 ## 1. Create the project
 
 ```bash
-go install github.com/isurutmv/torque/cmd/torque@latest
-torque new bookmarks --auth
+go install github.com/isurutmv/cogwheel/cmd/cogwheel@latest
+cogwheel new bookmarks --auth
 cd bookmarks
-torque migrate
-torque dev
+cogwheel migrate
+cogwheel dev
 ```
 
 `--auth` adds registration, login, password reset and email verification.
 Open http://localhost:8000 and register: the verification email shows up at
-http://localhost:8000/_torque/mail, and everything the app does shows up at
-http://localhost:8000/_torque/dashboard. `torque dev` rebuilds and reloads
+http://localhost:8000/_cogwheel/mail, and everything the app does shows up at
+http://localhost:8000/_cogwheel/dashboard. `cogwheel dev` rebuilds and reloads
 the browser whenever you save, so keep it running.
 
 ## 2. The model and its table
 
 ```bash
-torque make:model Bookmark -mfcr
+cogwheel make:model Bookmark -mfcr
 ```
 
 That made a model, a migration (`-m`), a factory (`-f`) and a resource
@@ -43,8 +43,8 @@ type Bookmark struct {
 }
 ```
 
-`torque dev` regenerates the model's typed code (`bookmark_gen.go`) when you
-save; elsewhere, run `torque generate`. Then the table, in the migration under
+`cogwheel dev` regenerates the model's typed code (`bookmark_gen.go`) when you
+save; elsewhere, run `cogwheel generate`. Then the table, in the migration under
 `database/migrations`:
 
 ```go
@@ -60,7 +60,7 @@ func (CreateBookmarksTable) Up(s *schema.Builder) error {
 ```
 
 ```bash
-torque migrate
+cogwheel migrate
 ```
 
 And fake data for tests, in `database/factories/bookmark_factory.go`:
@@ -81,7 +81,7 @@ func BookmarkOf(user *models.User) *factory.Factory[models.Bookmark] {
 ## 3. Validating input
 
 ```bash
-torque make:request StoreBookmarkRequest
+cogwheel make:request StoreBookmarkRequest
 ```
 
 ```go
@@ -149,7 +149,7 @@ Errors are values: return them, and the framework renders the right page (a
 ## 5. Who may delete
 
 ```bash
-torque make:policy BookmarkPolicy --model=Bookmark
+cogwheel make:policy BookmarkPolicy --model=Bookmark
 ```
 
 The generator registered the policy in `AuthServiceProvider`. Keep only the
@@ -168,7 +168,7 @@ func (BookmarkPolicy) Delete(ctx context.Context, user *models.User, bookmark *m
 ## 6. The page and the routes
 
 ```bash
-torque make:view bookmarks.index
+cogwheel make:view bookmarks.index
 ```
 
 ```html
@@ -217,7 +217,7 @@ the form comes back with the error and your title still filled in.
 ## 7. Tests
 
 ```bash
-torque make:test BookmarkTest
+cogwheel make:test BookmarkTest
 ```
 
 ```go
@@ -265,7 +265,7 @@ login, password reset) run too. See [testing](testing.md) for everything
 ## 8. A JSON API
 
 ```bash
-torque make:resource BookmarkResource
+cogwheel make:resource BookmarkResource
 ```
 
 The resource lists the model's fields; it decides what the API shows. Add a
@@ -286,7 +286,7 @@ r.Middleware(auth.Authenticate("api")).Secured().
 	Returns(200, resource.ManyOf(resources.BookmarkResource{}))
 ```
 
-The last three lines document it: open http://localhost:8000/_torque/docs for
+The last three lines document it: open http://localhost:8000/_cogwheel/docs for
 the API reference. A test, with a token:
 
 ```go
@@ -306,8 +306,8 @@ func TestTheAPI(t *testing.T) {
 ## 9. Ship it
 
 ```bash
-torque build              # bin/bookmarks: one static binary, views and assets inside
-torque make:docker        # or a ~30 MB container image
+cogwheel build              # bin/bookmarks: one static binary, views and assets inside
+cogwheel make:docker        # or a ~30 MB container image
 docker build -t bookmarks .
 ```
 

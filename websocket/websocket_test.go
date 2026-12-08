@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	thttp "github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/http/middleware"
+	thttp "github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/http/middleware"
 )
 
 func TestAcceptKey(t *testing.T) {

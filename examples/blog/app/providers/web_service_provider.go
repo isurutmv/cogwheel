@@ -1,20 +1,20 @@
 package providers
 
 import (
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http/middleware"
-	"github.com/isurutmv/torque/i18n"
-	"github.com/isurutmv/torque/redis"
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/validation"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http/middleware"
+	"github.com/isurutmv/cogwheel/i18n"
+	"github.com/isurutmv/cogwheel/redis"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/validation"
+	"github.com/isurutmv/cogwheel/view"
 
-	blog "github.com/isurutmv/torque/examples/blog"
-	"github.com/isurutmv/torque/examples/blog/config"
+	blog "github.com/isurutmv/cogwheel/examples/blog"
+	"github.com/isurutmv/cogwheel/examples/blog/config"
 )
 
 // WebServiceProvider sets up what server-rendered pages need: views,

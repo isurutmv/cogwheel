@@ -8,11 +8,11 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/database"
 )
 
-// Schema describes a model to the ORM. `torque generate` writes one per model;
+// Schema describes a model to the ORM. `cogwheel generate` writes one per model;
 // you can also write it by hand.
 type Schema[T any] struct {
 	// Table is the table name.

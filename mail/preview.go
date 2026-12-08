@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 var previewID = regexp.MustCompile(`^[0-9]+(-[a-z0-9-]*)?$`)
@@ -91,7 +91,7 @@ pre{flex:1;margin:0;padding:20px;overflow:auto;white-space:pre-wrap}
 </main></body></html>`))
 
 // PreviewRoutes serves the messages the preview transport wrote to dir, at
-// prefix (new projects use /_torque/mail when APP_ENV=local).
+// prefix (new projects use /_cogwheel/mail when APP_ENV=local).
 func PreviewRoutes(r *http.Router, prefix, dir string) {
 	render := func(c *http.Context, current previewItem) error {
 		var b strings.Builder

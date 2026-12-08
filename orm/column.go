@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // Columner is anything that names a column; typed columns implement it.

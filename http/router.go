@@ -266,15 +266,15 @@ func (r *Router) Match(methods []string, path string, h HandlerFunc) *Route {
 	co.mu.Lock()
 	defer co.mu.Unlock()
 	if co.built.Load() {
-		panic("torque/http: cannot register routes after the router has started serving")
+		panic("cogwheel/http: cannot register routes after the router has started serving")
 	}
 	if h == nil {
-		panic("torque/http: nil handler for " + path)
+		panic("cogwheel/http: nil handler for " + path)
 	}
 	full := joinPath(r.prefix, path)
 	toks, params, err := parsePattern(full)
 	if err != nil {
-		panic(fmt.Sprintf("torque/http: invalid route %q: %v", full, err))
+		panic(fmt.Sprintf("cogwheel/http: invalid route %q: %v", full, err))
 	}
 
 	ms := make([]string, 0, len(methods))
@@ -285,13 +285,13 @@ func (r *Router) Match(methods []string, path string, h HandlerFunc) *Route {
 		}
 	}
 	if len(ms) == 0 {
-		panic("torque/http: no methods for " + full)
+		panic("cogwheel/http: no methods for " + full)
 	}
 
 	rt := &Route{methods: ms, pattern: full, handler: h, group: r, core: co, tokens: toks, params: params}
 	for _, m := range ms {
 		if err := co.treeFor(m).insert(toks, rt); err != nil {
-			panic(fmt.Sprintf("torque/http: %s %s: %v", m, full, err))
+			panic(fmt.Sprintf("cogwheel/http: %s %s: %v", m, full, err))
 		}
 	}
 	co.routes = append(co.routes, rt)
@@ -337,7 +337,7 @@ func joinPath(prefix, p string) string {
 
 func (r *Router) mustNotBeBuilt(op string) {
 	if r.core.built.Load() {
-		panic("torque/http: " + op + " called after the router has started serving")
+		panic("cogwheel/http: " + op + " called after the router has started serving")
 	}
 }
 
@@ -367,7 +367,7 @@ func (r *Router) Lookup(name string) (*Route, bool) {
 func (r *Router) URL(name string, params ...any) (string, error) {
 	rt, ok := r.core.names[name]
 	if !ok {
-		return "", fmt.Errorf("torque/http: no route named %q", name)
+		return "", fmt.Errorf("cogwheel/http: no route named %q", name)
 	}
 	return rt.URL(params...)
 }

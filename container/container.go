@@ -1,4 +1,4 @@
-// Package container is Torque's type-safe dependency injection container.
+// Package container is Cogwheel's type-safe dependency injection container.
 //
 // Bindings are keyed by Go type, plus an optional name for when you need several
 // values of the same type (for example two database connections). Generic helpers do

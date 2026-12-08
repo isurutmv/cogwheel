@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/apptest"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/apptest"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 func TestTraceparent(t *testing.T) {

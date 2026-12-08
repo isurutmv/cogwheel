@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/isurutmv/torque/database/schema"
+import "github.com/isurutmv/cogwheel/database/schema"
 
 // CreateNotificationsTable creates the table of the database notification channel.
 type CreateNotificationsTable struct{}

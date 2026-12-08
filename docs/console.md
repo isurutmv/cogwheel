@@ -1,17 +1,17 @@
 # Console commands
 
-Every Torque application is also a command-line tool: `./app <command>` (or
-`torque <command>` inside the project). Commands are Go types with a Laravel-style
+Every Cogwheel application is also a command-line tool: `./app <command>` (or
+`cogwheel <command>` inside the project). Commands are Go types with a Laravel-style
 signature.
 
 ```bash
-torque make:command SendReports
+cogwheel make:command SendReports
 ```
 
 ```go
 package commands
 
-import "github.com/isurutmv/torque/console"
+import "github.com/isurutmv/cogwheel/console"
 
 type SendReports struct{}
 

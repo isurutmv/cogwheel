@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // JWTGuard authenticates "Authorization: Bearer <jwt>" tokens signed (HS256)

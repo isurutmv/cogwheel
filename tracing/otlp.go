@@ -67,7 +67,7 @@ func NewOTLP(cfg OTLPConfig) *OTLP {
 		cfg.Logger = slog.Default()
 	}
 	if cfg.Scope == "" {
-		cfg.Scope = "github.com/isurutmv/torque"
+		cfg.Scope = "github.com/isurutmv/cogwheel"
 	}
 	url := strings.TrimRight(cfg.Endpoint, "/")
 	if !strings.HasSuffix(url, "/v1/traces") {

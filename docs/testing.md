@@ -20,7 +20,7 @@ func TestCreatingAPost(t *testing.T) {
 ```
 
 New projects have a `tests/` directory with a `newApp` helper and an example
-test. `torque make:test PostTest` adds a test file.
+test. `cogwheel make:test PostTest` adds a test file.
 
 ## Booting the application
 

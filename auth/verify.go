@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 func emailHash(email string) string { return sha256Hex(email)[:40] }

@@ -79,7 +79,7 @@ func (db *DB) begin(ctx context.Context) (*sql.Tx, context.Context, error) {
 
 func (db *DB) savepoint(ctx context.Context, st *connState, fn func(ctx context.Context) error) (err error) {
 	st.depth++
-	name := fmt.Sprintf("torque_sp_%d", st.depth)
+	name := fmt.Sprintf("cogwheel_sp_%d", st.depth)
 	defer func() { st.depth-- }()
 	if _, err := db.exec(ctx, "SAVEPOINT "+name, nil); err != nil {
 		return err

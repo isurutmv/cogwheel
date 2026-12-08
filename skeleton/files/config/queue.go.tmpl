@@ -3,12 +3,12 @@ package config
 import (
 	"time"
 
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Queue lists the queue connections; QUEUE_CONNECTION picks the default.
-// `torque dev` runs a worker for you; in production run `./app queue:work`.
+// `cogwheel dev` runs a worker for you; in production run `./app queue:work`.
 func Queue() queue.Config {
 	retryAfter := time.Duration(env.Int("QUEUE_RETRY_AFTER", 90)) * time.Second
 	return queue.Config{

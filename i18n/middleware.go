@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 // MiddlewareConfig configures Middleware.

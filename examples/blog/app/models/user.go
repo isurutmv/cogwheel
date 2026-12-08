@@ -4,9 +4,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/notify"
-	"github.com/isurutmv/torque/orm"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/notify"
+	"github.com/isurutmv/cogwheel/orm"
 )
 
 // User is an account holder, stored in the "users" table.

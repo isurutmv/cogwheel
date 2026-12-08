@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/http/middleware"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/http/middleware"
 )
 
 func serve(r *http.Router, req *nethttp.Request) *httptest.ResponseRecorder {
@@ -174,7 +174,7 @@ func gunzip(t *testing.T, b []byte) string {
 }
 
 func TestGzip(t *testing.T) {
-	big := strings.Repeat(`{"name":"torque"},`, 200)
+	big := strings.Repeat(`{"name":"cogwheel"},`, 200)
 	r, _ := newRouter()
 	r.Use(middleware.Gzip())
 	r.Get("/big", func(c *http.Context) error { return c.Blob(200, "application/json", []byte(big)) })

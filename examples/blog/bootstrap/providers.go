@@ -1,13 +1,13 @@
 package bootstrap
 
 import (
-	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/cogwheel/foundation"
 
-	"github.com/isurutmv/torque/examples/blog/app/providers"
+	"github.com/isurutmv/cogwheel/examples/blog/app/providers"
 )
 
 // Providers lists the application's service providers in registration order.
-// `torque make:provider` adds new providers here.
+// `cogwheel make:provider` adds new providers here.
 func Providers() []foundation.Provider {
 	return []foundation.Provider{
 		&providers.DatabaseServiceProvider{},
@@ -16,6 +16,6 @@ func Providers() []foundation.Provider {
 		&providers.AuthServiceProvider{},
 		&providers.EventServiceProvider{},
 		&providers.AppServiceProvider{},
-		// torque:providers
+		// cogwheel:providers
 	}
 }

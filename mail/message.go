@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 // Address is a mailbox: an email address with an optional display name.

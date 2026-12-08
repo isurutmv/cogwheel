@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // MailerConfig configures one named mailer.

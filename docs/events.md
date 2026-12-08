@@ -7,7 +7,7 @@ for it.
 
 ## Events and listeners
 
-An event is a plain struct. `torque make:event UserRegistered` creates one in
+An event is a plain struct. `cogwheel make:event UserRegistered` creates one in
 `app/events`:
 
 ```go
@@ -17,7 +17,7 @@ type UserRegistered struct {
 ```
 
 A listener is a function, or a struct with a `Handle` method.
-`torque make:listener SendWelcomeEmail --event=UserRegistered` creates one in
+`cogwheel make:listener SendWelcomeEmail --event=UserRegistered` creates one in
 `app/listeners` and registers it in `EventServiceProvider`:
 
 ```go
@@ -53,7 +53,7 @@ The first error stops the remaining listeners and is returned.
 ## Queued listeners
 
 A listener that's slow, or calls other services, can run on a
-[queue](queues.md) worker instead: `torque make:listener SendWelcomeEmail
+[queue](queues.md) worker instead: `cogwheel make:listener SendWelcomeEmail
 --event=UserRegistered --queued`, registered with `ListenQueued`:
 
 ```go

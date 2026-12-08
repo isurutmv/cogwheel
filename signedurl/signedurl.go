@@ -18,9 +18,9 @@ import (
 
 	nethttp "net/http"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // ErrInvalidSignature renders as 403 Forbidden.

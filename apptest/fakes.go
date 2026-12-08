@@ -11,10 +11,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/isurutmv/torque/event"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/storage"
+	"github.com/isurutmv/cogwheel/event"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/storage"
 )
 
 // ---- mail ---------------------------------------------------------------------------------------

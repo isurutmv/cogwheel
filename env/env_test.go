@@ -9,22 +9,22 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/cogwheel/env"
 )
 
 func TestParse(t *testing.T) {
-	t.Setenv("TORQUE_TEST_HOME", "/home/ada")
+	t.Setenv("COGWHEEL_TEST_HOME", "/home/ada")
 	src := `
 # a comment
-APP_NAME=Torque
+APP_NAME=Cogwheel
 export APP_ENV=local
 SPACED =  padded value   # trailing comment
 EMPTY=
-SINGLE='literal $TORQUE_TEST_HOME \n'
-DOUBLE="tab\there \"quoted\" ${TORQUE_TEST_HOME}"
-BARE=$TORQUE_TEST_HOME/bin
+SINGLE='literal $COGWHEEL_TEST_HOME \n'
+DOUBLE="tab\there \"quoted\" ${COGWHEEL_TEST_HOME}"
+BARE=$COGWHEEL_TEST_HOME/bin
 REF=${APP_NAME}-app
-DEFAULT=${TORQUE_TEST_MISSING:-8000}
+DEFAULT=${COGWHEEL_TEST_MISSING:-8000}
 URL=http://example.com/#anchor
 MULTI="line one
 line two"
@@ -35,14 +35,14 @@ HASH="value # not a comment"
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"APP_NAME": "Torque",
+		"APP_NAME": "Cogwheel",
 		"APP_ENV":  "local",
 		"SPACED":   "padded value",
 		"EMPTY":    "",
-		"SINGLE":   `literal $TORQUE_TEST_HOME \n`,
+		"SINGLE":   `literal $COGWHEEL_TEST_HOME \n`,
 		"DOUBLE":   "tab\there \"quoted\" /home/ada",
 		"BARE":     "/home/ada/bin",
-		"REF":      "Torque-app",
+		"REF":      "Cogwheel-app",
 		"DEFAULT":  "8000",
 		"URL":      "http://example.com/#anchor",
 		"MULTI":    "line one\nline two",
@@ -77,28 +77,28 @@ func TestParseErrors(t *testing.T) {
 func TestLoadDoesNotOverrideExisting(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".env")
-	if err := os.WriteFile(path, []byte("TORQUE_A=file\nTORQUE_B=file\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("COGWHEEL_A=file\nCOGWHEEL_B=file\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("TORQUE_A", "process")
-	t.Setenv("TORQUE_B", "") // set but empty still counts as set
-	os.Unsetenv("TORQUE_B")
-	t.Cleanup(func() { os.Unsetenv("TORQUE_B") })
+	t.Setenv("COGWHEEL_A", "process")
+	t.Setenv("COGWHEEL_B", "") // set but empty still counts as set
+	os.Unsetenv("COGWHEEL_B")
+	t.Cleanup(func() { os.Unsetenv("COGWHEEL_B") })
 
 	if err := env.Load(path); err != nil {
 		t.Fatal(err)
 	}
-	if got := os.Getenv("TORQUE_A"); got != "process" {
-		t.Fatalf("TORQUE_A = %q, process env must win", got)
+	if got := os.Getenv("COGWHEEL_A"); got != "process" {
+		t.Fatalf("COGWHEEL_A = %q, process env must win", got)
 	}
-	if got := os.Getenv("TORQUE_B"); got != "file" {
-		t.Fatalf("TORQUE_B = %q", got)
+	if got := os.Getenv("COGWHEEL_B"); got != "file" {
+		t.Fatalf("COGWHEEL_B = %q", got)
 	}
 
 	if err := env.Overload(path); err != nil {
 		t.Fatal(err)
 	}
-	if got := os.Getenv("TORQUE_A"); got != "file" {
+	if got := os.Getenv("COGWHEEL_A"); got != "file" {
 		t.Fatalf("Overload should replace: got %q", got)
 	}
 }

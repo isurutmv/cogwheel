@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/notify"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/notify"
 )
 
 // DailyReport sums up the last day: new users, posts and comments. The

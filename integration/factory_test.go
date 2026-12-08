@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/factory"
-	"github.com/isurutmv/torque/fake"
-	"github.com/isurutmv/torque/integration/models"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/factory"
+	"github.com/isurutmv/cogwheel/fake"
+	"github.com/isurutmv/cogwheel/integration/models"
 )
 
 func userFactory() *factory.Factory[models.User] {

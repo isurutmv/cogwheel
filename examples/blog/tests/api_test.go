@@ -1,5 +1,5 @@
 // Package tests runs the blog's API against SQLite, and against PostgreSQL and
-// MySQL when TORQUE_TEST_POSTGRES / TORQUE_TEST_MYSQL hold DSNs.
+// MySQL when COGWHEEL_TEST_POSTGRES / COGWHEEL_TEST_MYSQL hold DSNs.
 package tests
 
 import (
@@ -14,26 +14,26 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/migrate"
-	"github.com/isurutmv/torque/database/seed"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/migrate"
+	"github.com/isurutmv/cogwheel/database/seed"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
-	"github.com/isurutmv/torque/examples/blog/bootstrap"
-	"github.com/isurutmv/torque/examples/blog/database/migrations"
-	"github.com/isurutmv/torque/examples/blog/database/seeders"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/bootstrap"
+	"github.com/isurutmv/cogwheel/examples/blog/database/migrations"
+	"github.com/isurutmv/cogwheel/examples/blog/database/seeders"
 )
 
 type target struct{ name, url string }
 
 func targets(t *testing.T) []target {
 	list := []target{{"sqlite", ""}}
-	if dsn := os.Getenv("TORQUE_TEST_POSTGRES"); dsn != "" {
+	if dsn := os.Getenv("COGWHEEL_TEST_POSTGRES"); dsn != "" {
 		list = append(list, target{"postgres", dsn})
 	}
-	if dsn := os.Getenv("TORQUE_TEST_MYSQL"); dsn != "" {
+	if dsn := os.Getenv("COGWHEEL_TEST_MYSQL"); dsn != "" {
 		list = append(list, target{"mysql", dsn})
 	}
 	return list

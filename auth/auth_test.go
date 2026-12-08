@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/hash"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/hash"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 type user struct {
@@ -214,7 +214,7 @@ func (b *browser) dropSessionCookie() {
 	u, _ := url.Parse(b.base)
 	var keep []*nethttp.Cookie
 	for _, c := range b.client.Jar.Cookies(u) {
-		if c.Name == "torque_session" {
+		if c.Name == "cogwheel_session" {
 			c.MaxAge = -1
 		}
 		keep = append(keep, c)

@@ -3,11 +3,11 @@ package seeders
 import (
 	"context"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/fake"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/fake"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
-	"github.com/isurutmv/torque/examples/blog/database/factories"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/database/factories"
 )
 
 // BlogSeeder creates authors (one you can log in as), tagged posts and comments.

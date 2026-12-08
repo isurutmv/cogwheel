@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/notify"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/notify"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 type user struct {

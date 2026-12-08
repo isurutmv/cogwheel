@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 // Response is the application's answer to a test request. Its Assert methods

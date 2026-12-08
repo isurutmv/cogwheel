@@ -1,5 +1,5 @@
 // Command benchgate compares two `go test -bench` outputs and fails when the head
-// run breaks Torque's performance budget:
+// run breaks Cogwheel's performance budget:
 //
 //   - allocs/op must never increase for a benchmark present in both runs
 //   - median ns/op may not grow by more than -max-slowdown (fraction, default 0.15)

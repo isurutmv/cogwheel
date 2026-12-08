@@ -1,12 +1,12 @@
 # Configuration
 
-Torque reads settings from environment variables, optionally loaded from a `.env` file,
+Cogwheel reads settings from environment variables, optionally loaded from a `.env` file,
 into **typed Go structs**. Config errors are caught by the compiler, not at runtime.
 
 ## .env files
 
 ```go
-import "github.com/isurutmv/torque/env"
+import "github.com/isurutmv/cogwheel/env"
 
 func main() {
 	_ = env.Load() // reads .env if present; a missing file is not fatal
@@ -22,7 +22,7 @@ Syntax:
 
 ```bash
 # Comments and blank lines are ignored
-APP_NAME=Torque
+APP_NAME=Cogwheel
 export APP_ENV=local                 # "export" is optional; inline comments need " #"
 APP_URL="http://localhost:${PORT:-8000}"   # ${VAR}, $VAR and ${VAR:-default}
 GREETING="line one\nline two"        # escapes in double quotes: \n \t \r \" \\ \$
@@ -52,7 +52,7 @@ Commit a `.env.example`; never commit `.env`.
 // config/app.go
 func App() foundation.Config {
 	return foundation.Config{
-		Name:  env.String("APP_NAME", "Torque"),
+		Name:  env.String("APP_NAME", "Cogwheel"),
 		Env:   env.String("APP_ENV", "production"),
 		Debug: env.Bool("APP_DEBUG", false),
 		URL:   env.String("APP_URL", "http://localhost:8000"),

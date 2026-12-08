@@ -20,6 +20,6 @@ Security fixes go into the latest minor release of the current major version.
 
 ## What the framework protects against
 
-[docs/security.md](docs/security.md) describes what Torque does by default
+[docs/security.md](docs/security.md) describes what Cogwheel does by default
 (CSRF, sessions, password hashing, escaping, redirects, request limits...) and
 what remains the application's job.

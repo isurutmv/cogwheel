@@ -1,6 +1,6 @@
 # The ORM
 
-Torque's models are plain Go structs. `torque generate` reads them and writes a
+Cogwheel's models are plain Go structs. `cogwheel generate` reads them and writes a
 typed table for each one, so queries are checked by the compiler and rows are
 scanned by generated code, without reflection. In benchmarks, loading 100 rows
 through the ORM costs about the same as hand-written `database/sql` scanning.
@@ -19,7 +19,7 @@ page, err := posts.Query().
 ## Models
 
 ```bash
-torque make:model Post -m       # app/models/post.go plus a migration
+cogwheel make:model Post -m       # app/models/post.go plus a migration
 ```
 
 ```go
@@ -38,10 +38,10 @@ type Post struct {
 ```
 
 - A struct is a model when it embeds `orm.Model` or `orm.UUIDModel`, or has a
-  `//torque:model` comment.
+  `//cogwheel:model` comment.
 - The table is the snake_case plural of the type (`BlogPost` → `blog_posts`).
   Override it, the key or the connection with a comment:
-  `//torque:model table=blog_entries key=uuid connection=analytics`.
+  `//cogwheel:model table=blog_entries key=uuid connection=analytics`.
 - Columns are the exported fields, in snake_case (`UserID` → `user_id`). Use
   `db:"name"` to choose a column name and `db:"-"` to skip a field.
 - Nullable columns need a pointer (`*string`, `*time.Time`) or a `sql.Null[T]`.
@@ -63,8 +63,8 @@ For `Post`, the generator writes `app/models/post_gen.go` with:
 Assign the table to a local for queries that read like SQL:
 `posts := models.Posts; posts.Query().Where(posts.Title.Contains("go"))`.
 
-`torque dev`, `torque build` and project commands regenerate the code when models
-change; run `torque generate` (or `go generate ./...`) yourself any other time.
+`cogwheel dev`, `cogwheel build` and project commands regenerate the code when models
+change; run `cogwheel generate` (or `go generate ./...`) yourself any other time.
 Commit the generated files. Problems in a model are reported with file and line:
 
 ```text
@@ -306,7 +306,7 @@ See [transactions](database.md#transactions) for savepoints and manual control.
 ## Connections
 
 Tables use the default connection unless a model sets
-`//torque:model connection=name`. The `DatabaseServiceProvider` sets the resolver
+`//cogwheel:model connection=name`. The `DatabaseServiceProvider` sets the resolver
 with `orm.Use(manager)`; in a test or a small program, `orm.UseDB(db)` points every
 table at one connection, and `models.Posts.On(db)` queries a specific one.
 
@@ -314,7 +314,7 @@ table at one connection, and `models.Posts.On(db)` queries a specific one.
 
 The generated code is ordinary Go calling `orm.NewTable(orm.Schema[T]{...})`,
 `orm.NewStringColumn(...)` and `orm.NewBelongsTo(...)`. You can write the same by
-hand for structs outside `app/models`; see `go doc github.com/isurutmv/torque/orm`.
+hand for structs outside `app/models`; see `go doc github.com/isurutmv/cogwheel/orm`.
 
 ## Not yet supported
 

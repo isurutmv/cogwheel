@@ -1,7 +1,7 @@
 package cache
 
 import (
-	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/cogwheel/console"
 )
 
 // Commands returns cache:clear and cache:forget for a project's console.

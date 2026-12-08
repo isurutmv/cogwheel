@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/resource"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/resource"
 )
 
 type author struct{ Name string }

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/isurutmv/torque/internal/ormgen"
+	"github.com/isurutmv/cogwheel/internal/ormgen"
 )
 
 var update = flag.Bool("update", false, "rewrite generated model files")

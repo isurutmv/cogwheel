@@ -3,8 +3,8 @@
 package config
 
 import (
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
 )
 
 // App returns the application configuration.

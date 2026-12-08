@@ -1,6 +1,6 @@
 # Logging
 
-Torque logs through the standard library's `log/slog`. Channels define where records go
+Cogwheel logs through the standard library's `log/slog`. Channels define where records go
 and how they look, in the spirit of Laravel's logging config.
 
 ```go
@@ -9,7 +9,7 @@ logging.Config{
 	Channels: map[string]logging.Channel{
 		"stack":  {Driver: "stack", Channels: []string{"stderr", "daily"}},
 		"stderr": {Driver: "stderr", Format: "console", Level: env.String("LOG_LEVEL", "debug")},
-		"daily":  {Driver: "daily", Path: "storage/logs/torque.log", Days: 14, Level: "info"},
+		"daily":  {Driver: "daily", Path: "storage/logs/cogwheel.log", Days: 14, Level: "info"},
 		"audit":  {Driver: "file", Path: "storage/logs/audit.log", Format: "json"},
 	},
 }
@@ -19,7 +19,7 @@ logging.Config{
 |---|---|
 | `stderr`, `stdout` | the terminal or container logs |
 | `file` | one file, appended |
-| `daily` | one file per day (`torque-2026-12-04.log`), keeping `Days` files (0 keeps all) |
+| `daily` | one file per day (`cogwheel-2026-12-04.log`), keeping `Days` files (0 keeps all) |
 | `stack` | several channels at once, each with its own level and format |
 | `null` | nowhere |
 

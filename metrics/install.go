@@ -11,11 +11,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Config configures Install.
@@ -44,13 +44,13 @@ type standard struct {
 
 func newStandard(r *Registry) *standard {
 	return &standard{
-		requests:  r.Counter("torque_http_requests_total", "HTTP requests served.", "method", "route", "status"),
-		duration:  r.Histogram("torque_http_request_duration_seconds", "Time to serve HTTP requests.", nil, "method", "route"),
-		inFlight:  r.Gauge("torque_http_requests_in_flight", "HTTP requests being served."),
-		queries:   r.Counter("torque_db_queries_total", "Database queries run.", "connection", "status"),
-		queryTime: r.Histogram("torque_db_query_duration_seconds", "Time database queries took.", []float64{.0005, .001, .005, .01, .025, .05, .1, .25, .5, 1, 2.5}, "connection"),
-		jobs:      r.Counter("torque_queue_jobs_total", "Queued jobs run.", "queue", "job", "status"),
-		jobTime:   r.Histogram("torque_queue_job_duration_seconds", "Time queued jobs took.", []float64{.01, .05, .1, .5, 1, 5, 10, 30, 60, 300}, "queue", "job"),
+		requests:  r.Counter("cogwheel_http_requests_total", "HTTP requests served.", "method", "route", "status"),
+		duration:  r.Histogram("cogwheel_http_request_duration_seconds", "Time to serve HTTP requests.", nil, "method", "route"),
+		inFlight:  r.Gauge("cogwheel_http_requests_in_flight", "HTTP requests being served."),
+		queries:   r.Counter("cogwheel_db_queries_total", "Database queries run.", "connection", "status"),
+		queryTime: r.Histogram("cogwheel_db_query_duration_seconds", "Time database queries took.", []float64{.0005, .001, .005, .01, .025, .05, .1, .25, .5, 1, 2.5}, "connection"),
+		jobs:      r.Counter("cogwheel_queue_jobs_total", "Queued jobs run.", "queue", "job", "status"),
+		jobTime:   r.Histogram("cogwheel_queue_job_duration_seconds", "Time queued jobs took.", []float64{.01, .05, .1, .5, 1, 5, 10, 30, 60, 300}, "queue", "job"),
 	}
 }
 
@@ -168,6 +168,6 @@ func runtimeMetrics(r *Registry) {
 	r.GaugeFunc("go_memstats_sys_bytes", "Bytes of memory obtained from the OS.", mem(func(m *runtime.MemStats) uint64 { return m.Sys }))
 	r.GaugeFunc("go_gc_cycles_total", "Completed GC cycles.", mem(func(m *runtime.MemStats) uint64 { return uint64(m.NumGC) }))
 	r.GaugeFunc("process_start_time_seconds", "When the process started, in seconds since the Unix epoch.", func() float64 { return float64(start.Unix()) })
-	info := r.Gauge("torque_build_info", "The Torque and Go versions, as labels.", "version", "goversion")
+	info := r.Gauge("cogwheel_build_info", "The Cogwheel and Go versions, as labels.", "version", "goversion")
 	info.Set(1, foundation.Version, runtime.Version())
 }

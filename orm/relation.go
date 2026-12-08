@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // Eager is a relation that can be eager loaded onto models of type T. Every
@@ -553,7 +553,7 @@ func (r *ManyToMany[T, R]) join(q *Query[R]) *Query[R] {
 	})
 }
 
-const pivotAlias = "torque_pivot_key"
+const pivotAlias = "cogwheel_pivot_key"
 
 func (r *ManyToMany[T, R]) eagerLoad(ctx context.Context, parents []*T) error {
 	keys := uniqueKeys(r.parent, parents, r.pk)

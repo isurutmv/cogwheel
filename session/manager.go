@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/redis"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/clock"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/redis"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 // Config configures sessions.
@@ -27,7 +27,7 @@ type Config struct {
 	Lifetime time.Duration
 	// ExpireOnClose makes the cookie last until the browser closes.
 	ExpireOnClose bool
-	// Cookie names the session cookie (default "torque_session").
+	// Cookie names the session cookie (default "cogwheel_session").
 	Cookie string
 	Path   string // default "/"
 	Domain string
@@ -73,7 +73,7 @@ func NewManager(cfg Config, opts ...Option) (*Manager, error) {
 		cfg.Lifetime = 2 * time.Hour
 	}
 	if cfg.Cookie == "" {
-		cfg.Cookie = "torque_session"
+		cfg.Cookie = "cogwheel_session"
 	}
 	if cfg.Path == "" {
 		cfg.Path = "/"

@@ -3,7 +3,7 @@ package auth
 import (
 	"context"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // Authorizer answers "can the user do this?" for templates; the authz package

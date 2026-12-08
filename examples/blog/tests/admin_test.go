@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/isurutmv/torque/apptest"
+	"github.com/isurutmv/cogwheel/apptest"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
-	"github.com/isurutmv/torque/examples/blog/bootstrap"
-	"github.com/isurutmv/torque/examples/blog/database/factories"
-	"github.com/isurutmv/torque/examples/blog/database/migrations"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/bootstrap"
+	"github.com/isurutmv/cogwheel/examples/blog/database/factories"
+	"github.com/isurutmv/cogwheel/examples/blog/database/migrations"
 )
 
 // newApp boots the blog with apptest on a database under test.

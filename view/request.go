@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // OldInput gives templates the input of a form that failed validation:

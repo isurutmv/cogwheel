@@ -33,8 +33,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/schema"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/schema"
 )
 
 // Migration changes the schema. Down reverses Up.
@@ -428,9 +428,9 @@ func (m *Migrator) withLock(ctx context.Context, fn func() error) error {
 	}
 	defer conn.Close()
 	h := fnv.New64a()
-	h.Write([]byte("torque:migrate:" + m.table))
+	h.Write([]byte("cogwheel:migrate:" + m.table))
 	key := int64(h.Sum64() >> 1)
-	name := fmt.Sprintf("torque_migrate_%x", h.Sum64())
+	name := fmt.Sprintf("cogwheel_migrate_%x", h.Sum64())
 
 	lockCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()

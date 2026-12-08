@@ -22,7 +22,7 @@ type BlockRenderer interface {
 }
 
 // Component is anything that renders itself with a context, such as a templ
-// component (https://templ.guide); Torque doesn't depend on templ to use them.
+// component (https://templ.guide); Cogwheel doesn't depend on templ to use them.
 type Component interface {
 	Render(ctx context.Context, w io.Writer) error
 }

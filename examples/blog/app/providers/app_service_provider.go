@@ -1,7 +1,7 @@
 // Package providers holds the application's service providers.
 package providers
 
-import "github.com/isurutmv/torque/foundation"
+import "github.com/isurutmv/cogwheel/foundation"
 
 // AppServiceProvider is the place to register and boot your own services.
 type AppServiceProvider struct{}

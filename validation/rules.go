@@ -21,7 +21,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 // Field is the value a rule checks, with its rule parameters.

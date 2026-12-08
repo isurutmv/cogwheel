@@ -76,9 +76,9 @@ func TestProtocol(t *testing.T) {
 
 func client(t *testing.T) *Client {
 	t.Helper()
-	url := os.Getenv("TORQUE_TEST_REDIS")
+	url := os.Getenv("COGWHEEL_TEST_REDIS")
 	if url == "" {
-		t.Skip("set TORQUE_TEST_REDIS (e.g. redis://127.0.0.1:6379/0) to run against Redis")
+		t.Skip("set COGWHEEL_TEST_REDIS (e.g. redis://127.0.0.1:6379/0) to run against Redis")
 	}
 	cfg := Config{URL: url, PoolSize: 4}
 	if err := cfg.normalize(); err != nil {

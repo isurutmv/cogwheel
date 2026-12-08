@@ -16,13 +16,13 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/schedule"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/schedule"
 )
 
-// Version is the Torque framework version.
+// Version is the Cogwheel framework version.
 const Version = "1.0.0"
 
 // WithCommands registers console commands, available as `./app <name>`.
@@ -47,7 +47,7 @@ func (a *Application) Execute(args []string) int {
 // Console returns a console application holding the built-in and registered
 // commands.
 func (a *Application) Console() *console.Application {
-	con := console.NewApplication("Torque Framework", Version)
+	con := console.NewApplication("Cogwheel Framework", Version)
 	con.SetContainer(a.container)
 	con.Before = func(cmd console.Command) error {
 		if _, ok := cmd.(interface{ skipBoot() }); ok {
@@ -151,7 +151,7 @@ func (cmd *aboutCommand) Handle(c *console.Context) error {
 	}{
 		{"Environment", [][2]string{
 			{"Application Name", cfg.Name},
-			{"Torque Version", Version},
+			{"Cogwheel Version", Version},
 			{"Go Version", runtime.Version()},
 			{"Platform", runtime.GOOS + "/" + runtime.GOARCH},
 			{"Environment", cfg.Env},

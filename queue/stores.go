@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 // ---- failed jobs -------------------------------------------------------------------------

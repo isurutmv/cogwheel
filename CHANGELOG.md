@@ -1,12 +1,15 @@
 # Changelog
 
-All notable changes to Torque. It follows [semantic versioning](https://semver.org);
+All notable changes to Cogwheel. It follows [semantic versioning](https://semver.org);
 see [docs/stability.md](docs/stability.md) for what that covers.
 
 ## 1.0.0 (2026-12-08)
 
 The first stable release: a batteries-included web framework for Go, with no
 third-party dependencies in the framework itself.
+
+The project was developed as Torque and renamed to Cogwheel before this
+release; there were no earlier releases under the old name.
 
 ### Core
 
@@ -16,7 +19,7 @@ third-party dependencies in the framework itself.
 - Foundation: service providers, the service container, typed configuration
   from `.env`, `log/slog` channels, graceful shutdown, restarts without
   downtime on `SIGHUP`, maintenance mode, and default limits on request size.
-- The `torque` CLI: `new` with starter kits (web, htmx, React, Vue, API),
+- The `cogwheel` CLI: `new` with starter kits (web, htmx, React, Vue, API),
   `dev` with rebuilds, live reload, Vite and templ, `build` for static
   binaries, generators for every part of an app, `install` for packages, and
   `make:docker` / `make:systemd` for deployment.

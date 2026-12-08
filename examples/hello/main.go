@@ -1,4 +1,4 @@
-// Command hello is a small Torque application showing the Phase 1 features:
+// Command hello is a small Cogwheel application showing the Phase 1 features:
 // configuration from .env, a service provider, web and API routes, groups,
 // middleware, a resource controller, request binding and error handling.
 //
@@ -14,18 +14,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/http/middleware"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/http/middleware"
 )
 
 func main() {
 	_ = env.Load() // optional .env file
 
 	app := foundation.New(foundation.Config{
-		Name:   env.String("APP_NAME", "Hello Torque"),
+		Name:   env.String("APP_NAME", "Hello Cogwheel"),
 		Env:    env.String("APP_ENV", "local"),
 		Debug:  env.Bool("APP_DEBUG", true),
 		Server: foundation.ServerConfig{Addr: env.String("APP_ADDR", ":8000")},
@@ -45,9 +45,9 @@ func main() {
 func webRoutes(r *http.Router) {
 	r.Get("/", func(c *http.Context) error {
 		posts, _ := c.URL("posts.index")
-		return c.HTML(http.StatusOK, `<!doctype html><title>Torque</title>
+		return c.HTML(http.StatusOK, `<!doctype html><title>Cogwheel</title>
 <style>body{font:16px system-ui;max-width:640px;margin:80px auto;color:#1f2937}code{background:#f3f4f6;padding:2px 6px;border-radius:4px}</style>
-<h1>Torque is running</h1>
+<h1>Cogwheel is running</h1>
 <p>Try <code>GET <a href="`+posts+`">`+posts+`</a></code>, <a href="/hello/Ada">/hello/Ada</a>,
 or <a href="/boom">/boom</a> to see the debug error page.</p>`)
 	}).Name("home")
@@ -150,7 +150,7 @@ type PostServiceProvider struct{}
 func (PostServiceProvider) Register(app *foundation.Application) error {
 	container.Singleton(app.Container(), func(*container.Container) (*PostStore, error) {
 		s := &PostStore{}
-		s.Create(Post{Title: "Hello Torque", Body: "Laravel ergonomics, Go speed."})
+		s.Create(Post{Title: "Hello Cogwheel", Body: "Laravel ergonomics, Go speed."})
 		return s, nil
 	})
 	return nil

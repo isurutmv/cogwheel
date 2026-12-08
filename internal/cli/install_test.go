@@ -9,10 +9,10 @@ import (
 
 func TestProviderDiscoveryAndRegistration(t *testing.T) {
 	pkg := t.TempDir()
-	os.WriteFile(filepath.Join(pkg, "go.mod"), []byte("module example.com/acme/torque-billing\n\ngo 1.25\n"), 0o644)
+	os.WriteFile(filepath.Join(pkg, "go.mod"), []byte("module example.com/acme/cogwheel-billing\n\ngo 1.25\n"), 0o644)
 	os.WriteFile(filepath.Join(pkg, "billing.go"), []byte(`package billing
 
-import "github.com/isurutmv/torque/foundation"
+import "github.com/isurutmv/cogwheel/foundation"
 
 type BillingServiceProvider struct{}
 
@@ -27,8 +27,8 @@ type helper struct{}
 	if err != nil || len(got) != 1 || got[0] != "BillingServiceProvider" {
 		t.Fatalf("providers = %v, %v", got, err)
 	}
-	line, imp, alias, err := providerRegistration("example.com/acme/torque-billing", pkg, got[0])
-	if err != nil || line != "&billing.BillingServiceProvider{}," || imp != "example.com/acme/torque-billing" || alias != "billing" {
+	line, imp, alias, err := providerRegistration("example.com/acme/cogwheel-billing", pkg, got[0])
+	if err != nil || line != "&billing.BillingServiceProvider{}," || imp != "example.com/acme/cogwheel-billing" || alias != "billing" {
 		t.Fatalf("registration = %q %q %q %v", line, imp, alias, err)
 	}
 
@@ -36,7 +36,7 @@ type helper struct{}
 	os.WriteFile(file, []byte(`package bootstrap
 
 import (
-	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/cogwheel/foundation"
 
 	"shop/app/providers"
 )
@@ -44,7 +44,7 @@ import (
 func Providers() []foundation.Provider {
 	return []foundation.Provider{
 		&providers.AppServiceProvider{},
-		// torque:providers
+		// cogwheel:providers
 	}
 }
 `), 0o644)
@@ -56,7 +56,7 @@ func Providers() []foundation.Provider {
 	src, _ := os.ReadFile(file)
 	s := string(src)
 	if strings.Count(s, "&billing.BillingServiceProvider{},") != 1 ||
-		!strings.Contains(s, "\tbilling \"example.com/acme/torque-billing\"\n)") ||
+		!strings.Contains(s, "\tbilling \"example.com/acme/cogwheel-billing\"\n)") ||
 		strings.Index(s, "&providers.AppServiceProvider{}") > strings.Index(s, "&billing.") {
 		t.Errorf("providers.go:\n%s", s)
 	}

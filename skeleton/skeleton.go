@@ -1,4 +1,4 @@
-// Package skeleton holds the project template used by `torque new`.
+// Package skeleton holds the project template used by `cogwheel new`.
 //
 // Files under files/ are copied into the new project. Names ending in ".tmpl" are
 // rendered with text/template using [[ ]] delimiters (so Go and html/template syntax
@@ -19,7 +19,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 //go:embed files
@@ -28,19 +28,19 @@ var files embed.FS
 //go:embed all:stacks
 var stacks embed.FS
 
-// Stacks are the starter kits torque new offers: the base skeleton plus an
+// Stacks are the starter kits cogwheel new offers: the base skeleton plus an
 // overlay of files.
 var Stacks = []string{"web", "htmx", "react", "vue", "api"}
 
 // Data is available to templates.
 type Data struct {
-	Name          string // display name, e.g. "My Blog"
-	Module        string // Go module path, e.g. "github.com/you/my-blog"
-	Package       string // root package identifier, e.g. "my_blog"
-	GoVersion     string // e.g. "1.25"
-	TorqueVersion string
-	Database      string // default connection: "sqlite", "postgres" or "mysql"
-	Stack         string // starter kit: "web" (default), "htmx", "react", "vue" or "api"
+	Name            string // display name, e.g. "My Blog"
+	Module          string // Go module path, e.g. "github.com/you/my-blog"
+	Package         string // root package identifier, e.g. "my_blog"
+	GoVersion       string // e.g. "1.25"
+	CogwheelVersion string
+	Database        string // default connection: "sqlite", "postgres" or "mysql"
+	Stack           string // starter kit: "web" (default), "htmx", "react", "vue" or "api"
 }
 
 // DriverImport returns the database/sql driver package for the database.
@@ -126,7 +126,7 @@ func OutputPath(rel string) string {
 var funcs = template.FuncMap{
 	"plural": naming.Plural,
 	"snake":  naming.Snake,
-	// tableVar is the variable `torque generate` declares for a model's table.
+	// tableVar is the variable `cogwheel generate` declares for a model's table.
 	"tableVar": func(model string) string {
 		if p := naming.Plural(model); p != model {
 			return p

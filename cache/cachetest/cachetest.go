@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
+	"github.com/isurutmv/cogwheel/cache"
 )
 
 // Run checks store's semantics. The store should be empty; Run flushes it at

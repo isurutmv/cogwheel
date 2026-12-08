@@ -1,6 +1,6 @@
-# Torque — A Laravel-class Framework for Go
+# Cogwheel — A Laravel-class Framework for Go
 
-> **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
+> **Cogwheel** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
 > **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ · Phase 9 ✅ (v1.0)
 
@@ -10,12 +10,12 @@ Give Go developers the **productivity of Laravel**: one command to start a proje
 batteries included. Keep the **speed, type safety and single-binary deploys** of Go.
 
 ```bash
-torque new blog
+cogwheel new blog
 cd blog
-torque make:model Post --migration --controller --resource
-torque migrate
-torque dev            # hot reload + Vite, http://localhost:8000
-torque build          # one static binary with assets, views and migrations embedded
+cogwheel make:model Post --migration --controller --resource
+cogwheel migrate
+cogwheel dev            # hot reload + Vite, http://localhost:8000
+cogwheel build          # one static binary with assets, views and migrations embedded
 ```
 
 ### Guiding principles
@@ -34,7 +34,7 @@ torque build          # one static binary with assets, views and migrations embe
 
 ### Why another framework? (positioning)
 
-| Existing | Gap Torque fills |
+| Existing | Gap Cogwheel fills |
 |---|---|
 | Gin / Echo / Fiber / chi | Routers, not full-stack frameworks: no ORM, migrations, queues, auth or generators |
 | Goravel (Laravel-inspired) | Wraps GORM (reflection-heavy); facade-style globals; less focus on raw speed |
@@ -69,8 +69,8 @@ automatic OpenAPI from routes + request structs, built-in dev dashboard.
 ## 3. Framework Repository Layout
 
 ```
-torque/                         (github.com/isurutmv/torque)
-├── cmd/torque/                 # Global CLI entry point
+cogwheel/                         (github.com/isurutmv/cogwheel)
+├── cmd/cogwheel/                 # Global CLI entry point
 ├── internal/cli/               # CLI commands: new, make:*, dev (watcher + live-reload proxy), build, project passthrough
 ├── foundation/                 # Application, kernel, lifecycle, service providers
 ├── container/                  # Generic DI container
@@ -85,7 +85,7 @@ torque/                         (github.com/isurutmv/torque)
 │   ├── seed/  factory/         # Seeders, model factories
 ├── fake/                       # Fake data for factories and tests
 ├── orm/                        # Model runtime: typed tables/columns, relations, eager loading, scopes, hooks, soft deletes, pagination
-├── internal/ormgen/            # Code generator for typed models (`torque generate`)
+├── internal/ormgen/            # Code generator for typed models (`cogwheel generate`)
 ├── integration/                # Separate module: database tests on SQLite, PostgreSQL, MySQL (keeps drivers out of go.mod)
 ├── auth/                       # Guards (session, token, JWT), users, password reset, email verification
 ├── authz/                      # Gates and policies
@@ -111,7 +111,7 @@ torque/                         (github.com/isurutmv/torque)
 ├── openapi/                    # OpenAPI 3.1 generation from routes + request/response types
 ├── resource/                   # API resources: models shaped into JSON, pagination envelopes
 ├── stubs/                      # Templates used by make:* generators
-├── skeleton/                   # The default project template used by `torque new`
+├── skeleton/                   # The default project template used by `cogwheel new`
 ├── examples/                   # hello (single file), blog (CRUD API on all three databases)
 ├── benchmarks/                 # Perf suite vs gin/echo/chi/fiber; CI budget checks
 └── docs/                       # Documentation site source
@@ -119,7 +119,7 @@ torque/                         (github.com/isurutmv/torque)
 
 ---
 
-## 4. Generated Project Layout (what `torque new` creates)
+## 4. Generated Project Layout (what `cogwheel new` creates)
 
 ```
 blog/
@@ -150,7 +150,7 @@ blog/
 ├── public/
 ├── tests/
 ├── .env  .env.example
-├── torque.yaml                 # CLI settings (dev watcher paths, build flags)
+├── cogwheel.yaml                 # CLI settings (dev watcher paths, build flags)
 ├── vite.config.js  package.json
 └── go.mod
 ```
@@ -245,11 +245,11 @@ func TestCreatePost(t *testing.T) {
 
 Two layers, like `laravel` + `php artisan`:
 
-1. **Global `torque` binary** (installed once with `go install`):
-   - `torque new <name>` — scaffold from `skeleton/` with interactive options (DB, frontend stack, auth starter kit)
-   - `torque make:*` — generators that only write files, so they work without compiling the project
-   - `torque dev` — file watcher (fsnotify) → incremental rebuild → graceful restart; runs Vite and `templ generate --watch` alongside
-   - `torque build` — production binary (`-trimpath -ldflags="-s -w"`, CGO off), assets/views/migrations embedded via `embed.FS`
+1. **Global `cogwheel` binary** (installed once with `go install`):
+   - `cogwheel new <name>` — scaffold from `skeleton/` with interactive options (DB, frontend stack, auth starter kit)
+   - `cogwheel make:*` — generators that only write files, so they work without compiling the project
+   - `cogwheel dev` — file watcher (fsnotify) → incremental rebuild → graceful restart; runs Vite and `templ generate --watch` alongside
+   - `cogwheel build` — production binary (`-trimpath -ldflags="-s -w"`, CGO off), assets/views/migrations embedded via `embed.FS`
    - Any other command is proxied to the project binary (`go run ./cmd/app <cmd>`)
 
 2. **Project console** (compiled into your app, so it knows your models and commands):
@@ -303,10 +303,10 @@ Each phase ends with something usable and released (tagged `v0.x`).
 
 ### Phase 2 — CLI and scaffolding ✅
 - `console` command framework (signatures, help, colors, tables, prompts)
-- Global `torque` CLI: `new`, `make:*` (controller, middleware, request, provider, command), `dev` (hot reload), `build`
+- Global `cogwheel` CLI: `new`, `make:*` (controller, middleware, request, provider, command), `dev` (hot reload), `build`
 - Project console: `serve`, `route:list`, `key:generate`, `about`
 - Default project skeleton
-- **Done when:** `torque new demo && cd demo && torque dev` serves a welcome page and reloads on save
+- **Done when:** `cogwheel new demo && cd demo && cogwheel dev` serves a welcome page and reloads on save
   (result: also live-reloads the browser, shows build errors in it, and keeps the port open during restarts;
   covered by an end-to-end test that generates, compiles and drives a project)
 
@@ -349,8 +349,8 @@ Each phase ends with something usable and released (tagged `v0.x`).
   PostgreSQL and MySQL)
 - Design notes:
   - `html/template` is the default view layer, so new projects need no extra tooling; templ
-    components render through `c.Render` because Torque only needs their `Render(ctx, w)`
-    method, and `torque dev`/`build` run `templ generate` when `.templ` files exist.
+    components render through `c.Render` because Cogwheel only needs their `Render(ctx, w)`
+    method, and `cogwheel dev`/`build` run `templ generate` when `.templ` files exist.
   - The Redis session driver moves to Phase 6, together with the Redis client that cache and
     queues need. Custom stores plug in through `session.Store` today.
   - Encryption (`crypt`, AES-256-GCM with APP_KEY and key rotation) moved here from Phase 5,
@@ -367,7 +367,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
 - Rate limiting (memory/redis), signed URLs
 - `make:auth` starter kit: login, register, logout, password reset, email verification, remember me
 - **Done when:** a scaffolded app has working auth with tests
-  (result: `torque make:auth` adds the pages, routes and end-to-end tests for registration, email
+  (result: `cogwheel make:auth` adds the pages, routes and end-to-end tests for registration, email
   verification, login with throttling, logout and password resets; the CLI's end-to-end test
   generates a project, runs it and runs those tests. `examples/blog` has accounts, a post policy
   and API tokens for writes, tested on SQLite, PostgreSQL and MySQL)
@@ -401,7 +401,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
 - **Done when:** the reference app sends queued welcome emails and runs scheduled reports
   (result: in `examples/blog`, registering announces `UserRegistered` and a queued listener sends
   the welcome email from a worker; `blog:report` is scheduled daily and emails the numbers through
-  a notification. A test checks both on SQLite, PostgreSQL and MySQL, and `torque dev` runs the
+  a notification. A test checks both on SQLite, PostgreSQL and MySQL, and `cogwheel dev` runs the
   worker and the scheduler inside the dev server)
 - Design notes:
   - The framework still has no third-party dependencies. Redis is a small RESP2 client of our own
@@ -419,7 +419,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
     running ones finish. A job that ignores its context past the timeout is reported and left to
     finish, since a goroutine can't be killed.
   - Mail renders before queueing, so workers don't need the data a message was built from. Local
-    mail goes to a preview at `/_torque/mail`, shown in a sandboxed frame.
+    mail goes to a preview at `/_cogwheel/mail`, shown in a sandboxed frame.
   - Local disks use `os.Root` (Go 1.24+), so paths and symlinks can't leave the disk.
   - Wiring it into the blog found real bugs, now fixed and tested: SQLite time round-trips (Phase 5),
     listeners registered twice when an app boots twice, a generator mistaking a comment for a
@@ -429,13 +429,13 @@ Each phase ends with something usable and released (tagged `v0.x`).
 - Broadcasting: built-in WebSocket server, private/presence channels, SSE; JS client
 - Inertia.js adapter (React/Vue/Svelte starter kits)
 - HTMX helpers (partials, `HX-*` headers)
-- `torque new` options: templ+HTMX, Inertia+React, Inertia+Vue, API-only
+- `cogwheel new` options: templ+HTMX, Inertia+React, Inertia+Vue, API-only
 - **Done when:** each starter kit ships with auth and a demo page
-  (result: `torque new --stack=htmx|react|vue|api`, and `--auth` for the default web stack, create
+  (result: `cogwheel new --stack=htmx|react|vue|api`, and `--auth` for the default web stack, create
   projects with login, registration, password reset and email verification, and a notes dashboard
   that updates live in every open tab over a private channel. Each kit ships tests for all of it;
   an end-to-end test generates all five and runs them, and each was also checked in a browser,
-  including `torque dev` with Vite hot reload for React and Vue)
+  including `cogwheel dev` with Vite hot reload for React and Vue)
 - Design notes:
   - Still no third-party dependencies. The WebSocket implementation (RFC 6455: handshake, framing,
     masking, fragmentation, ping/pong, close codes, origin checks, read limits) is our own, in
@@ -468,11 +468,11 @@ Each phase ends with something usable and released (tagged `v0.x`).
 - OpenAPI 3.1 generation from routes + request/response structs; Swagger/Scalar UI in dev
 - API resources (response transformers) and versioning helpers
 - VS Code extension (route/view navigation, snippets)
-- **Done when:** `torque make:test` + `go test ./...` covers a scaffolded app; dashboard works in `dev`
+- **Done when:** `cogwheel make:test` + `go test ./...` covers a scaffolded app; dashboard works in `dev`
   (result: new projects have `tests/` with an `apptest`-based `newApp` and example tests, so
   `go test ./...` passes from the start; the CLI end-to-end test runs `make:test` and `go test ./...`
   in a generated project, and every starter kit's tests now use `apptest`. The dashboard was
-  checked in a browser under `torque dev`, recording real requests with their queries and mail)
+  checked in a browser under `cogwheel dev`, recording real requests with their queries and mail)
 - Design notes:
   - The testing package is `apptest` (like `httptest`), not `testing`, which would clash with Go's.
     Requests run in-process through the app's handler, with a cookie jar, so sessions and logins
@@ -491,7 +491,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
   - The dashboard is built on hooks others can use too: a context on query events (tying queries to
     their request or job, which is how N+1 patterns are counted per request), job events, mail
     observers, log taps (records at every level, even those a channel filters out) and cache
-    events. Entries persist in a JSON lines file, since `torque dev` restarts the app on every
+    events. Entries persist in a JSON lines file, since `cogwheel dev` restarts the app on every
     change. It has no login, so new projects install it only when `APP_ENV=local`.
   - The VS Code extension is plain JavaScript with no build step and no dependencies; its logic is
     tested with Node's test runner. `route:list --json` gained handler locations; method values
@@ -502,7 +502,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
 ### Phase 9 — Production readiness and ecosystem → **v1.0** ✅
 - Observability: OpenTelemetry tracing, Prometheus metrics, health/readiness endpoints
 - Deployment: Dockerfile generator, systemd unit, zero-downtime restart, maintenance mode
-- Package system: third-party packages ship a service provider; `torque install <module>` adds and registers it
+- Package system: third-party packages ship a service provider; `cogwheel install <module>` adds and registers it
 - Security audit, fuzzing of router/binders/validators
 - Full docs, tutorials, reference app (e.g. a blog + API + admin)
 - API stability promise and semver policy
@@ -521,7 +521,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
     second; workers pause and `/ready` answers 503 so load balancers drain the app.
   - The Dockerfile was checked by building and running the API, React and htmx kits: about 30 MB,
     distroless, unprivileged.
-  - Packages describe themselves in an optional `torque.json`; without one the installer finds
+  - Packages describe themselves in an optional `cogwheel.json`; without one the installer finds
     exported `...ServiceProvider` types. Local directories install with a replace directive, for
     package authors.
   - The audit found and fixed an open redirect (back URLs could be `//host`), a missing default body
@@ -535,7 +535,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
 ## 9. Quality Strategy
 
 - **Testing:** unit tests per package, integration tests against real Postgres/MySQL/Redis in CI (Docker services),
-  golden-file tests for generators, end-to-end test that runs `torque new` → `make:*` → `migrate` → HTTP checks
+  golden-file tests for generators, end-to-end test that runs `cogwheel new` → `make:*` → `migrate` → HTTP checks
 - **Fuzzing:** router matching, request binding, validation, template escaping
 - **Race detector** on every CI run
 - **Docs-first API reviews:** each public API is written as a docs page with examples before it is implemented
@@ -557,7 +557,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
 
 ## 11. Open Decisions
 
-1. ~~**Final name** (and GitHub org / module path)~~ Decided: Torque, `github.com/isurutmv/torque`
+1. ~~**Final name** (and GitHub org / module path)~~ Decided: Cogwheel, `github.com/isurutmv/cogwheel`
 2. **MVP focus:** full-stack server-rendered apps first, or API-first? (plan assumes both, with web first)
 3. ~~**Databases in v1:** Postgres + MySQL + SQLite, or Postgres-only first to move faster?~~ Built: all three
 4. ~~**ORM approach:** build the codegen ORM (recommended), or wrap an existing one (GORM / ent / bob) to ship sooner?~~ Built: codegen ORM

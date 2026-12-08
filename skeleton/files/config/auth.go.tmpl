@@ -3,7 +3,7 @@ package config
 import (
 	"time"
 
-	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/cogwheel/env"
 )
 
 // AuthConfig configures authentication.

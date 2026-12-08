@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/event"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/event"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 type UserRegistered struct {

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/validation"
 )
 
 type registerUser struct {

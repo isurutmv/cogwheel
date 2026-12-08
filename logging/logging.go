@@ -6,7 +6,7 @@
 //		Channels: map[string]logging.Channel{
 //			"stack":  {Driver: "stack", Channels: []string{"stderr", "daily"}},
 //			"stderr": {Driver: "stderr", Format: "console", Level: "debug"},
-//			"daily":  {Driver: "daily", Path: "storage/logs/torque.log", Days: 14, Format: "json"},
+//			"daily":  {Driver: "daily", Path: "storage/logs/cogwheel.log", Days: 14, Format: "json"},
 //		},
 //	})
 //	logs.Logger().Info("booted", "env", "local")

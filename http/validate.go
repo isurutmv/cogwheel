@@ -1,6 +1,6 @@
 package http
 
-import "github.com/isurutmv/torque/validation"
+import "github.com/isurutmv/cogwheel/validation"
 
 // Validate binds the request into v (see Bind) and validates it with its
 // `validate` tags (see the validation package). It is the usual first line of a
@@ -41,7 +41,7 @@ func (c *Context) Validate(v any) error {
 // and redirects back to the form.
 type ValidationResponder func(c *Context, errs *validation.Errors) error
 
-const validationResponderKey = "torque.validation_responder"
+const validationResponderKey = "cogwheel.validation_responder"
 
 // SetValidationResponder installs the responder for this request.
 func (c *Context) SetValidationResponder(fn ValidationResponder) { c.Set(validationResponderKey, fn) }

@@ -18,8 +18,8 @@ interfaces below, `AuthServiceProvider` builds the auth manager from
 and `personal_access_tokens` tables. Add the pages with one command:
 
 ```bash
-torque make:auth
-torque migrate
+cogwheel make:auth
+cogwheel migrate
 ```
 
 It adds:
@@ -46,7 +46,7 @@ It adds:
 Login allows five failed attempts a minute per email address and IP; the reset
 and verification emails are limited to six requests a minute. New projects send
 those emails through the [mail](mail.md) package; with the default
-`MAIL_MAILER=preview` they appear at `/_torque/mail` in development.
+`MAIL_MAILER=preview` they appear at `/_cogwheel/mail` in development.
 The files are yours to change; `--force` overwrites ones that already exist.
 
 ## The user model

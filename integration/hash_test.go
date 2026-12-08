@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/hash"
-	"github.com/isurutmv/torque/hash/xcrypto"
+	"github.com/isurutmv/cogwheel/hash"
+	"github.com/isurutmv/cogwheel/hash/xcrypto"
 )
 
 // A Laravel app's bcrypt hashes keep working and upgrade to argon2id on login.

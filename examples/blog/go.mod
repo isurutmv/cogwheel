@@ -1,10 +1,10 @@
-module github.com/isurutmv/torque/examples/blog
+module github.com/isurutmv/cogwheel/examples/blog
 
 go 1.26.0
 
 require (
 	github.com/go-sql-driver/mysql v1.11.0
-	github.com/isurutmv/torque v0.0.0
+	github.com/isurutmv/cogwheel v0.0.0
 	github.com/jackc/pgx/v5 v5.13.0
 	modernc.org/sqlite v1.64.0
 )
@@ -27,4 +27,4 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-replace github.com/isurutmv/torque => ../..
+replace github.com/isurutmv/cogwheel => ../..

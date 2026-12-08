@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/foundation"
-	thttp "github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/queue"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/foundation"
+	thttp "github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/queue"
 )
 
 // Config configures Install.
@@ -49,7 +49,7 @@ func Install(app *foundation.Application, cfg Config) *Tracer {
 	}
 	t := NewTracer(cfg.Service, exp, cfg.SampleRatio,
 		Attr{"deployment.environment.name", app.Environment()},
-		Attr{"telemetry.sdk.name", "torque"},
+		Attr{"telemetry.sdk.name", "cogwheel"},
 		Attr{"telemetry.sdk.language", "go"},
 		Attr{"telemetry.sdk.version", foundation.Version})
 	Use(t)
@@ -153,10 +153,10 @@ func (t *Tracer) query(e database.QueryEvent) {
 // jobStart starts a job's span, continuing the trace that queued it.
 func (t *Tracer) jobStart(ctx context.Context, info queue.Info) context.Context {
 	opts := []SpanOption{WithKind(KindConsumer), WithAttrs(
-		Attr{"messaging.system", "torque"},
+		Attr{"messaging.system", "cogwheel"},
 		Attr{"messaging.destination.name", info.Queue},
 		Attr{"messaging.message.id", info.UUID},
-		Attr{"torque.job.attempt", info.Attempts},
+		Attr{"cogwheel.job.attempt", info.Attempts},
 	)}
 	if FromContext(ctx) == nil { // on a worker: continue the dispatcher's trace
 		if parent, ok := ParseTraceparent(info.Meta["traceparent"]); ok {

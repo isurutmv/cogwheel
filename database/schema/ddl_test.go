@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/database"
 )
 
 func compileFor(t *testing.T, driver string, create bool, table string, fn func(*Blueprint)) []string {

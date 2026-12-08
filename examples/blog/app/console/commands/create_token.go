@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/auth"
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/cogwheel/auth"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/database"
 
-	"github.com/isurutmv/torque/examples/blog/app/models"
+	"github.com/isurutmv/cogwheel/examples/blog/app/models"
 )
 
 // CreateToken issues an API token for a user:

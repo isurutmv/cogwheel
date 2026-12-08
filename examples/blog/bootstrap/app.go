@@ -2,12 +2,12 @@
 package bootstrap
 
 import (
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http/middleware"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http/middleware"
 
-	blog "github.com/isurutmv/torque/examples/blog"
-	"github.com/isurutmv/torque/examples/blog/config"
-	"github.com/isurutmv/torque/examples/blog/routes"
+	blog "github.com/isurutmv/cogwheel/examples/blog"
+	"github.com/isurutmv/cogwheel/examples/blog/config"
+	"github.com/isurutmv/cogwheel/examples/blog/routes"
 )
 
 // App configures the application: providers, commands, global middleware and routes.

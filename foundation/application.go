@@ -1,4 +1,4 @@
-// Package foundation ties Torque together: configuration, the service container,
+// Package foundation ties Cogwheel together: configuration, the service container,
 // logging, the router, service providers and the server lifecycle.
 //
 // A project's bootstrap/app.go configures the application:
@@ -34,12 +34,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/http/middleware"
-	"github.com/isurutmv/torque/logging"
-	"github.com/isurutmv/torque/schedule"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/http/middleware"
+	"github.com/isurutmv/cogwheel/logging"
+	"github.com/isurutmv/cogwheel/schedule"
 )
 
 // Provider registers services in the container. Register runs for every provider
@@ -89,7 +89,7 @@ type Routing struct {
 	Public fs.FS
 }
 
-// Application is a Torque application.
+// Application is a Cogwheel application.
 type Application struct {
 	webMiddleware []http.Middleware
 	config        Config

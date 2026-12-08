@@ -1,9 +1,9 @@
 package auth
 
 import (
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/session"
-	"github.com/isurutmv/torque/signedurl"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/session"
+	"github.com/isurutmv/cogwheel/signedurl"
 )
 
 const intendedKey = "url.intended"

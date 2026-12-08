@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/websocket"
+	"github.com/isurutmv/cogwheel/websocket"
 )
 
 // client is one WebSocket connection.

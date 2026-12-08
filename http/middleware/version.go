@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 // VersionConfig configures APIVersion.

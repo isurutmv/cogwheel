@@ -15,15 +15,15 @@ import (
 	"strings"
 )
 
-const frameworkModule = "github.com/isurutmv/torque"
+const frameworkModule = "github.com/isurutmv/cogwheel"
 
-// project is a Torque application on disk.
+// project is a Cogwheel application on disk.
 type project struct {
 	root   string // directory containing go.mod
 	module string // module path
 }
 
-var errNotProject = errors.New("not inside a Torque project (looked for a go.mod next to cmd/app)")
+var errNotProject = errors.New("not inside a Cogwheel project (looked for a go.mod next to cmd/app)")
 
 // findProject walks up from dir to the nearest go.mod whose module has cmd/app.
 func findProject(dir string) (*project, error) {
@@ -90,9 +90,9 @@ func (p *project) goBuild(ctx context.Context, out string, extraArgs ...string) 
 	return cmd.CombinedOutput()
 }
 
-// frameworkSourceRoot returns the Torque checkout this CLI was built from, when
+// frameworkSourceRoot returns the Cogwheel checkout this CLI was built from, when
 // the CLI was built from a local checkout and the source is still on disk. It lets
-// `torque new` point new projects at an unpublished framework.
+// `cogwheel new` point new projects at an unpublished framework.
 func frameworkSourceRoot() string {
 	_, file, _, ok := runtime.Caller(0)
 	if !ok || !filepath.IsAbs(file) {
@@ -109,7 +109,7 @@ func frameworkSourceRoot() string {
 }
 
 // frameworkVersion is the framework version this CLI was installed from (for
-// example by `go install github.com/isurutmv/torque/cmd/torque@latest`), or ""
+// example by `go install github.com/isurutmv/cogwheel/cmd/cogwheel@latest`), or ""
 // when it can't be fetched by that version: local and modified builds.
 func frameworkVersion() string {
 	info, ok := debug.ReadBuildInfo()

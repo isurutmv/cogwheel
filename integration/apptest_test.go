@@ -5,15 +5,15 @@ import (
 	"os"
 	"testing"
 
-	"github.com/isurutmv/torque/apptest"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/migrate"
-	"github.com/isurutmv/torque/database/schema"
-	"github.com/isurutmv/torque/database/seed"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
+	"github.com/isurutmv/cogwheel/apptest"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/migrate"
+	"github.com/isurutmv/cogwheel/database/schema"
+	"github.com/isurutmv/cogwheel/database/seed"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
 )
 
 type createTodos struct{}
@@ -60,10 +60,10 @@ func todoRoutes(r *http.Router) {
 // on every database under test.
 func TestAppTestDatabase(t *testing.T) {
 	dbs := map[string][]apptest.Option{"sqlite": nil}
-	if dsn := os.Getenv("TORQUE_TEST_POSTGRES"); dsn != "" {
+	if dsn := os.Getenv("COGWHEEL_TEST_POSTGRES"); dsn != "" {
 		dbs["postgres"] = []apptest.Option{apptest.Env("DB_CONNECTION", "postgres"), apptest.Env("DB_URL", dsn)}
 	}
-	if dsn := os.Getenv("TORQUE_TEST_MYSQL"); dsn != "" {
+	if dsn := os.Getenv("COGWHEEL_TEST_MYSQL"); dsn != "" {
 		dbs["mysql"] = []apptest.Option{apptest.Env("DB_CONNECTION", "mysql"), apptest.Env("DB_URL", dsn)}
 	}
 	for name, opts := range dbs {

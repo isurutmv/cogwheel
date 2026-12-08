@@ -1,4 +1,4 @@
-// Package http is Torque's HTTP layer: a fast radix-tree router, a pooled request
+// Package http is Cogwheel's HTTP layer: a fast radix-tree router, a pooled request
 // Context, centralized error handling and response helpers.
 //
 // It is fully compatible with net/http. A *Router is an http.Handler, standard
@@ -138,7 +138,7 @@ func WrapHandlerFunc(f func(nethttp.ResponseWriter, *nethttp.Request)) HandlerFu
 }
 
 // WrapMiddleware adapts standard func(http.Handler) http.Handler middleware, so the
-// existing Go middleware ecosystem works with Torque. The adapter allocates a little
+// existing Go middleware ecosystem works with Cogwheel. The adapter allocates a little
 // per request; prefer native Middleware on hot paths.
 func WrapMiddleware(m func(nethttp.Handler) nethttp.Handler) Middleware {
 	return func(next HandlerFunc) HandlerFunc {
@@ -167,7 +167,7 @@ func WrapMiddleware(m func(nethttp.Handler) nethttp.Handler) Middleware {
 type stdShim struct {
 	res   *Response
 	w     nethttp.ResponseWriter
-	inner bool // true once control reached the Torque handler chain
+	inner bool // true once control reached the Cogwheel handler chain
 }
 
 func (s *stdShim) Header() nethttp.Header { return s.w.Header() }

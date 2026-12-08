@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/schema"
-	"github.com/isurutmv/torque/session"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/schema"
+	"github.com/isurutmv/cogwheel/session"
 )
 
 func TestDatabaseSessionStore(t *testing.T) {

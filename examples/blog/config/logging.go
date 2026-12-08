@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/logging"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/logging"
 )
 
 // Logging configures log channels. LOG_CHANNEL picks the default.

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/cogwheel/internal/naming"
 )
 
 // scanMaps reads every row into a Map and closes rows. Driver byte slices are

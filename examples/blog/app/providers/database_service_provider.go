@@ -3,17 +3,17 @@ package providers
 import (
 	"context"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/database/migrate"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/orm"
-	"github.com/isurutmv/torque/validation"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/database/migrate"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/orm"
+	"github.com/isurutmv/cogwheel/validation"
 
-	"github.com/isurutmv/torque/examples/blog/config"
-	"github.com/isurutmv/torque/examples/blog/database/migrations"
-	"github.com/isurutmv/torque/examples/blog/database/seeders"
+	"github.com/isurutmv/cogwheel/examples/blog/config"
+	"github.com/isurutmv/cogwheel/examples/blog/database/migrations"
+	"github.com/isurutmv/cogwheel/examples/blog/database/seeders"
 )
 
 // DatabaseServiceProvider connects the database and the ORM, and adds the

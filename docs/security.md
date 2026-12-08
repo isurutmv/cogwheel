@@ -1,6 +1,6 @@
 # Security
 
-What Torque does for you by default, and what stays your job. To report a
+What Cogwheel does for you by default, and what stays your job. To report a
 vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## Done by default

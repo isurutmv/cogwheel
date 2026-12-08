@@ -1,8 +1,8 @@
 /*
- * TorqueEcho: a small client for Torque broadcasting (the Pusher protocol).
+ * CogwheelEcho: a small client for Cogwheel broadcasting (the Pusher protocol).
  *
  *   <script src="/broadcasting/client.js"></script>
- *   const echo = new TorqueEcho({ key: "app-key" });
+ *   const echo = new CogwheelEcho({ key: "app-key" });
  *   echo.channel("news").listen("PostPublished", (post) => { ... });
  *   echo.private("orders.7").listen("OrderShipped", (order) => { ... });
  *   echo.join("chat.1").here((users) => {}).joining((u) => {}).leaving((u) => {});
@@ -75,7 +75,7 @@
     return Object.keys(m).map(function (id) { return m[id]; });
   };
 
-  function TorqueEcho(options) {
+  function CogwheelEcho(options) {
     options = options || {};
     var loc = typeof location !== "undefined" ? location : null;
     this.options = {
@@ -95,9 +95,9 @@
     this.connect();
   }
 
-  TorqueEcho.prototype.connect = function () {
+  CogwheelEcho.prototype.connect = function () {
     var self = this;
-    var url = this.options.scheme + "://" + this.options.host + "/app/" + this.options.key + "?protocol=7&client=torque-js&version=1.0";
+    var url = this.options.scheme + "://" + this.options.host + "/app/" + this.options.key + "?protocol=7&client=cogwheel-js&version=1.0";
     var ws = (this.ws = new WebSocket(url));
     ws.onmessage = function (e) { self._receive(JSON.parse(e.data)); };
     ws.onclose = function () {
@@ -111,12 +111,12 @@
     ws.onerror = function () {};
   };
 
-  TorqueEcho.prototype._send = function (msg) {
+  CogwheelEcho.prototype._send = function (msg) {
     if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(msg));
   };
 
   // Ping when quiet for the activity timeout; give up if no pong comes back.
-  TorqueEcho.prototype._resetPing = function () {
+  CogwheelEcho.prototype._resetPing = function () {
     var self = this;
     clearTimeout(this.pingTimer);
     this.pingTimer = setTimeout(function () {
@@ -125,7 +125,7 @@
     }, this.activityTimeout);
   };
 
-  TorqueEcho.prototype._receive = function (msg) {
+  CogwheelEcho.prototype._receive = function (msg) {
     var self = this;
     this._resetPing();
     var data = decode(msg.data);
@@ -178,7 +178,7 @@
     if (ch) ch._emit(msg.event, data);
   };
 
-  TorqueEcho.prototype._subscribe = function (ch) {
+  CogwheelEcho.prototype._subscribe = function (ch) {
     var self = this;
     if (!this.socket_id) return; // subscribed on connect
     if (ch.name.indexOf("private-") !== 0 && ch.name.indexOf("presence-") !== 0) {
@@ -204,7 +204,7 @@
       .catch(function (err) { ch.onError.forEach(function (cb) { cb(err); }); });
   };
 
-  TorqueEcho.prototype._channel = function (name, Kind) {
+  CogwheelEcho.prototype._channel = function (name, Kind) {
     if (!this.channels[name]) {
       this.channels[name] = new Kind(this, name);
       this._subscribe(this.channels[name]);
@@ -212,11 +212,11 @@
     return this.channels[name];
   };
 
-  TorqueEcho.prototype.channel = function (name) { return this._channel(name, Channel); };
-  TorqueEcho.prototype.private = function (name) { return this._channel("private-" + name, Channel); };
-  TorqueEcho.prototype.join = function (name) { return this._channel("presence-" + name, PresenceChannel); };
+  CogwheelEcho.prototype.channel = function (name) { return this._channel(name, Channel); };
+  CogwheelEcho.prototype.private = function (name) { return this._channel("private-" + name, Channel); };
+  CogwheelEcho.prototype.join = function (name) { return this._channel("presence-" + name, PresenceChannel); };
 
-  TorqueEcho.prototype.leave = function (name) {
+  CogwheelEcho.prototype.leave = function (name) {
     var self = this;
     [name, "private-" + name, "presence-" + name].forEach(function (n) {
       if (self.channels[n]) {
@@ -228,14 +228,14 @@
 
   // socketId is sent as X-Socket-ID so the server can leave this tab out of
   // broadcasts it triggers (broadcast.Except).
-  TorqueEcho.prototype.socketId = function () { return this.socket_id; };
+  CogwheelEcho.prototype.socketId = function () { return this.socket_id; };
 
-  TorqueEcho.prototype.disconnect = function () {
+  CogwheelEcho.prototype.disconnect = function () {
     this.closedByUser = true;
     clearTimeout(this.pingTimer);
     if (this.ws) this.ws.close();
   };
 
-  root.TorqueEcho = TorqueEcho;
-  if (typeof module !== "undefined" && module.exports) module.exports = TorqueEcho;
+  root.CogwheelEcho = CogwheelEcho;
+  if (typeof module !== "undefined" && module.exports) module.exports = CogwheelEcho;
 })(typeof window !== "undefined" ? window : globalThis);

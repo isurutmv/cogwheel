@@ -7,26 +7,26 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/cache"
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/container"
-	"github.com/isurutmv/torque/crypt"
-	"github.com/isurutmv/torque/database"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/http"
-	"github.com/isurutmv/torque/mail"
-	"github.com/isurutmv/torque/notify"
-	"github.com/isurutmv/torque/queue"
-	"github.com/isurutmv/torque/ratelimit"
-	"github.com/isurutmv/torque/redis"
-	"github.com/isurutmv/torque/signedurl"
-	"github.com/isurutmv/torque/storage"
-	"github.com/isurutmv/torque/view"
+	"github.com/isurutmv/cogwheel/cache"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/container"
+	"github.com/isurutmv/cogwheel/crypt"
+	"github.com/isurutmv/cogwheel/database"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/http"
+	"github.com/isurutmv/cogwheel/mail"
+	"github.com/isurutmv/cogwheel/notify"
+	"github.com/isurutmv/cogwheel/queue"
+	"github.com/isurutmv/cogwheel/ratelimit"
+	"github.com/isurutmv/cogwheel/redis"
+	"github.com/isurutmv/cogwheel/signedurl"
+	"github.com/isurutmv/cogwheel/storage"
+	"github.com/isurutmv/cogwheel/view"
 
-	"github.com/isurutmv/torque/examples/blog/app/jobs"
-	"github.com/isurutmv/torque/examples/blog/app/notifications"
-	"github.com/isurutmv/torque/examples/blog/config"
+	"github.com/isurutmv/cogwheel/examples/blog/app/jobs"
+	"github.com/isurutmv/cogwheel/examples/blog/app/notifications"
+	"github.com/isurutmv/cogwheel/examples/blog/config"
 )
 
 // InfrastructureServiceProvider sets up Redis, the cache, queues, mail, file
@@ -107,11 +107,11 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 	queue.Use(p.queue)
 	container.Instance(c, p.queue)
 
-	// Mail: mail.Send, mail.Queue. Locally, sent mail is listed at /_torque/mail.
+	// Mail: mail.Send, mail.Queue. Locally, sent mail is listed at /_cogwheel/mail.
 	mail.Use(p.mailer)
 	container.Instance(c, p.mailer)
 	if app.IsLocal() {
-		mail.PreviewRoutes(app.Router(), "/_torque/mail", app.StoragePath("framework", "mail"))
+		mail.PreviewRoutes(app.Router(), "/_cogwheel/mail", app.StoragePath("framework", "mail"))
 	}
 
 	// Notifications: notify.Send, for the types listed in app/notifications.

@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/isurutmv/torque/clock"
+	"github.com/isurutmv/cogwheel/clock"
 )
 
 // Faker generates fake data.

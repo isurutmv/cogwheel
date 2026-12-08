@@ -17,10 +17,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/isurutmv/torque/console"
-	"github.com/isurutmv/torque/env"
-	"github.com/isurutmv/torque/foundation"
-	"github.com/isurutmv/torque/internal/ormgen"
+	"github.com/isurutmv/cogwheel/console"
+	"github.com/isurutmv/cogwheel/env"
+	"github.com/isurutmv/cogwheel/foundation"
+	"github.com/isurutmv/cogwheel/internal/ormgen"
 )
 
 type devCommand struct{}
@@ -131,11 +131,11 @@ func (s *devServer) run(ctx context.Context) error {
 	}
 
 	c.Println("")
-	c.Println("  %s %s", c.Bold("Torque dev server"), c.Dim(foundation.Version))
+	c.Println("  %s %s", c.Bold("Cogwheel dev server"), c.Dim(foundation.Version))
 	c.Println("")
 	c.Println("  %s App:       %s", c.Green("➜"), c.Cyan(displayURL(s.addr)))
 	if src, err := os.ReadFile(s.p.path("app", "providers", "infrastructure_service_provider.go")); err == nil && strings.Contains(string(src), "devtools.Install") {
-		c.Println("  %s Dashboard: %s", c.Green("➜"), c.Cyan(strings.TrimRight(displayURL(s.addr), "/")+"/_torque/dashboard"))
+		c.Println("  %s Dashboard: %s", c.Green("➜"), c.Cyan(strings.TrimRight(displayURL(s.addr), "/")+"/_cogwheel/dashboard"))
 	}
 	c.Println("  %s Watching:  %s", c.Green("➜"), c.Dim(s.p.root))
 	if s.proxy {
@@ -237,7 +237,7 @@ func (s *devServer) rebuild(ctx context.Context, bin, next, reason string) (gene
 			generated = append(append(generated, res.Written...), res.Removed...)
 		}
 		if err != nil {
-			err = fmt.Errorf("torque generate: %w", err)
+			err = fmt.Errorf("cogwheel generate: %w", err)
 		}
 	}
 	if err != nil {
