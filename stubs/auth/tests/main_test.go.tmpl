@@ -1,0 +1,18 @@
+// Package tests holds the application's tests. Run them with `go test ./...`.
+package tests
+
+import (
+	"testing"
+
+	"github.com/isurutmv/torque/apptest"
+
+	"[[.Module]]/bootstrap"
+	"[[.Module]]/database/migrations"
+)
+
+// newApp boots the application for a test, with an empty database migrated
+// from scratch. See docs/testing.md; .env.testing overrides the test settings.
+func newApp(t *testing.T) *apptest.App {
+	t.Helper()
+	return apptest.New(t, bootstrap.App).RefreshDatabase(migrations.All()...)
+}

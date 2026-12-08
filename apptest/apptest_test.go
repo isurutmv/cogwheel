@@ -348,3 +348,19 @@ func (f *fakeT) Fatalf(format string, args ...any) {
 	f.msg = fmt.Sprintf(format, args...)
 	panic("failed")
 }
+
+func TestLinkIn(t *testing.T) {
+	msg := &mail.Message{
+		HTML: `<a href="http://localhost/verify-email/1/abc?expires=9&amp;signature=x">Verify</a>`,
+		Text: "Reset: http://localhost/reset-password/tok?email=ann%40example.com",
+	}
+	if got := apptest.LinkIn(msg, "/verify-email/"); got != "/verify-email/1/abc?expires=9&signature=x" {
+		t.Errorf("verify link = %q", got)
+	}
+	if got := apptest.LinkIn(msg, "/reset-password/"); got != "/reset-password/tok?email=ann%40example.com" {
+		t.Errorf("reset link = %q", got)
+	}
+	if got := apptest.LinkIn(msg, "/nowhere"); got != "" {
+		t.Errorf("missing link = %q", got)
+	}
+}

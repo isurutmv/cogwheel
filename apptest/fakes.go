@@ -3,7 +3,10 @@ package apptest
 import (
 	"context"
 	"fmt"
+	"html"
+	"net/url"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -107,6 +110,26 @@ func To(email string) func(*mail.Message) bool {
 		return false
 	}
 }
+
+// LinkIn returns the first link in a message (its HTML, or its text) whose URL
+// contains part, as a path with its query, ready to request; "" when there is
+// none. Use it to follow verification and password reset links.
+func LinkIn(msg *mail.Message, part string) string {
+	for _, body := range []string{msg.HTML, msg.Text} {
+		for _, m := range linkPattern.FindAllString(body, -1) {
+			m = html.UnescapeString(m)
+			if !strings.Contains(m, part) {
+				continue
+			}
+			if u, err := url.Parse(m); err == nil {
+				return u.RequestURI()
+			}
+		}
+	}
+	return ""
+}
+
+var linkPattern = regexp.MustCompile(`https?://[^\s"'<>()]+`)
 
 // Subject matches messages whose subject contains text.
 func Subject(text string) func(*mail.Message) bool {
