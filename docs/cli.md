@@ -182,6 +182,7 @@ Built-in commands:
 | `serve` | Serve HTTP (`--addr` overrides `APP_ADDR`) with graceful shutdown |
 | `route:list` | List routes with names and handlers (`--method`, `--name`, `--path`, `--json`) |
 | `about` | Show application and environment information (`--json`) |
+| `down`, `up` | Maintenance mode; see [deployment](deployment.md#maintenance-mode) |
 | `key:generate` | Write a new `APP_KEY` to `.env` (`--show` prints it; asks before replacing an existing key unless `--force`) |
 | `migrate`, `migrate:*`, `db:*` | Run migrations and seeders; see [migrations](migrations.md#commands) |
 | `openapi:export` | Write the OpenAPI description of the API (`--output=file`); see [OpenAPI](openapi.md) |

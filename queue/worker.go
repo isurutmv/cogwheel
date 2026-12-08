@@ -24,6 +24,8 @@ type WorkerOptions struct {
 	Concurrency int
 	// Sleep is how long to wait when every queue is empty (default 1s).
 	Sleep time.Duration
+	// Force keeps working while the manager is paused (maintenance mode).
+	Force bool
 	// Tries, Timeout and Backoff apply to jobs that don't set their own
 	// (defaults 1 try, 60s).
 	Tries   int
@@ -90,6 +92,10 @@ func (m *Manager) Work(ctx context.Context, o WorkerOptions) error {
 					(o.MaxJobs > 0 && processed.Load() >= int64(o.MaxJobs)) {
 					stop()
 					return
+				}
+				if !o.Force && m.isPaused() {
+					sleep(wctx, o.Sleep)
+					continue
 				}
 				r, err := m.next(wctx, d, o.Queues)
 				if err != nil {

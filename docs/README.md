@@ -51,6 +51,7 @@
 **Production**
 
 - [Observability](observability.md): health and readiness checks, Prometheus metrics, tracing
+- [Deployment](deployment.md): maintenance mode, Docker, systemd, zero-downtime restarts
 
 **Realtime and frontend**
 

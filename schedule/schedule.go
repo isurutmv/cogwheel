@@ -39,6 +39,7 @@ type Task struct {
 	rejects     []func(ctx context.Context) bool
 	overlap     time.Duration // > 0: don't start while the previous run is going
 	oneServer   bool
+	inDowntime  bool
 	before      []func(ctx context.Context)
 	after       []func(ctx context.Context, err error)
 	err         error // a bad frequency, reported when the schedule runs
@@ -52,7 +53,12 @@ type Schedule struct {
 	queue   func() *queue.Manager
 	logger  *slog.Logger
 	loc     *time.Location
+	paused  func() bool
 }
+
+// PauseWhen skips tasks while fn reports true, such as while the app is in
+// maintenance mode; tasks marked EvenInMaintenanceMode still run.
+func (s *Schedule) PauseWhen(fn func() bool) { s.paused = fn }
 
 // Option configures a Schedule.
 type Option func(*Schedule)
@@ -327,6 +333,10 @@ func (t *Task) WithoutOverlapping(ttl ...time.Duration) *Task {
 // It needs a cache store the servers share.
 func (t *Task) OnOneServer() *Task { t.oneServer = true; return t }
 
+// EvenInMaintenanceMode runs the task while the schedule is paused for
+// maintenance (backups, for example).
+func (t *Task) EvenInMaintenanceMode() *Task { t.inDowntime = true; return t }
+
 // Before runs fn before the task.
 func (t *Task) Before(fn func(ctx context.Context)) *Task { t.before = append(t.before, fn); return t }
 
@@ -455,6 +465,10 @@ func (s *Schedule) RunDue(ctx context.Context, now time.Time) []Result {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, t := range due {
+		if s.paused != nil && !t.inDowntime && s.paused() {
+			results = append(results, Result{Task: t, Skipped: "maintenance mode"})
+			continue
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
