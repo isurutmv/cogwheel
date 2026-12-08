@@ -2,6 +2,8 @@
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
+**Website and documentation: [cogwheel-two.vercel.app](https://cogwheel-two.vercel.app)**
+
 > **Cogwheel 1.0.** Accounts, forms and translations, a typed ORM on PostgreSQL,
 > MySQL or SQLite, JSON APIs with tokens and OpenAPI docs, queues and scheduled
 > tasks, mail, notifications, caching, file storage, live updates over
@@ -213,7 +215,7 @@ make lint     # golangci-lint
 make install  # install the cogwheel CLI
 ```
 
-Start with the [tutorial](docs/tutorial.md); the rest of the documentation lives in [docs/](docs/README.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Start with the [tutorial](docs/tutorial.md); the rest of the documentation lives in [docs/](docs/README.md) and is published at [cogwheel-two.vercel.app/docs](https://cogwheel-two.vercel.app/docs/) (the site's source is in [website/](website/README.md)). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
