@@ -1,0 +1,409 @@
+---
+import { Code } from 'astro:components';
+import logo from '../assets/logo.svg?raw';
+import { GITHUB } from '../../scripts/links.mjs';
+import '../styles/home.css';
+
+const site = Astro.site?.href.replace(/\/$/, '') ?? '';
+const title = "Cogwheel: Laravel's productivity, Go's speed";
+const description =
+	'A batteries-included web framework for Go: routing, a typed ORM, auth, queues, mail, realtime and deployment tooling in one module, with zero third-party dependencies.';
+const install = 'go install github.com/isurutmv/cogwheel/cmd/cogwheel@latest';
+
+const tour = [
+	{
+		id: 'routes',
+		label: 'Routes',
+		note: 'Named routes, resources and middleware. API routes document themselves as OpenAPI 3.1.',
+		code: `func Web(r *http.Router) {
+	r.Get("/", controllers.HomeController{}.Index).Name("home")
+
+	r.Middleware(auth.Authenticate(), auth.Verified()).
+		Resource("bookmarks", &controllers.BookmarkController{},
+			http.Only("index", "store", "destroy"))
+}
+
+func API(r *http.Router) {
+	r.Middleware(auth.Authenticate("api")).Secured().
+		Get("/bookmarks", api.ListBookmarks).
+		Name("bookmarks.index").
+		Summary("List my bookmarks").
+		Returns(200, resource.ManyOf(resources.BookmarkResource{}))
+}`,
+	},
+	{
+		id: 'controllers',
+		label: 'Controllers',
+		note: 'Validation rules live in struct tags. Errors are values: return them and the right page renders.',
+		code: `type StoreBookmarkRequest struct {
+	Title string \`form:"title" validate:"required|max:120"\`
+	URL   string \`form:"url" validate:"required|url|max:2048"\`
+}
+
+func (ctl *BookmarkController) Store(c *http.Context) error {
+	var req requests.StoreBookmarkRequest
+	if err := c.Validate(&req); err != nil {
+		return err // back to the form, with the errors and old input
+	}
+	user := auth.User[*models.User](c)
+	bookmark := &models.Bookmark{UserID: user.ID, Title: req.Title, URL: req.URL}
+	if err := models.Bookmarks.Save(c, bookmark); err != nil {
+		return err
+	}
+	session.From(c).Flash("status", "Bookmark saved.")
+	return c.RedirectRoute("bookmarks.index")
+}`,
+	},
+	{
+		id: 'models',
+		label: 'Models',
+		note: 'Models are plain structs. Typed columns and queries are generated, so typos fail at compile time.',
+		code: `type Bookmark struct {
+	orm.Model
+	UserID int64  \`json:"user_id"\`
+	Title  string \`json:"title"\`
+	URL    string \`json:"url"\`
+	User   *User  \`json:"user,omitempty" orm:"belongsTo"\`
+}
+
+page, err := models.Bookmarks.
+	Where(models.Bookmarks.UserID.Eq(user.ID)).
+	OrderBy(models.Bookmarks.CreatedAt.Desc()).
+	Paginate(c, c.QueryInt("page", 1), 20)`,
+	},
+	{
+		id: 'tests',
+		label: 'Tests',
+		note: 'Requests run in-process against a fresh database, with fakes for mail, queues, events, storage and time.',
+		code: `func TestSavingABookmark(t *testing.T) {
+	app := newApp(t)
+	user := factories.User().MustCreate(app)
+	app.ActingAs(user)
+
+	app.Post("/bookmarks", apptest.Form{"title": "Go", "url": "not a url"}).
+		AssertRedirect("/bookmarks").
+		AssertInvalid("url")
+
+	app.Post("/bookmarks", apptest.Form{"title": "Go", "url": "https://go.dev"}).
+		AssertSessionHas("status", "Bookmark saved.")
+
+	app.AssertDatabaseHas("bookmarks", apptest.Row{"user_id": user.ID})
+}`,
+	},
+	{
+		id: 'jobs',
+		label: 'Jobs',
+		note: 'Background jobs with retries, chains and batches, and a scheduler written in Go instead of crontab.',
+		code: `type SendWelcomeEmail struct {
+	UserID int64 \`json:"user_id"\`
+}
+
+func (j *SendWelcomeEmail) Handle(ctx context.Context) error {
+	user, err := models.Users.Find(ctx, j.UserID)
+	if err != nil {
+		return err
+	}
+	return mail.Send(ctx, mailables.Welcome(user))
+}
+
+queue.Dispatch(ctx, &jobs.SendWelcomeEmail{UserID: user.ID}, queue.Delay(10*time.Minute))
+
+func Schedule(s *schedule.Schedule) {
+	s.Command("reports:send --format=pdf").Weekdays().At("08:00")
+	s.Job(&jobs.PruneExpiredUploads{}).Hourly()
+}`,
+	},
+];
+
+const features = [
+	{ icon: 'route', title: 'Routing', text: 'A radix-tree router with named routes, groups, resources and versions. Routing a request allocates nothing.', href: '/docs/routing/' },
+	{ icon: 'db', title: 'Typed ORM', text: 'Generated, type-safe queries with relations, eager loading, scopes and pagination on PostgreSQL, MySQL and SQLite.', href: '/docs/orm/' },
+	{ icon: 'shield', title: 'Auth and authorization', text: 'Sessions, API tokens, JWTs, password resets, email verification, gates and policies.', href: '/docs/auth/' },
+	{ icon: 'check', title: 'Validation', text: "Laravel's rule syntax in struct tags. Errors and old input flow back to your forms.", href: '/docs/validation/' },
+	{ icon: 'layers', title: 'Queues and scheduling', text: 'Jobs with retries, chains and batches, and a scheduler that runs Go code on a timetable.', href: '/docs/queues/' },
+	{ icon: 'mail', title: 'Mail and notifications', text: 'SMTP, SES, Mailgun, Postmark and Resend. Notifications by mail, database inbox or Slack.', href: '/docs/mail/' },
+	{ icon: 'bolt', title: 'Realtime', text: 'WebSockets and Server-Sent Events with private and presence channels, plus a JavaScript client.', href: '/docs/broadcasting/' },
+	{ icon: 'layout', title: 'Frontend, your way', text: 'html/template, templ with htmx, React or Vue through Inertia, or a JSON API.', href: '/docs/starter-kits/' },
+	{ icon: 'braces', title: 'APIs', text: 'API resources, token auth, versioning and an OpenAPI 3.1 description built from your routes.', href: '/docs/openapi/' },
+	{ icon: 'flask', title: 'Testing', text: 'In-process requests, database assertions, and fakes for mail, queues, events, storage and time.', href: '/docs/testing/' },
+	{ icon: 'pulse', title: 'Observability', text: 'Health and readiness checks, Prometheus metrics and OpenTelemetry tracing, built in.', href: '/docs/observability/' },
+	{ icon: 'rocket', title: 'Deployment', text: 'One static binary, Docker and systemd generators, restarts without downtime, maintenance mode.', href: '/docs/deployment/' },
+];
+
+const icons: Record<string, string> = {
+	route: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v3a4 4 0 0 0 4 4h5.5"/><path d="M18 15.5V9a3 3 0 0 0-3-3h-4"/><path d="m13 4-2 2 2 2"/>',
+	db: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-6"/><path d="M4.5 11.5v6c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-6"/>',
+	shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
+	check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+	layers: '<path d="m12 3 8.5 4.5L12 12 3.5 7.5 12 3Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
+	mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/>',
+	bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/>',
+	layout: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17"/><path d="M9.5 9v11"/>',
+	braces: '<path d="M8 4c-2 0-2.5 1-2.5 3v2c0 1.5-.8 2.5-2 3 1.2.5 2 1.5 2 3v2c0 2 .5 3 2.5 3"/><path d="M16 4c2 0 2.5 1 2.5 3v2c0 1.5.8 2.5 2 3-1.2.5-2 1.5-2 3v2c0 2-.5 3-2.5 3"/>',
+	flask: '<path d="M9.5 3.5h5"/><path d="M10.5 3.5v5.2L5 18.2A1.9 1.9 0 0 0 6.6 21h10.8a1.9 1.9 0 0 0 1.6-2.8l-5.5-9.5V3.5"/><path d="M7.5 15h9"/>',
+	pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+	rocket: '<path d="M14.5 4.5c3-1.2 5.3-1 5.3-1s.2 2.3-1 5.3c-1.1 2.8-3.9 5.6-7 7.4l-3-3c1.8-3.1 4.6-5.9 7.4-7Z"/><path d="M8.8 13.2 6 12.5l2.5-3.5h3.2"/><path d="m10.8 15.2.7 2.8 3.5-2.5v-3.2"/><path d="M6.5 17.5c-1 .5-2 2.5-2 2.5s2-1 2.5-2"/><circle cx="15.5" cy="8.5" r="1.3"/>',
+};
+
+const kits = [
+	{ name: 'Web', flag: 'web', text: 'html/template views with layouts and components' },
+	{ name: 'htmx', flag: 'htmx', text: 'templ components and partial page updates' },
+	{ name: 'React', flag: 'react', text: 'React pages through Inertia, with Vite' },
+	{ name: 'Vue', flag: 'vue', text: 'Vue pages through Inertia, with Vite' },
+	{ name: 'API', flag: 'api', text: 'JSON with token auth and OpenAPI docs' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="canonical" href={site + '/'} />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={site + '/'} />
+		<meta property="og:image" content={site + '/og.png'} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="theme-color" content="#0b0d10" />
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<header class="nav">
+			<div class="wrap nav-inner">
+				<a class="brand" href="/" aria-label="Cogwheel home">
+					<span class="brand-logo" set:html={logo} />
+					<span>Cogwheel</span>
+				</a>
+				<nav aria-label="Main">
+					<a href="/docs/">Docs</a>
+					<a href="/docs/tutorial/">Tutorial</a>
+					<a class="hide-sm" href="/docs/changelog/">Changelog</a>
+					<a class="gh" href={GITHUB} aria-label="Cogwheel on GitHub">
+						<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+					</a>
+				</nav>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="hero">
+				<div class="wrap hero-grid">
+					<div class="hero-copy">
+						<a class="pill" href="/docs/changelog/"><span class="dot"></span>1.0 is out: a stable API from here on <span aria-hidden="true">→</span></a>
+						<h1>Laravel's productivity.<br /><span class="grad">Go's speed.</span></h1>
+						<p class="lead">
+							Cogwheel is a batteries-included web framework for Go. Routing, a typed ORM, auth, queues,
+							mail, realtime and deployment tooling, designed to work together, in one module with zero
+							third-party dependencies.
+						</p>
+						<div class="ctas">
+							<a class="btn primary" href="/docs/tutorial/">Build your first app</a>
+							<a class="btn" href="/docs/">Read the docs</a>
+						</div>
+						<div class="install">
+							<code><span class="prompt">$</span> {install}</code>
+							<button type="button" class="copy" data-copy={install} aria-label="Copy the install command">
+								<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+								<span class="copied">Copied</span>
+							</button>
+						</div>
+					</div>
+					<div class="terminal" aria-label="A new Cogwheel project from the command line">
+						<div class="term-bar"><span></span><span></span><span></span><em>~/code</em></div>
+						<pre><code><span class="c"># a new app with accounts and login</span>
+<span class="p">$</span> cogwheel new blog --auth
+<span class="p">$</span> cd blog
+
+<span class="c"># model, migration, factory, controller</span>
+<span class="p">$</span> cogwheel make:model Post -mfcr
+<span class="p">$</span> cogwheel migrate
+
+<span class="c"># rebuilds and reloads on every save</span>
+<span class="p">$</span> cogwheel dev
+
+<span class="c"># a fresh database for every test</span>
+<span class="p">$</span> go test ./...</code></pre>
+					</div>
+				</div>
+			</section>
+
+			<section class="stats" aria-label="Cogwheel in numbers">
+				<div class="wrap stats-grid">
+					<div><strong>0</strong><span>third-party dependencies in the framework</span></div>
+					<div><strong>0 allocs</strong><span>to route a request</span></div>
+					<div><strong>~30 MB</strong><span>production container images</span></div>
+					<div><strong>3</strong><span>databases: PostgreSQL, MySQL, SQLite</span></div>
+				</div>
+			</section>
+
+			<section class="tour">
+				<div class="wrap">
+					<div class="section-head">
+						<p class="eyebrow">Write less glue</p>
+						<h2>The parts already fit together</h2>
+						<p>Routes, controllers, models, tests and jobs share one set of conventions, so a feature is a handful of short files, not a week of wiring.</p>
+					</div>
+					<div class="tabs" data-tabs>
+						<div class="tab-list" role="tablist" aria-label="Code examples">
+							{tour.map((t, i) => (
+								<button type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{t.label}</button>
+							))}
+						</div>
+						{tour.map((t, i) => (
+							<div class="tab-panel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={i !== 0}>
+								<p class="tab-note">{t.note}</p>
+								<div class="code-window">
+									<Code code={t.code} lang="go" theme="github-dark-default" />
+								</div>
+							</div>
+						))}
+					</div>
+				</div>
+			</section>
+
+			<section class="features">
+				<div class="wrap">
+					<div class="section-head">
+						<p class="eyebrow">Batteries included</p>
+						<h2>Everything a web app needs, wired up</h2>
+						<p>Each piece is a small, documented package with sensible defaults. Use them together, or replace any one through the service container.</p>
+					</div>
+					<div class="feature-grid">
+						{features.map((f) => (
+							<a class="feature" href={f.href}>
+								<svg class="ficon" viewBox="0 0 24 24" aria-hidden="true" set:html={icons[f.icon]} />
+								<h3>{f.title}</h3>
+								<p>{f.text}</p>
+							</a>
+						))}
+					</div>
+				</div>
+			</section>
+
+			<section class="kits">
+				<div class="wrap">
+					<div class="section-head">
+						<p class="eyebrow">Starter kits</p>
+						<h2>Pick a frontend. Get login on day one.</h2>
+						<p>The htmx, React, Vue and API stacks come with registration, login, password reset and email verification, tests included. The web stack adds them with <code>--auth</code>.</p>
+					</div>
+					<div class="kit-grid">
+						{kits.map((k) => (
+							<div class="kit">
+								<h3>{k.name}</h3>
+								<p>{k.text}</p>
+								<code>cogwheel new app --stack={k.flag}</code>
+							</div>
+						))}
+					</div>
+					<p class="more"><a href="/docs/starter-kits/">Compare the starter kits →</a></p>
+				</div>
+			</section>
+
+			<section class="split">
+				<div class="wrap split-grid">
+					<div>
+						<p class="eyebrow">Developer experience</p>
+						<h2>Built for the inner loop</h2>
+						<ul class="checks">
+							<li><strong><code>cogwheel dev</code></strong> rebuilds on save and reloads the browser, with Vite and templ handled for you.</li>
+							<li><strong>A development dashboard</strong> shows requests, queries with N+1 warnings, jobs, mail, logs and cache.</li>
+							<li><strong>Generators</strong> for models, controllers, requests, policies, jobs, notifications, tests and more.</li>
+							<li><strong>A VS Code extension</strong> jumps to routes and views from where they're used.</li>
+						</ul>
+						<p class="more"><a href="/docs/cli/">The CLI →</a> <a href="/docs/dashboard/">The dashboard →</a></p>
+					</div>
+					<div>
+						<p class="eyebrow">Production</p>
+						<h2>Ready to ship on day one</h2>
+						<div class="terminal small">
+							<div class="term-bar"><span></span><span></span><span></span><em>deploy</em></div>
+							<pre><code><span class="p">$</span> cogwheel build          <span class="c"># one static binary</span>
+<span class="p">$</span> cogwheel make:docker    <span class="c"># ~30 MB image</span>
+<span class="p">$</span> cogwheel make:systemd   <span class="c"># web, worker, scheduler</span>
+<span class="p">$</span> ./blog down --secret=…  <span class="c"># maintenance mode</span>
+<span class="p">$</span> kill -HUP $(pidof blog) <span class="c"># zero-downtime restart</span></code></pre>
+						</div>
+						<ul class="checks">
+							<li><strong>Health and readiness</strong> endpoints, <strong>Prometheus metrics</strong> and <strong>OpenTelemetry traces</strong> across requests, queries and jobs.</li>
+							<li><strong>Secure defaults</strong>: CSRF, encrypted sessions, request size limits, open-redirect protection, fuzz-tested parsers.</li>
+						</ul>
+						<p class="more"><a href="/docs/deployment/">Deployment →</a> <a href="/docs/observability/">Observability →</a></p>
+					</div>
+				</div>
+			</section>
+
+			<section class="stable">
+				<div class="wrap stable-inner">
+					<div>
+						<h2>Stable within 1.x</h2>
+						<p>Cogwheel follows semantic versioning: upgrading within 1.x doesn't break code that uses the framework as documented, and it reads the sessions, tokens and queued jobs older 1.x versions wrote. Deprecated APIs name their replacement and keep working until 2.0.</p>
+					</div>
+					<a class="btn" href="/docs/stability/">Read the stability policy</a>
+				</div>
+			</section>
+
+			<section class="cta">
+				<div class="wrap">
+					<h2>Build your first Cogwheel app in half an hour</h2>
+					<p>The tutorial goes from <code>cogwheel new</code> to accounts, a database, tests, a JSON API and a production build.</p>
+					<div class="ctas center">
+						<a class="btn primary" href="/docs/tutorial/">Start the tutorial</a>
+						<a class="btn" href={GITHUB}>View on GitHub</a>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="footer">
+			<div class="wrap footer-inner">
+				<a class="brand" href="/"><span class="brand-logo" set:html={logo} /><span>Cogwheel</span></a>
+				<nav aria-label="Footer">
+					<a href="/docs/">Docs</a>
+					<a href="/docs/tutorial/">Tutorial</a>
+					<a href="/docs/changelog/">Changelog</a>
+					<a href="/docs/security-policy/">Security</a>
+					<a href={GITHUB}>GitHub</a>
+				</nav>
+				<p>MIT licensed. © 2026 Cogwheel contributors.</p>
+			</div>
+		</footer>
+
+		<script>
+			for (const tabs of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+				const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+				const select = (b: HTMLButtonElement) => {
+					for (const other of buttons) {
+						const on = other === b;
+						other.setAttribute('aria-selected', String(on));
+						other.tabIndex = on ? 0 : -1;
+						const panel = document.getElementById(other.getAttribute('aria-controls')!);
+						if (panel) panel.hidden = !on;
+					}
+				};
+				buttons.forEach((b, i) => {
+					b.addEventListener('click', () => select(b));
+					b.addEventListener('keydown', (e) => {
+						const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+						if (!step) return;
+						const next = buttons[(i + step + buttons.length) % buttons.length];
+						select(next);
+						next.focus();
+					});
+				});
+			}
+			for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+				button.addEventListener('click', async () => {
+					await navigator.clipboard.writeText(button.dataset.copy ?? '');
+					button.classList.add('done');
+					setTimeout(() => button.classList.remove('done'), 1600);
+				});
+			}
+		</script>
+	</body>
+</html>
