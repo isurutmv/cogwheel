@@ -17,17 +17,26 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
 const out = join(here, '..', 'src', 'content', 'docs', 'docs');
 
-/** Rewrites relative Markdown links in text from the file at repoPath. */
+// Code block languages the highlighter doesn't know, and what to show them as.
+const langAliases = { cron: 'txt' };
+
+/**
+ * Rewrites relative Markdown links in text from the file at repoPath, and
+ * renames code block languages the highlighter doesn't know.
+ */
 function rewriteLinks(text, repoPath) {
 	const dir = posix.dirname(repoPath);
 	let fence = null;
 	return text
 		.split('\n')
 		.map((line) => {
-			const f = line.match(/^\s*(```+|~~~+)/);
+			const f = line.match(/^(\s*)(```+|~~~+)(\S*)(.*)$/);
 			if (f) {
-				if (!fence) fence = f[1][0];
-				else if (f[1][0] === fence) fence = null;
+				if (!fence) {
+					fence = f[2][0];
+					const lang = langAliases[f[3]];
+					if (lang) return f[1] + f[2] + lang + f[4];
+				} else if (f[2][0] === fence) fence = null;
 				return line;
 			}
 			if (fence) return line;
