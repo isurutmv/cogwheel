@@ -89,8 +89,12 @@ func (r *Repository) Get(ctx context.Context, key string, dst any) (bool, error)
 	}
 	raw, ok, err := r.store.Get(ctx, k)
 	if err != nil || !ok {
+		if err == nil {
+			emit(ctx, "miss", key)
+		}
 		return false, err
 	}
+	emit(ctx, "hit", key)
 	if err := json.Unmarshal(raw, dst); err != nil {
 		return false, fmt.Errorf("cache: decoding %q: %w", key, err)
 	}
@@ -117,6 +121,7 @@ func (r *Repository) Put(ctx context.Context, key string, value any, ttl time.Du
 	if err != nil {
 		return fmt.Errorf("cache: encoding %q: %w", key, err)
 	}
+	emit(ctx, "write", key)
 	return r.store.Put(ctx, k, raw, ttl)
 }
 
@@ -135,7 +140,11 @@ func (r *Repository) Add(ctx context.Context, key string, value any, ttl time.Du
 	if err != nil {
 		return false, fmt.Errorf("cache: encoding %q: %w", key, err)
 	}
-	return r.store.Add(ctx, k, raw, ttl)
+	added, err := r.store.Add(ctx, k, raw, ttl)
+	if added {
+		emit(ctx, "write", key)
+	}
+	return added, err
 }
 
 // Pull decodes a value into dst and deletes it.
@@ -153,6 +162,7 @@ func (r *Repository) Forget(ctx context.Context, key string) error {
 	if err != nil {
 		return err
 	}
+	emit(ctx, "forget", key)
 	return r.store.Forget(ctx, k)
 }
 
@@ -181,6 +191,7 @@ func (r *Repository) Decrement(ctx context.Context, key string, by ...int64) (in
 // Flush deletes everything in the store. On a tagged repository it deletes only
 // the values with those tags.
 func (r *Repository) Flush(ctx context.Context) error {
+	emit(ctx, "flush", "")
 	if len(r.tags) == 0 {
 		return r.store.Flush(ctx)
 	}

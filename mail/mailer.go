@@ -77,6 +77,25 @@ type Manager struct {
 	mu          sync.Mutex
 	transports  map[string]Transport
 	interceptor Interceptor
+	observers   []func(ctx context.Context, msg *Message, err error)
+}
+
+// Observe calls fn after every message is handed to its transport, with the
+// transport's error (sent directly, or by a queue worker for queued mail).
+func (m *Manager) Observe(fn func(ctx context.Context, msg *Message, err error)) {
+	m.mu.Lock()
+	m.observers = append(m.observers, fn)
+	m.mu.Unlock()
+}
+
+func (m *Manager) observed(ctx context.Context, msg *Message, err error) error {
+	m.mu.Lock()
+	obs := m.observers
+	m.mu.Unlock()
+	for _, fn := range obs {
+		fn(ctx, msg, err)
+	}
+	return err
 }
 
 // Interceptor receives messages instead of their mailers: a mail fake in tests.
@@ -234,7 +253,7 @@ func (m *Manager) Send(ctx context.Context, msg *Message) error {
 	if err != nil {
 		return err
 	}
-	return t.Send(ctx, msg)
+	return m.observed(ctx, msg, t.Send(ctx, msg))
 }
 
 // Queue renders a message now and has a queue worker send it, retrying on
@@ -259,11 +278,12 @@ func (*SendQueued) JobName() string { return "mail.SendQueued" }
 
 // Handle implements queue.Job.
 func (j *SendQueued) Handle(ctx context.Context) error {
-	t, err := Default().Mailer(j.Message.Mailer)
+	m := Default()
+	t, err := m.Mailer(j.Message.Mailer)
 	if err != nil {
 		return queue.Fail(err)
 	}
-	return t.Send(ctx, &j.Message)
+	return m.observed(ctx, &j.Message, t.Send(ctx, &j.Message))
 }
 
 // Tries implements queue.HasTries.

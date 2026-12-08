@@ -55,6 +55,26 @@ type Manager struct {
 	mu        sync.Mutex
 	drivers   map[string]Driver
 	intercept func(ctx context.Context, p Pushed) error
+	onJob     []func(ctx context.Context, e JobEvent)
+}
+
+// JobEvent describes a job that ran (on a worker or a sync connection).
+type JobEvent struct {
+	Name       string
+	UUID       string
+	Connection string
+	Queue      string
+	Attempts   int
+	Duration   time.Duration
+	Err        error // nil when it succeeded
+}
+
+// OnJob calls fn after every job runs, with the job's context (queue.Current
+// tells which job it was).
+func (m *Manager) OnJob(fn func(ctx context.Context, e JobEvent)) {
+	m.mu.Lock()
+	m.onJob = append(m.onJob, fn)
+	m.mu.Unlock()
 }
 
 // Pushed is a job handed to an interceptor instead of its connection.

@@ -66,6 +66,7 @@ type Manager struct {
 	loggers map[string]*slog.Logger
 	closers []io.Closer
 	def     *slog.Logger
+	taps    taps
 }
 
 // New validates the configuration and builds the default channel.
@@ -96,7 +97,7 @@ func (m *Manager) Channel(name string) (*slog.Logger, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := slog.New(h)
+	l := slog.New(&tapHandler{next: h, taps: &m.taps})
 	m.loggers[name] = l
 	return l, nil
 }

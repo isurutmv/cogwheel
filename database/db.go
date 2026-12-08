@@ -26,6 +26,8 @@ type DB struct {
 
 // QueryEvent describes a query that ran. Listen to receive them.
 type QueryEvent struct {
+	// Ctx is the context the query ran with: the request or job it belongs to.
+	Ctx        context.Context
 	Connection string
 	SQL        string
 	Args       []any
@@ -158,7 +160,7 @@ func (db *DB) observe(ctx context.Context, query string, args []any, start time.
 	}
 	d := time.Since(start)
 	if hooks != nil {
-		ev := QueryEvent{Connection: db.name, SQL: query, Args: args, Duration: d, Err: err}
+		ev := QueryEvent{Ctx: ctx, Connection: db.name, SQL: query, Args: args, Duration: d, Err: err}
 		for _, h := range *hooks {
 			h(ev)
 		}
