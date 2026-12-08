@@ -1,0 +1,52 @@
+{
+  "name": "torque",
+  "displayName": "Torque",
+  "description": "Navigate Torque applications: go to routes, open views and Inertia pages from where they are used, and snippets.",
+  "version": "0.1.0",
+  "publisher": "torque",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/isurutmv/torque.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Programming Languages", "Snippets", "Other"],
+  "keywords": ["go", "torque", "laravel", "routes", "templates"],
+  "activationEvents": [
+    "workspaceContains:**/cmd/app/main.go"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "torque.goToRoute", "title": "Go to Route", "category": "Torque" },
+      { "command": "torque.refreshRoutes", "title": "Refresh Routes", "category": "Torque" },
+      { "command": "torque.openDashboard", "title": "Open Dashboard", "category": "Torque" }
+    ],
+    "configuration": {
+      "title": "Torque",
+      "properties": {
+        "torque.routeListCommand": {
+          "type": "string",
+          "default": "go run ./cmd/app route:list --json",
+          "description": "Command, run in the project root, that prints the routes as JSON."
+        },
+        "torque.appURL": {
+          "type": "string",
+          "default": "http://localhost:8000",
+          "description": "Where `torque dev` serves the app (for Open Dashboard)."
+        }
+      }
+    },
+    "snippets": [
+      { "language": "go", "path": "./snippets/go.json" },
+      { "language": "html", "path": "./snippets/templates.json" },
+      { "language": "go-template", "path": "./snippets/templates.json" }
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

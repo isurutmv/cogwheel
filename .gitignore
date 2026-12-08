@@ -15,6 +15,10 @@ bench-*.txt
 .env.*
 !.env.example
 
+# The VS Code extension's packages and builds
+editors/vscode/node_modules/
+editors/vscode/*.vsix
+
 # Editors / OS
 .idea/
 .vscode/

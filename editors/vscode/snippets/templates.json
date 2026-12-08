@@ -1,0 +1,37 @@
+{
+  "Torque page": {
+    "prefix": "tpage",
+    "body": [
+      "{{extends \"${1:layouts/app}\"}}",
+      "",
+      "{{define \"title\"}}${2:Title}{{end}}",
+      "",
+      "{{define \"content\"}}",
+      "\t$0",
+      "{{end}}"
+    ],
+    "description": "A page extending a layout"
+  },
+  "Torque form": {
+    "prefix": "tform",
+    "body": [
+      "<form method=\"POST\" action=\"{{route \"${1:posts.store}\"}}\">",
+      "\t{{.csrf_field}}",
+      "\t<label>${2:Title} <input name=\"${3:title}\" value=\"{{.old \"${3:title}\"}}\"></label>",
+      "\t{{with .errors.First \"${3:title}\"}}<p class=\"error\">{{.}}</p>{{end}}",
+      "\t<button>${4:Save}</button>",
+      "</form>"
+    ],
+    "description": "A form with CSRF, old input and errors"
+  },
+  "Torque range": {
+    "prefix": "trange",
+    "body": ["{{range .${1:posts}}}", "\t$0", "{{else}}", "\t${2:Nothing yet.}", "{{end}}"],
+    "description": "Loop with an empty state"
+  },
+  "Torque route link": {
+    "prefix": "tlink",
+    "body": ["<a href=\"{{route \"${1:posts.show}\" ${2:.ID}}}\">${3:View}</a>"],
+    "description": "A link to a named route"
+  }
+}
