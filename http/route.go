@@ -34,8 +34,10 @@ type RouteInfo struct {
 	Pattern    string
 	Name       string
 	Params     []string
-	Middleware int      // number of middleware layers, including global and group middleware
-	Handler    string   // e.g. "controllers.(*PostController).Show" or "closure"
+	Middleware int    // number of middleware layers, including global and group middleware
+	Handler    string // e.g. "controllers.(*PostController).Show" or "closure"
+	File       string // where the handler is defined (editor tooling)
+	Line       int
 	Doc        RouteDoc `json:"-"`
 }
 
@@ -78,6 +80,7 @@ func (rt *Route) Pattern() string { return rt.pattern }
 
 // Info describes the route.
 func (rt *Route) Info() RouteInfo {
+	file, line := funcLocation(rt.handler)
 	return RouteInfo{
 		Methods:    append([]string(nil), rt.methods...),
 		Pattern:    rt.pattern,
@@ -85,6 +88,8 @@ func (rt *Route) Info() RouteInfo {
 		Params:     append([]string(nil), rt.params...),
 		Middleware: len(rt.middlewareStack()),
 		Handler:    rt.handlerName(),
+		File:       file,
+		Line:       line,
 		Doc:        rt.Doc(),
 	}
 }
@@ -94,6 +99,21 @@ func (rt *Route) handlerName() string {
 		return rt.label
 	}
 	return funcName(rt.handler)
+}
+
+// funcLocation returns where a function is defined: nothing for method values
+// (ctl.Index), whose wrapper the compiler generates; tools find those by the
+// handler's name.
+func funcLocation(f any) (string, int) {
+	fn := runtime.FuncForPC(reflect.ValueOf(f).Pointer())
+	if fn == nil {
+		return "", 0
+	}
+	file, line := fn.FileLine(fn.Entry())
+	if strings.HasPrefix(file, "<") {
+		return "", 0
+	}
+	return file, line
 }
 
 // funcName turns a function's runtime name into something readable:

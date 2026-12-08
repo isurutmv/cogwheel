@@ -415,3 +415,14 @@ func TestRoutesListing(t *testing.T) {
 		}
 	}
 }
+
+func TestRouteInfoHasTheHandlersLocation(t *testing.T) {
+	r := NewRouter()
+	r.Get("/x", locatedHandler)
+	info := r.Routes()[0]
+	if !strings.HasSuffix(info.File, "router_test.go") || info.Line == 0 {
+		t.Errorf("location = %s:%d", info.File, info.Line)
+	}
+}
+
+func locatedHandler(c *Context) error { return nil }
