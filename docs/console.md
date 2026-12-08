@@ -60,6 +60,7 @@ The first word is the command name. Then:
 | `{--queue=default}` | option with a default |
 | `{--id=*}` | option that can be repeated: `--id=1 --id=2` |
 | `{--Q\|queue=}` | option with a one-letter shortcut: `-Q high` |
+| `{--f\|force}` | flag with a shortcut; shortcuts of flags combine: `-mfc` is `-m -f -c` |
 | `{user : The user ID}` | description, shown in `--help` |
 
 Options accept `--queue=high`, `--queue high`, `-Q high` and `-Q=high`. `--` ends

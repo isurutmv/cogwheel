@@ -2,6 +2,7 @@
 
 **Getting started**
 
+- [Tutorial](tutorial.md): build a bookmarks app, from `torque new` to a production build
 - [The torque CLI](cli.md): `torque new`, `torque dev`, generators, builds, project layout
 - [Starter kits](starter-kits.md): `torque new --stack=htmx|react|vue|api`, with auth and a live demo
 - [Testing](testing.md): requests in-process, response and database assertions, fakes for mail, queues, events, storage and time
@@ -64,5 +65,7 @@
 - [API resources](api-resources.md): shaping models into JSON, pagination envelopes, API versioning and deprecation headers
 - [OpenAPI](openapi.md): an OpenAPI 3.1 description built from your routes and request structs, browsable in development
 
-More sections arrive with each roadmap phase (validation, auth, queues...).
-See [PLAN.md](../PLAN.md).
+**Project**
+
+- [Stability and versioning](stability.md): what semantic versioning covers in Torque, deprecations, Go versions
+- [Changelog](../CHANGELOG.md) and [security policy](../SECURITY.md)
