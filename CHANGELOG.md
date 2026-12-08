@@ -3,7 +3,7 @@
 All notable changes to Torque. It follows [semantic versioning](https://semver.org);
 see [docs/stability.md](docs/stability.md) for what that covers.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-08)
 
 The first stable release: a batteries-included web framework for Go, with no
 third-party dependencies in the framework itself.
