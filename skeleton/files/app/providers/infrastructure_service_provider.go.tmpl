@@ -112,6 +112,7 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 	// Queues: queue.Dispatch. Workers run the jobs listed in app/jobs/jobs.go.
 	queue.Register(jobs.All()...)
 	queue.Use(p.queue)
+	p.queue.PauseWhen(app.IsDownForMaintenance) // workers wait during `down`
 	container.Instance(c, p.queue)
 
 	// Mail: mail.Send, mail.Queue. Locally, sent mail is listed at /_torque/mail.
@@ -184,7 +185,7 @@ func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error 
 	if usesRedis() {
 		checks = append(checks, health.Redis(p.redis))
 	}
-	health.Routes(app.Router(), health.Config{Checks: checks})
+	health.Routes(app.Router(), health.Config{Checks: checks, Down: app.IsDownForMaintenance})
 
 	obs := config.Observability()
 	if obs.MetricsEnabled {

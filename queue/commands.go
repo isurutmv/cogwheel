@@ -32,12 +32,14 @@ func (*workCmd) Signature() string {
 		{--backoff= : Seconds before retries, comma separated (e.g. 10,60,300)}
 		{--max-jobs=0 : Stop after this many jobs}
 		{--max-time=0 : Stop after this many seconds}
-		{--stop-when-empty : Stop once the queues are empty}`
+		{--stop-when-empty : Stop once the queues are empty}
+		{--force : Keep working while the application is in maintenance mode}`
 }
 func (*workCmd) Description() string { return "Run queued jobs" }
 func (w *workCmd) Handle(c *console.Context) error {
 	o := WorkerOptions{
 		Connection:    c.Argument("connection"),
+		Force:         c.Flag("force"),
 		Concurrency:   c.OptionInt("concurrency", 1),
 		Sleep:         seconds(c, "sleep", 1),
 		Tries:         c.OptionInt("tries", 1),

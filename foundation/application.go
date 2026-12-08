@@ -111,6 +111,8 @@ type Application struct {
 	bootErr      error
 	shutdownOnce sync.Once
 	shutdownErr  error
+
+	maint maintenanceState
 }
 
 // New creates an application. It does no I/O; call Boot or Run to start it.
@@ -251,7 +253,7 @@ func (a *Application) boot() error {
 		r.Use(expectJSONUnder(apiPrefix))
 	}
 	if !a.noDefaultMW {
-		r.Use(middleware.RequestID(), middleware.Logger(a.logger), middleware.Recover())
+		r.Use(middleware.RequestID(), middleware.Logger(a.logger), middleware.Recover(), a.maintenanceMiddleware)
 	}
 	r.Use(a.middleware...)
 

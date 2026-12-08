@@ -449,3 +449,21 @@ func TestDelaysFollowTheClock(t *testing.T) {
 		t.Fatalf("after the delay = %v", got)
 	}
 }
+
+func TestWorkersPauseWhenAsked(t *testing.T) {
+	m := newManager(t)
+	ctx := context.Background()
+	paused := true
+	m.PauseWhen(func() bool { return paused })
+	_ = m.Dispatch(ctx, &Say{Word: "later"})
+	wctx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+	_ = m.Work(wctx, queue.WorkerOptions{Sleep: 20 * time.Millisecond})
+	cancel()
+	if got := ran(); len(got) != 0 {
+		t.Fatalf("a paused worker ran %v", got)
+	}
+	_ = m.Work(ctx, queue.WorkerOptions{Force: true, StopWhenEmpty: true})
+	if got := ran(); len(got) != 1 {
+		t.Fatalf("--force should work while paused: %v", got)
+	}
+}

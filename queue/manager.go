@@ -58,6 +58,23 @@ type Manager struct {
 	onJob     []func(ctx context.Context, e JobEvent)
 	onPush    []func(ctx context.Context, p *Payload)
 	onStart   []func(ctx context.Context, info Info) context.Context
+	paused    func() bool
+}
+
+// PauseWhen stops workers from taking jobs while fn reports true, such as
+// while the app is in maintenance mode. Workers with WorkerOptions.Force
+// don't pause.
+func (m *Manager) PauseWhen(fn func() bool) {
+	m.mu.Lock()
+	m.paused = fn
+	m.mu.Unlock()
+}
+
+func (m *Manager) isPaused() bool {
+	m.mu.Lock()
+	fn := m.paused
+	m.mu.Unlock()
+	return fn != nil && fn()
 }
 
 // OnJobStart calls fn before every job runs; the context it returns is the

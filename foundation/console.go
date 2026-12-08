@@ -60,6 +60,8 @@ func (a *Application) Console() *console.Application {
 		&aboutCommand{app: a},
 		&routeListCommand{app: a},
 		&keyGenerateCommand{app: a},
+		&downCommand{app: a},
+		&upCommand{app: a},
 	)
 	for _, p := range a.providers {
 		if cp, ok := p.(CommandProvider); ok {
@@ -76,6 +78,7 @@ func (a *Application) Console() *console.Application {
 				return nil
 			}),
 		)
+		s.PauseWhen(a.IsDownForMaintenance)
 		a.schedule(s)
 		a.sched = s
 		con.Add(schedule.Commands(s)...)
