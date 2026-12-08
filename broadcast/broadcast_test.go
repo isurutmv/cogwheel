@@ -478,6 +478,7 @@ func TestJavaScriptClient(t *testing.T) {
 	}
 	f := newFixture(t, Config{ClientEvents: true})
 	script := `
+console.log("started");
 const TorqueEcho = require(process.argv[2]);
 const out = (s) => console.log(s);
 const echo = new TorqueEcho({ key: "key", host: process.argv[3], authHeaders: { Authorization: "Bearer " + process.argv[4] } });
@@ -489,7 +490,7 @@ echo.private("orders.2").error((e) => out("denied " + e.status));
 echo.join("chat.lobby").here((m) => { out("here " + m.map((x) => x.info.name).join(",")); done(); })
   .joining((m) => out("joining " + m.info.name)).leaving((m) => out("leaving " + m.id))
   .listenForWhisper("typing", (d) => out("whisper " + d.name));
-setTimeout(() => process.exit(0), 8000);
+setTimeout(() => process.exit(0), 40000);
 `
 	dir := t.TempDir()
 	os.WriteFile(dir+"/run.js", []byte(script), 0o600)
@@ -515,10 +516,15 @@ setTimeout(() => process.exit(0), 8000);
 			}
 		}
 	}()
+	// Generous: starting node on a loaded CI machine (Windows, -race) can
+	// take several seconds.
 	select {
 	case <-ready:
-	case <-time.After(6 * time.Second):
+	case <-time.After(30 * time.Second):
 		mu.Lock()
+		if len(got) == 0 {
+			t.Fatal("node printed nothing in 30s: it didn't start")
+		}
 		t.Fatalf("the client never became ready: %v", got)
 	}
 	ctx := context.Background()
