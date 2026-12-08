@@ -13,6 +13,7 @@ import (
 	"github.com/isurutmv/torque/container"
 	"github.com/isurutmv/torque/crypt"
 	"github.com/isurutmv/torque/database"
+	"github.com/isurutmv/torque/devtools"
 	"github.com/isurutmv/torque/env"
 	"github.com/isurutmv/torque/foundation"
 	"github.com/isurutmv/torque/http"
@@ -161,8 +162,14 @@ func (p *InfrastructureServiceProvider) Register(app *foundation.Application) er
 	return nil
 }
 
-// Boot loads the channel rules and starts the broadcast bus.
+// Boot loads the channel rules, starts the broadcast bus and, locally, the dev
+// dashboard.
 func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error {
+	if app.IsLocal() {
+		// Requests, queries (with N+1 warnings), jobs, mail, logs and cache at
+		// /_torque/dashboard. See docs/dashboard.md.
+		devtools.Install(app, devtools.Config{Dir: app.StoragePath("framework", "devtools")})
+	}
 	routes.Channels()
 	ctx, stop := context.WithCancel(context.Background())
 	go broadcast.Default().Run(ctx)

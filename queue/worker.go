@@ -163,6 +163,16 @@ func (m *Manager) run(ctx context.Context, p *Payload, o WorkerOptions) result {
 		Queue: p.Queue, Attempts: p.Attempts, BatchID: p.Batch})
 	jctx, cancel := context.WithTimeout(jctx, timeout)
 	defer cancel()
+	started := time.Now()
+	defer func() {
+		m.mu.Lock()
+		hooks := m.onJob
+		m.mu.Unlock()
+		for _, h := range hooks {
+			h(jctx, JobEvent{Name: p.Job, UUID: p.UUID, Connection: p.Connection, Queue: p.Queue,
+				Attempts: p.Attempts, Duration: time.Since(started), Err: err})
+		}
+	}()
 
 	done := make(chan error, 1)
 	go func() {
