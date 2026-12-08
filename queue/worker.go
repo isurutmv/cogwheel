@@ -159,8 +159,15 @@ func (m *Manager) run(ctx context.Context, p *Payload, o WorkerOptions) result {
 	if p.Timeout > 0 {
 		timeout = time.Duration(p.Timeout) * time.Millisecond
 	}
-	jctx := context.WithValue(ctx, ctxKey{}, Info{UUID: p.UUID, Name: p.Job, Connection: p.Connection,
-		Queue: p.Queue, Attempts: p.Attempts, BatchID: p.Batch})
+	info := Info{UUID: p.UUID, Name: p.Job, Connection: p.Connection,
+		Queue: p.Queue, Attempts: p.Attempts, BatchID: p.Batch, Meta: p.Meta}
+	jctx := context.WithValue(ctx, ctxKey{}, info)
+	m.mu.Lock()
+	starters := m.onStart
+	m.mu.Unlock()
+	for _, fn := range starters {
+		jctx = fn(jctx, info)
+	}
 	jctx, cancel := context.WithTimeout(jctx, timeout)
 	defer cancel()
 	started := time.Now()

@@ -1,8 +1,11 @@
 package config
 
-import "github.com/isurutmv/torque/env"
+import (
+	"github.com/isurutmv/torque/env"
+	"github.com/isurutmv/torque/tracing"
+)
 
-// ObservabilityConfig configures metrics and health checks.
+// ObservabilityConfig configures metrics, tracing and health checks.
 type ObservabilityConfig struct {
 	// MetricsEnabled serves Prometheus metrics (see docs/observability.md).
 	MetricsEnabled bool
@@ -11,6 +14,14 @@ type ObservabilityConfig struct {
 	MetricsAddr string
 	// MetricsToken, when set, must be sent as a bearer token.
 	MetricsToken string
+
+	// TracesEndpoint is an OpenTelemetry collector (OTLP over HTTP), such as
+	// http://localhost:4318; empty turns tracing off. The standard OTEL_*
+	// variables configure it, so hosted backends' instructions apply as is.
+	TracesEndpoint string
+	TracesHeaders  map[string]string
+	ServiceName    string
+	SampleRatio    float64
 }
 
 // Observability returns the observability settings.
@@ -19,5 +30,9 @@ func Observability() ObservabilityConfig {
 		MetricsEnabled: env.Bool("METRICS_ENABLED", false),
 		MetricsAddr:    env.String("METRICS_ADDR", ""),
 		MetricsToken:   env.String("METRICS_TOKEN", ""),
+		TracesEndpoint: env.String("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", env.String("OTEL_EXPORTER_OTLP_ENDPOINT", "")),
+		TracesHeaders:  tracing.ParseHeaders(env.String("OTEL_EXPORTER_OTLP_HEADERS", "")),
+		ServiceName:    env.String("OTEL_SERVICE_NAME", env.String("APP_NAME", "[[.Name]]")),
+		SampleRatio:    env.Float("OTEL_TRACES_SAMPLER_ARG", 1),
 	}
 }

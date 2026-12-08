@@ -70,3 +70,54 @@ metrics.NewGaugeFunc("app_open_carts", "Carts not checked out.", countOpenCarts)
 
 Keep label values few (plans, providers, statuses), never user IDs or URLs:
 every combination is a series Prometheus stores.
+
+## Tracing
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` and every request becomes a trace, sent over
+OTLP/HTTP to an [OpenTelemetry](https://opentelemetry.io) collector or any
+backend that speaks it (Jaeger, Grafana Tempo, Honeycomb, Datadog, New Relic...):
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_EXPORTER_OTLP_HEADERS=x-honeycomb-team=your-key   # for hosted backends
+OTEL_SERVICE_NAME=blog
+OTEL_TRACES_SAMPLER_ARG=0.1                             # record 10% of new traces
+```
+
+Each trace has:
+
+- a **server span** per request, named after its route (`GET /posts/{post}`), with
+  the method, route, status and client address; failed (5xx) requests are marked
+  as errors
+- a **client span** per database query (`SELECT posts`), with its SQL
+- a **consumer span** per queued job, in the trace of the request that queued it,
+  even when a worker runs it later on another machine
+- a **client span** per outgoing HTTP call made through `tracing.Transport`
+
+Trace context travels in W3C `traceparent` headers: requests that arrive with one
+continue the caller's trace, and `tracing.Transport` passes it on:
+
+```go
+client := &http.Client{Transport: tracing.Transport(nil)}
+req, _ := http.NewRequestWithContext(c, "GET", "https://api.example.com/rates", nil) // c: the request
+resp, err := client.Do(req)
+```
+
+Spans of your own:
+
+```go
+ctx, span := tracing.Start(c, "generate invoice")
+defer span.End()
+span.SetAttr("invoice.lines", len(lines))
+if err != nil {
+	span.RecordError(err)
+}
+```
+
+With tracing off (no endpoint), `tracing.Start` returns a nil span whose methods
+do nothing, so instrumented code costs almost nothing. Spans are sent in batches
+every 2 seconds and on shutdown; if the collector can't keep up, spans are
+dropped rather than slowing requests.
+
+The sampling decision is made from the trace ID, so every service that sees a
+trace makes the same choice, and traces that arrive with a decision keep it.
