@@ -1,0 +1,33 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Posts · Admin{{end}}
+
+{{define "content"}}
+<div class="heading"><h1>Posts</h1></div>
+{{template "partials/admin-nav" .}}
+
+<form class="search" method="GET" action="{{route "admin.posts.index"}}">
+  <input type="search" name="q" value="{{.search}}" placeholder="Search titles and text">
+  <button>Search</button>
+</form>
+
+<table class="admin-table">
+  <thead><tr><th>Title</th><th>Author</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {{range .posts.Items}}
+    <tr>
+      <td><a href="{{route "posts.show" .ID}}">{{.Title}}</a></td>
+      <td>{{with .Author}}{{.Name}}{{end}}</td>
+      <td>{{if .Published}}published{{else}}<em>draft</em>{{end}}</td>
+      <td class="actions">
+        <form method="POST" action="{{route "admin.posts.publish" .ID}}">{{$.csrf_field}}<button class="link-button">{{if .Published}}Unpublish{{else}}Publish{{end}}</button></form>
+        <form method="POST" action="{{route "admin.posts.destroy" .ID}}" onsubmit="return confirm('Delete this post?')">{{$.csrf_field}}{{method_field "DELETE"}}<button class="link-button danger">Delete</button></form>
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="4" class="empty">No posts found.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "partials/admin-pages" dict "page" .posts "search" .search}}
+{{end}}

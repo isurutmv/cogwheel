@@ -17,6 +17,7 @@ type User struct {
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
+	IsAdmin         bool       `json:"is_admin"`
 }
 
 // The methods below let the auth package log users in, remember them, reset

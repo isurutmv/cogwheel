@@ -14,6 +14,7 @@
     <nav>
       <a href="{{route "posts.index"}}" {{if .request.RouteIs "posts.*"}}class="active"{{end}}>{{.lang.T "nav.posts"}}</a>
       {{if and .auth .auth.Check}}<a href="{{route "posts.create"}}">{{.lang.T "posts.new"}}</a>{{end}}
+      {{if and .auth .auth.Check (.auth.Can "admin")}}<a href="{{route "admin.dashboard"}}" {{if .request.RouteIs "admin.*"}}class="active"{{end}}>Admin</a>{{end}}
     </nav>
     <span class="account">
       {{if and .auth .auth.Check}}

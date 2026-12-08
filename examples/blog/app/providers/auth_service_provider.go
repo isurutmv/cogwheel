@@ -63,6 +63,14 @@ func (p *AuthServiceProvider) Register(app *foundation.Application) error {
 //
 //	authz.Define("view-reports", func(ctx context.Context, user *models.User) bool { ... })
 func (p *AuthServiceProvider) Boot(app *foundation.Application) error {
+	// Administrators use /admin, and may do anything the policies allow authors.
+	authz.Define("admin", func(ctx context.Context, user *models.User) bool { return user.IsAdmin })
+	authz.Before(func(ctx context.Context, u auth.Authenticatable, ability string, args ...any) authz.Result {
+		if user, ok := u.(*models.User); ok && user.IsAdmin {
+			return authz.Allow
+		}
+		return authz.Next
+	})
 	authz.Policy[*models.Post](policies.PostPolicy{})
 	// torque:policies
 	return nil

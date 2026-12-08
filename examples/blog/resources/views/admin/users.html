@@ -1,0 +1,35 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Users · Admin{{end}}
+
+{{define "content"}}
+<div class="heading"><h1>Users</h1></div>
+{{template "partials/admin-nav" .}}
+
+<form class="search" method="GET" action="{{route "admin.users.index"}}">
+  <input type="search" name="q" value="{{.search}}" placeholder="Search names and emails">
+  <button>Search</button>
+</form>
+
+<table class="admin-table">
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
+  <tbody>
+  {{range .users.Items}}
+    <tr>
+      <td>{{.Name}}</td>
+      <td>{{.Email}}{{if not .EmailVerifiedAt}} <em>(unverified)</em>{{end}}</td>
+      <td>{{if .IsAdmin}}admin{{else}}author{{end}}</td>
+      <td class="actions">
+        {{if ne .ID $.me}}
+        <form method="POST" action="{{route "admin.users.admin" .ID}}">{{$.csrf_field}}<button class="link-button">{{if .IsAdmin}}Revoke admin{{else}}Make admin{{end}}</button></form>
+        <form method="POST" action="{{route "admin.users.destroy" .ID}}" onsubmit="return confirm('Delete this account and its posts?')">{{$.csrf_field}}{{method_field "DELETE"}}<button class="link-button danger">Delete</button></form>
+        {{else}}<em>you</em>{{end}}
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="4" class="empty">No users found.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "partials/admin-pages" dict "page" .users "search" .search}}
+{{end}}

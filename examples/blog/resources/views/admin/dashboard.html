@@ -1,0 +1,31 @@
+{{extends "layouts/app"}}
+
+{{define "title"}}Admin{{end}}
+
+{{define "content"}}
+<div class="heading"><h1>Admin</h1></div>
+{{template "partials/admin-nav" .}}
+
+<div class="stats">
+  <div class="stat"><span>{{.counts.users}}</span>users</div>
+  <div class="stat"><span>{{.counts.admins}}</span>admins</div>
+  <div class="stat"><span>{{.counts.posts}}</span>posts</div>
+  <div class="stat"><span>{{.counts.drafts}}</span>drafts</div>
+  <div class="stat"><span>{{.counts.comments}}</span>comments</div>
+</div>
+
+<h2>Latest posts</h2>
+<table class="admin-table">
+  <tbody>
+  {{range .recent}}
+    <tr>
+      <td><a href="{{route "posts.show" .ID}}">{{.Title}}</a></td>
+      <td>{{with .Author}}{{.Name}}{{end}}</td>
+      <td>{{if .Published}}published{{else}}<em>draft</em>{{end}}</td>
+    </tr>
+  {{else}}
+    <tr><td class="empty">No posts yet.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}
