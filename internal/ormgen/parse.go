@@ -42,6 +42,7 @@ type column struct {
 	Name   string // Go name used for the typed column (last path element)
 	Column string // SQL column
 	Type   string // Go type as written
+	Hidden bool   // json:"-": never shown in JSON
 	expr   ast.Expr
 }
 
@@ -301,7 +302,8 @@ func walkFields(fset *token.FileSet, st *ast.StructType, prefix, ormName string,
 			if db := strings.Split(stag.Get("db"), ",")[0]; db != "" {
 				col = db
 			}
-			m.Columns = append(m.Columns, &column{Field: prefix + n.Name, Name: n.Name, Column: col, Type: typ, expr: f.Type})
+			m.Columns = append(m.Columns, &column{Field: prefix + n.Name, Name: n.Name, Column: col, Type: typ, expr: f.Type,
+				Hidden: strings.Split(stag.Get("json"), ",")[0] == "-"})
 		}
 	}
 }

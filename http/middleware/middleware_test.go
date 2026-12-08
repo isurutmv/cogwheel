@@ -320,3 +320,47 @@ func TestMethodOverride(t *testing.T) {
 		t.Errorf("GET must not be an override target, got %q", got)
 	}
 }
+
+func TestAPIVersion(t *testing.T) {
+	r := http.NewRouter()
+	r.Use(middleware.APIVersion(middleware.VersionConfig{Default: "1", Supported: []string{"1", "2"}}))
+	r.Get("/", func(c *http.Context) error { return c.String(200, http.APIVersion(c)) })
+	for _, tc := range []struct {
+		header, value, want string
+		code                int
+	}{
+		{"", "", "1", 200},
+		{"X-API-Version", "2", "2", 200},
+		{"X-API-Version", "v2", "2", 200},
+		{"Accept", "application/json; version=2", "2", 200},
+		{"Accept", "application/vnd.acme.v2+json", "2", 200},
+		{"X-API-Version", "9", "", 400},
+	} {
+		req := httptest.NewRequest("GET", "/", nil)
+		if tc.header != "" {
+			req.Header.Set(tc.header, tc.value)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != tc.code || (tc.code == 200 && (rec.Body.String() != tc.want || rec.Header().Get("X-API-Version") != tc.want)) {
+			t.Errorf("%s: %s -> %d %q", tc.header, tc.value, rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestDeprecated(t *testing.T) {
+	r := http.NewRouter()
+	r.Use(middleware.Deprecated(middleware.DeprecationConfig{
+		Since:  time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		Sunset: time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC),
+		Link:   "https://example.com/docs/v2",
+	}))
+	r.Get("/", func(c *http.Context) error { return c.String(200, "ok") })
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	h := rec.Header()
+	if h.Get("Deprecation") != "@1767225600" || h.Get("Sunset") != "Wed, 30 Jun 2027 00:00:00 GMT" ||
+		h.Get("Link") != `<https://example.com/docs/v2>; rel="deprecation"` {
+		t.Errorf("headers = %v", h)
+	}
+}
