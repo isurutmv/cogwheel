@@ -347,19 +347,35 @@ func (s *Server) Event(ctx context.Context, e Broadcastable, opts ...Option) err
 // Deliver sends an envelope to this server's subscribers. Buses call it.
 func (s *Server) Deliver(env Envelope) {
 	dataStr, _ := json.Marshal(string(env.Data)) // Pusher sends data as a JSON string
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	memberID := ""
+	if env.Event == "pusher_internal:member_added" || env.Event == "pusher_internal:member_removed" {
+		var m Member
+		_ = json.Unmarshal(env.Data, &m)
+		memberID = m.UserID
+	}
 	for _, ch := range env.Channels {
-		frame := []byte(`{"event":` + mustJSON(env.Event) + `,"channel":` + mustJSON(ch) + `,"data":` + string(dataStr) + `}`)
+		// Copy the subscribers, then send without holding the server's lock.
+		s.mu.RLock()
+		clients := make([]*client, 0, len(s.subs[ch]))
 		for c := range s.subs[ch] {
-			if c.socketID != env.Except {
-				c.send(frame)
-			}
+			clients = append(clients, c)
 		}
+		var streams []*sseClient
 		for sc := range s.sse {
 			if sc.channels[ch] {
-				sc.send(ch, env.Event, env.Data)
+				streams = append(streams, sc)
 			}
+		}
+		s.mu.RUnlock()
+		frame := []byte(`{"event":` + mustJSON(env.Event) + `,"channel":` + mustJSON(ch) + `,"data":` + string(dataStr) + `}`)
+		for _, c := range clients {
+			if c.socketID == env.Except || (memberID != "" && !c.memberEvent(ch, env.Event, memberID)) {
+				continue
+			}
+			c.send(frame)
+		}
+		for _, sc := range streams {
+			sc.send(ch, env.Event, env.Data)
 		}
 	}
 }

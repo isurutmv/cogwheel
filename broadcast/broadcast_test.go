@@ -554,3 +554,36 @@ setTimeout(() => process.exit(0), 8000);
 	defer mu.Unlock()
 	t.Errorf("the JavaScript client printed:\n%s\nwant lines: %v", strings.Join(got, "\n"), want)
 }
+
+func TestMembersAreNeverAnnouncedTwice(t *testing.T) {
+	f := newFixture(t, Config{})
+	join := func(u *user) *sock {
+		s := f.dial("key")
+		out := f.authorize(s, u, "presence-chat.lobby")
+		s.send("pusher:subscribe", map[string]string{"channel": "presence-chat.lobby", "auth": out["auth"].(string), "channel_data": out["channel_data"].(string)})
+		s.next() // subscription_succeeded, with the members so far
+		return s
+	}
+	a := join(f.ann)
+	b := join(f.bob)
+	a.next() // Bob joined
+	ctx := context.Background()
+
+	// Ann's join, arriving late (as it can through Redis from another server):
+	// Bob's member list already had her.
+	_ = f.s.Publish(ctx, []string{"presence-chat.lobby"}, "pusher_internal:member_added", Member{UserID: "1"})
+	// Someone neither of them saw, leaving.
+	_ = f.s.Publish(ctx, []string{"presence-chat.lobby"}, "pusher_internal:member_removed", Member{UserID: "9"})
+	a.expectNone()
+	b.expectNone()
+
+	// A real newcomer reaches both, once.
+	_ = f.s.Publish(ctx, []string{"presence-chat.lobby"}, "pusher_internal:member_added", Member{UserID: "3"})
+	_ = f.s.Publish(ctx, []string{"presence-chat.lobby"}, "pusher_internal:member_added", Member{UserID: "3"})
+	for _, s := range []*sock{a, b} {
+		if fr := s.next(); fr.Event != "pusher_internal:member_added" || dataMap(t, fr.Data)["user_id"] != "3" {
+			t.Errorf("newcomer = %+v", fr)
+		}
+		s.expectNone()
+	}
+}
