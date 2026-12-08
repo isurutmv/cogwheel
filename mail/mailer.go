@@ -74,8 +74,30 @@ type Manager struct {
 	logger   *slog.Logger
 	queue    func() *queue.Manager
 
-	mu         sync.Mutex
-	transports map[string]Transport
+	mu          sync.Mutex
+	transports  map[string]Transport
+	interceptor Interceptor
+}
+
+// Interceptor receives messages instead of their mailers: a mail fake in tests.
+// queued tells whether the message was queued (Queue) rather than sent (Send).
+// Messages arrive rendered, with their HTML and text bodies.
+type Interceptor interface {
+	Intercept(ctx context.Context, msg *Message, queued bool) error
+}
+
+// Intercept sends every message to i instead of delivering or queueing it, until
+// Intercept(nil).
+func (m *Manager) Intercept(i Interceptor) {
+	m.mu.Lock()
+	m.interceptor = i
+	m.mu.Unlock()
+}
+
+func (m *Manager) intercepting() Interceptor {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.interceptor
 }
 
 // Option configures a Manager.
@@ -205,6 +227,9 @@ func (m *Manager) Send(ctx context.Context, msg *Message) error {
 	if err := m.prepare(msg); err != nil {
 		return err
 	}
+	if i := m.intercepting(); i != nil {
+		return i.Intercept(ctx, msg, false)
+	}
 	t, err := m.Mailer(msg.Mailer)
 	if err != nil {
 		return err
@@ -217,6 +242,9 @@ func (m *Manager) Send(ctx context.Context, msg *Message) error {
 func (m *Manager) Queue(ctx context.Context, msg *Message, opts ...queue.Option) error {
 	if err := m.prepare(msg); err != nil {
 		return err
+	}
+	if i := m.intercepting(); i != nil {
+		return i.Intercept(ctx, msg, true)
 	}
 	return m.queue().Dispatch(ctx, &SendQueued{Message: *msg}, opts...)
 }

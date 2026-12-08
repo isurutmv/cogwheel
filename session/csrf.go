@@ -49,7 +49,7 @@ func CSRF(cfg ...CSRFConfig) http.Middleware {
 			}
 			token := s.Token() // make sure it exists before the session is saved
 			req := hc.Request()
-			if !safeMethod(req.Method) && !excepted(c.Except, req.URL.Path) && !s.tokenMatches(submittedToken(req)) {
+			if !safeMethod(req.Method) && !excepted(c.Except, req.URL.Path) && !skipped(hc) && !s.tokenMatches(submittedToken(req)) {
 				return ErrTokenMismatch
 			}
 			if !c.NoCookie {
@@ -104,4 +104,15 @@ func Token(ctx context.Context) string {
 		return s.Token()
 	}
 	return ""
+}
+
+const skipCSRFKey = "torque.csrf.skip"
+
+// SkipCSRF exempts a request from CSRF verification. The test client calls it,
+// as Laravel's tests skip the check; browsers have no way to.
+func SkipCSRF(c *http.Context) { c.Set(skipCSRFKey, true) }
+
+func skipped(c *http.Context) bool {
+	_, ok := c.Get(skipCSRFKey)
+	return ok
 }

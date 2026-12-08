@@ -42,6 +42,16 @@ type Bus struct {
 	mu        sync.RWMutex
 	listeners map[reflect.Type][]entry
 	queue     *queue.Manager
+	intercept func(ctx context.Context, e any) bool
+}
+
+// Intercept hands every dispatched event to fn first; when fn returns true the
+// event's listeners don't run. An event fake in tests records events this way.
+// Intercept(nil) restores normal dispatching.
+func (b *Bus) Intercept(fn func(ctx context.Context, e any) bool) {
+	b.mu.Lock()
+	b.intercept = fn
+	b.mu.Unlock()
 }
 
 // queuedListeners maps queued listener names to the code that runs them, for
@@ -144,7 +154,11 @@ func OnQueued[E any](b *Bus, l Listener[E]) {
 func (b *Bus) Dispatch(ctx context.Context, e any) error {
 	b.mu.RLock()
 	list := b.listeners[reflect.TypeOf(e)]
+	intercept := b.intercept
 	b.mu.RUnlock()
+	if intercept != nil && intercept(ctx, e) {
+		return nil
+	}
 	for _, l := range list {
 		var err error
 		if l.sync != nil {

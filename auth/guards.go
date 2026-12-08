@@ -33,6 +33,22 @@ func cachedUser(c *http.Context, guard string) (Authenticatable, bool) {
 
 func cacheUser(c *http.Context, guard string, u Authenticatable) { c.Set(userKey+guard, cached{u}) }
 
+// SetUser makes u the request's user for the named guards (every guard when
+// none are named) without touching the session or tokens: the test client's
+// ActingAs uses it.
+func SetUser(c *http.Context, u Authenticatable, guards ...string) {
+	if len(guards) == 0 {
+		if m := Default(); m != nil {
+			for name := range m.guards {
+				guards = append(guards, name)
+			}
+		}
+	}
+	for _, g := range guards {
+		cacheUser(c, g, u)
+	}
+}
+
 // ---- session ------------------------------------------------------------------------
 
 // SessionGuard keeps the user's ID in the session, with an optional encrypted

@@ -52,8 +52,28 @@ type Manager struct {
 	failed  FailedStore
 	batches BatchStore
 
-	mu      sync.Mutex
-	drivers map[string]Driver
+	mu        sync.Mutex
+	drivers   map[string]Driver
+	intercept func(ctx context.Context, p Pushed) error
+}
+
+// Pushed is a job handed to an interceptor instead of its connection.
+type Pushed struct {
+	Job        Job
+	Name       string // the registered job name
+	Connection string
+	Queue      string
+	Delay      time.Duration
+	Payload    *Payload
+}
+
+// Intercept hands every pushed job to fn instead of its connection (sync
+// connections included), until Intercept(nil). A queue fake in tests records
+// jobs this way.
+func (m *Manager) Intercept(fn func(ctx context.Context, p Pushed) error) {
+	m.mu.Lock()
+	m.intercept = fn
+	m.mu.Unlock()
 }
 
 // ManagerOption configures a Manager.
@@ -207,6 +227,16 @@ func (m *Manager) push(ctx context.Context, p *Payload, opts ...Option) error {
 		o.queue = cc.Queue
 	}
 	p.Connection, p.Queue = name, o.queue
+	m.mu.Lock()
+	intercept := m.intercept
+	m.mu.Unlock()
+	if intercept != nil {
+		job, err := newJob(p.Job, p.Data)
+		if err != nil {
+			return err
+		}
+		return intercept(ctx, Pushed{Job: job, Name: p.Job, Connection: name, Queue: o.queue, Delay: max(o.delay, 0), Payload: p})
+	}
 	if cc.Driver == "sync" {
 		return m.runSync(ctx, p)
 	}
