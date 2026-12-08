@@ -52,6 +52,7 @@
 - [WebSockets](websockets.md): the WebSocket implementation underneath
 - [htmx](htmx.md): partial page updates, HX-* request and response headers
 - [Inertia.js](inertia.md): React, Vue or Svelte pages from Go handlers
+- [API resources](api-resources.md): shaping models into JSON, pagination envelopes, API versioning and deprecation headers
 
 More sections arrive with each roadmap phase (validation, auth, queues...).
 See [PLAN.md](../PLAN.md).

@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/isurutmv/torque/console"
+	"github.com/isurutmv/torque/internal/naming"
+	"github.com/isurutmv/torque/internal/ormgen"
 	"github.com/isurutmv/torque/skeleton"
 	"github.com/isurutmv/torque/stubs"
 )
@@ -288,6 +290,52 @@ func (*makeRequestCommand) Signature() string {
 func (*makeRequestCommand) Description() string { return "Create a new request input struct" }
 func (*makeRequestCommand) Handle(c *console.Context) error {
 	return generate(c, genSpec{kind: "Request", dir: "app/http/requests", suffix: "Request", nested: true, stub: "request"})
+}
+
+type makeResourceCommand struct{}
+
+func (*makeResourceCommand) Signature() string {
+	return `make:resource
+		{name : Resource name, e.g. PostResource}
+		{--model= : The model it shows (default: the name without Resource)}
+		{--force : Overwrite the file if it exists}`
+}
+func (*makeResourceCommand) Description() string {
+	return "Create an API resource that shapes a model into JSON"
+}
+func (*makeResourceCommand) Handle(c *console.Context) error {
+	p, err := findProject(mustGetwd())
+	if err != nil {
+		return err
+	}
+	model := studly(c.Option("model"))
+	if model == "" {
+		segs := strings.Split(strings.ReplaceAll(c.Argument("name"), `\`, "/"), "/")
+		model = strings.TrimSuffix(studly(segs[len(segs)-1]), "Resource")
+	}
+	cols, rels, err := ormgen.Describe(p.path("app", "models"), model)
+	if err != nil {
+		return fmt.Errorf("%w (name the model with --model=)", err)
+	}
+	type field struct {
+		Key, Go, Target string
+		Many            bool
+	}
+	var fields, relations []field
+	for _, col := range cols {
+		if !col.Hidden {
+			fields = append(fields, field{Key: col.Column, Go: col.Go})
+		}
+	}
+	for _, r := range rels {
+		relations = append(relations, field{Key: snake(r.Go), Go: r.Go, Target: r.Target, Many: r.Many})
+	}
+	return generate(c, genSpec{
+		kind: "Resource", dir: "app/http/resources", suffix: "Resource", stub: "resource",
+		extra: func(string) map[string]any {
+			return map[string]any{"Model": model, "Var": naming.Camel(model), "Fields": fields, "Relations": relations}
+		},
+	})
 }
 
 type makeTestCommand struct{}
