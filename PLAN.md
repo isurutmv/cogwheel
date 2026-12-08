@@ -2,7 +2,7 @@
 
 > **Torque** is a working codename. Renaming it is cheap now and expensive after v0.1.
 >
-> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ · Phase 9 next (production readiness → v1.0)
+> **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ (MVP) · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ · Phase 9 ✅ (v1.0)
 
 ## 1. Vision
 
@@ -499,7 +499,7 @@ Each phase ends with something usable and released (tagged `v0.x`).
   - Building it found and fixed the double `api.` prefix on the API kit's route names (Phase 7), and
     request logs that couldn't be tied to their request (`Context.Logger` now adds the request ID).
 
-### Phase 9 — Production readiness and ecosystem → **v1.0**
+### Phase 9 — Production readiness and ecosystem → **v1.0** ✅
 - Observability: OpenTelemetry tracing, Prometheus metrics, health/readiness endpoints
 - Deployment: Dockerfile generator, systemd unit, zero-downtime restart, maintenance mode
 - Package system: third-party packages ship a service provider; `torque install <module>` adds and registers it
@@ -507,6 +507,28 @@ Each phase ends with something usable and released (tagged `v0.x`).
 - Full docs, tutorials, reference app (e.g. a blog + API + admin)
 - API stability promise and semver policy
 - **Done when:** v1.0 is tagged with stability guarantees
+  (result: version 1.0.0 with [docs/stability.md](docs/stability.md) as the promise; the tag follows
+  the merge to main)
+- Design notes:
+  - Telemetry stays dependency-free: Prometheus's text format and OTLP/HTTP's JSON encoding are
+    small enough to write directly. Traces were checked against a real OpenTelemetry collector, and
+    follow W3C trace context across services and into queued jobs (job payloads carry it in Meta).
+  - Restarts without downtime hand the listening socket to a new process on `SIGHUP` (the
+    approach of tableflip and endless): no connection is refused, a broken build leaves the old
+    process serving, and systemd learns the new main PID. Checked with 300 requests during a
+    restart, all answered.
+  - Maintenance mode is a file in `storage/framework`, so every process on a host notices within a
+    second; workers pause and `/ready` answers 503 so load balancers drain the app.
+  - The Dockerfile was checked by building and running the API, React and htmx kits: about 30 MB,
+    distroless, unprivileged.
+  - Packages describe themselves in an optional `torque.json`; without one the installer finds
+    exported `...ServiceProvider` types. Local directories install with a replace directive, for
+    package authors.
+  - The audit found and fixed an open redirect (back URLs could be `//host`), a missing default body
+    limit, and, by fuzzing, unbounded allocation in the Redis reply reader. Twelve fuzz targets cover
+    the code that parses untrusted input.
+  - The tutorial was run step by step in a generated project; the blog gained an admin area, tested
+    on all three databases.
 
 ---
 

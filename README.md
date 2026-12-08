@@ -2,14 +2,12 @@
 
 **Laravel's productivity, Go's speed.** A batteries-included web framework for Go.
 
-> Status: **Phase 8 of 9.** The core runtime, the CLI, the database layer, the web
-> essentials, auth, the async and infrastructure services, realtime and frontend
-> stacks, and testing and developer tools are done: accounts, forms and
-> translations, a JSON API with tokens, queues and scheduled tasks, mail,
-> notifications, caching, file storage, live updates over WebSockets, starter kits
-> for htmx, React, Vue and APIs, a testing package, a dev dashboard and OpenAPI
-> docs, on PostgreSQL, MySQL or SQLite. Not yet ready for production; see
-> [PLAN.md](PLAN.md) for the roadmap.
+> **Torque 1.0.** Accounts, forms and translations, a typed ORM on PostgreSQL,
+> MySQL or SQLite, JSON APIs with tokens and OpenAPI docs, queues and scheduled
+> tasks, mail, notifications, caching, file storage, live updates over
+> WebSockets, starter kits for htmx, React, Vue and APIs, a testing package, a
+> dev dashboard, health checks, metrics and tracing, and deployment tooling. The
+> API is stable within 1.x; see [docs/stability.md](docs/stability.md).
 
 ```bash
 go install github.com/isurutmv/torque/cmd/torque@latest
@@ -148,6 +146,8 @@ func main() {
 | **Testing** | `apptest`: requests in-process with cookies, `ActingAs`, CSRF handled; assertions for status, HTML, JSON paths, validation errors, the session and Inertia pages; database assertions and `RefreshDatabase`; fakes for mail, queues, events and storage; time travel through a framework-wide clock; `make:test` |
 | **Dev dashboard** | `/_torque/dashboard` in development: requests with their queries (N+1 and slow queries flagged), jobs, mail, logs at every level and cache operations, kept across `torque dev` restarts |
 | **API tooling** | API resources (`resource.One/Many/Paginated`, conditional fields, loaded relations, `make:resource`); versioning by URL or header with deprecation headers; OpenAPI 3.1 built from routes and request structs (validation rules become schema constraints), browsable at `/_torque/docs` |
+| **Production** | `/health` and `/ready` checks, Prometheus metrics, OpenTelemetry tracing over OTLP (requests, queries, jobs, outgoing calls), maintenance mode (`down`/`up`), restarts without downtime on `SIGHUP`, request size limits; `make:docker` (a ~30 MB distroless image) and `make:systemd` |
+| **Packages** | `torque install` adds a package and registers its service providers, publishing its config, migrations and environment keys |
 | **Editors** | A VS Code extension: go to route, links from view, Inertia page and route names, snippets |
 | **Frontend** | An Inertia.js adapter (partial reloads, deferred, optional and merge props, asset versioning); htmx helpers for `HX-*` headers and rendering one block of a template; Vite with hot reload |
 | **Translations** | JSON files per locale or group, `:placeholders`, plurals with per-language rules, locale from `?lang=`, session or `Accept-Language`, translated validation messages |
@@ -213,7 +213,7 @@ make lint     # golangci-lint
 make install  # install the torque CLI
 ```
 
-Documentation lives in [docs/](docs/README.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Start with the [tutorial](docs/tutorial.md); the rest of the documentation lives in [docs/](docs/README.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
