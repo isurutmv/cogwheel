@@ -32,6 +32,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/isurutmv/torque/console"
 	"github.com/isurutmv/torque/container"
@@ -324,18 +325,31 @@ func (a *Application) Serve(ctx context.Context) error {
 	if err := a.Boot(); err != nil {
 		return err
 	}
-	var lc net.ListenConfig
-	ln, err := lc.Listen(ctx, "tcp", a.config.Server.Addr)
+	// A socket handed over by the process this one replaces (a zero-downtime
+	// restart), or by systemd socket activation.
+	ln, err := inheritedListener()
 	if err != nil {
-		return fmt.Errorf("foundation: listen on %s: %w", a.config.Server.Addr, err)
+		return err
 	}
-	return a.ServeListener(ctx, ln)
+	if ln == nil {
+		var lc net.ListenConfig
+		if ln, err = lc.Listen(ctx, "tcp", a.config.Server.Addr); err != nil {
+			return fmt.Errorf("foundation: listen on %s: %w", a.config.Server.Addr, err)
+		}
+	}
+	return a.serve(ctx, ln, true)
 }
 
 // ServeListener serves HTTP on ln until ctx is cancelled, then stops accepting
 // connections, waits for in-flight requests (up to ShutdownTimeout) and runs
 // shutdown hooks.
 func (a *Application) ServeListener(ctx context.Context, ln net.Listener) error {
+	return a.serve(ctx, ln, false)
+}
+
+// serve serves on ln; with restarts, SIGHUP starts a new copy of the program
+// on the same socket and this one shuts down once it serves.
+func (a *Application) serve(ctx context.Context, ln net.Listener, restarts bool) error {
 	if err := a.Boot(); err != nil {
 		ln.Close()
 		return err
@@ -364,15 +378,36 @@ func (a *Application) ServeListener(ctx context.Context, ln net.Listener) error 
 			errCh <- srv.Serve(ln)
 		}
 	}()
-	a.logger.Info(a.config.Name+" is running", "url", scheme+"://"+displayAddr(ln.Addr()), "env", a.config.Env, "debug", a.config.Debug)
+	a.logger.Info(a.config.Name+" is running", "url", scheme+"://"+displayAddr(ln.Addr()), "env", a.config.Env,
+		"debug", a.config.Debug, "pid", os.Getpid())
+	signalReady()
 
-	select {
-	case err := <-errCh:
-		if errors.Is(err, nethttp.ErrServerClosed) {
-			err = nil
+	var hup <-chan os.Signal
+	if restarts {
+		var stop func()
+		hup, stop = reloadSignals()
+		defer stop()
+	}
+wait:
+	for {
+		select {
+		case err := <-errCh:
+			if errors.Is(err, nethttp.ErrServerClosed) {
+				err = nil
+			}
+			return errors.Join(err, a.Shutdown(context.Background()))
+		case <-ctx.Done():
+			break wait
+		case <-hup:
+			a.logger.Info("restarting: starting the new process")
+			pid, err := handOver(ln, 60*time.Second)
+			if err != nil {
+				a.logger.Error("restart failed; still serving", "error", err)
+				continue
+			}
+			a.logger.Info("restarted: the new process serves; finishing requests", "pid", pid)
+			break wait
 		}
-		return errors.Join(err, a.Shutdown(context.Background()))
-	case <-ctx.Done():
 	}
 
 	a.logger.Info("shutting down", "timeout", sc.ShutdownTimeout)
