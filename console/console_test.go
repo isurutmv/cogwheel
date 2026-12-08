@@ -225,3 +225,30 @@ func stripANSI(s string) string {
 	}
 	return b.String()
 }
+
+type flags struct{ got *Context }
+
+func (f *flags) Signature() string {
+	return `make:thing {name} {--m|migration} {--f|factory} {--c|controller} {--Q|queue=default}`
+}
+func (f *flags) Description() string     { return "Flags" }
+func (f *flags) Handle(c *Context) error { f.got = c; return nil }
+
+func TestBundledShortFlags(t *testing.T) {
+	cmd := &flags{}
+	app := NewApplication("Test", "1.0")
+	app.Add(cmd)
+	if code, _, e := run(t, app, "", "make:thing", "Post", "-mfc"); code != 0 {
+		t.Fatalf("-mfc: %s", e)
+	}
+	if !cmd.got.Flag("migration") || !cmd.got.Flag("factory") || !cmd.got.Flag("controller") {
+		t.Errorf("flags = %v", cmd.got.in.opts)
+	}
+	// A letter that isn't a flag, or one that takes a value, isn't bundled.
+	if code, _, _ := run(t, app, "", "make:thing", "Post", "-mx"); code == 0 {
+		t.Error("-mx should fail")
+	}
+	if code, _, _ := run(t, app, "", "make:thing", "Post", "-mQ"); code == 0 {
+		t.Error("-mQ (Q takes a value) should fail")
+	}
+}

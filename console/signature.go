@@ -214,6 +214,13 @@ func (sig *signature) parse(argv []string) (*input, error) {
 				name := tok[1:]
 				name, value, has = strings.Cut(name, "=")
 				o = sig.byShort[name]
+				if o == nil && !has && sig.allFlags(name) {
+					// Bundled flags: -mfc is -m -f -c.
+					for _, r := range name {
+						in.opts[sig.byShort[string(r)].name] = []string{"true"}
+					}
+					continue
+				}
 				if o == nil {
 					return nil, fmt.Errorf("the \"-%s\" option does not exist", name)
 				}
@@ -296,4 +303,19 @@ func (sig *signature) synopsis() string {
 		b.WriteString(" " + arg)
 	}
 	return b.String()
+}
+
+// allFlags reports whether every letter of s is the shortcut of an option that
+// takes no value, so "-mfc" can mean "-m -f -c".
+func (sig *signature) allFlags(s string) bool {
+	if len(s) < 2 {
+		return false
+	}
+	for _, r := range s {
+		o := sig.byShort[string(r)]
+		if o == nil || o.takesValue {
+			return false
+		}
+	}
+	return true
 }
