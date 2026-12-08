@@ -1,0 +1,7 @@
+{{if gt .page.LastPage 1}}
+<nav class="pagination">
+  {{if gt .page.CurrentPage 1}}<a href="?page={{sub .page.CurrentPage 1}}&q={{.search}}" rel="prev">← Previous</a>{{end}}
+  <span>Page {{.page.CurrentPage}} of {{.page.LastPage}}</span>
+  {{if .page.HasMore}}<a href="?page={{add .page.CurrentPage 1}}&q={{.search}}" rel="next">Next →</a>{{end}}
+</nav>
+{{end}}

@@ -23,9 +23,9 @@ func (BlogSeeder) Run(ctx context.Context, db *database.DB) error {
 		}
 		tagIDs = append(tagIDs, tag.ID)
 	}
-	// A known account to log in with: demo@example.com / password.
+	// A known account to log in with, an administrator: demo@example.com / password.
 	demo, err := factories.User().State(func(u *models.User) {
-		u.Name, u.Email = "Demo Author", "demo@example.com"
+		u.Name, u.Email, u.IsAdmin = "Demo Author", "demo@example.com", true
 	}).Create(ctx)
 	if err != nil {
 		return err

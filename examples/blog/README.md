@@ -6,8 +6,10 @@ offset and cursor pagination, a transaction around creating a post with its
 tags, forms with validation, translations, and authentication: accounts from
 `torque make:auth`, a policy that lets only authors change their posts, and API
 tokens for writing through the API. New users get a welcome email from the
-queue, and the scheduler emails a daily report. It runs unchanged on SQLite,
-PostgreSQL and MySQL.
+queue, and the scheduler emails a daily report. Administrators get an admin
+area (`/admin`) to publish, unpublish and delete any post and to manage
+accounts, behind an `admin` gate. It runs unchanged on SQLite, PostgreSQL and
+MySQL.
 
 It was generated with the CLI:
 
@@ -25,6 +27,8 @@ torque make:event UserRegistered
 torque make:listener SendWelcomeEmail --event=UserRegistered --queued
 torque make:command DailyReport --command=blog:report
 torque make:notification DailyReport
+torque make:migration add_is_admin_to_users_table
+torque make:command MakeAdmin
 ```
 
 ## Run it
@@ -37,7 +41,9 @@ torque dev
 ```
 
 Open http://localhost:8000/posts and log in as `demo@example.com` with the
-password `password`, or register. Emails (the verification link, the welcome
+password `password` (an administrator: see http://localhost:8000/admin), or
+register. `torque blog:make-admin you@example.com` makes any account an
+administrator. Emails (the verification link, the welcome
 email sent from the queue) show up at http://localhost:8000/_torque/mail;
 `torque dev` runs the queue worker and the scheduler for you.
 

@@ -117,3 +117,17 @@ main.card .actions { justify-content: space-between; margin-top: .5rem; }
 .topbar .account { display: flex; gap: 1rem; align-items: center; font-size: .9rem; }
 .topbar .account form { margin: 0; }
 .topbar a, .topbar .link-button { white-space: nowrap; }
+
+/* Admin */
+.admin-nav { display: flex; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+.admin-nav a.active { font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+.stat { border: 1px solid var(--border); border-radius: 8px; padding: .75rem; color: var(--muted); font-size: .9rem; }
+.stat span { display: block; font-size: 1.6rem; font-weight: 600; color: inherit; }
+.admin-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+.admin-table th, .admin-table td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.admin-table th { font-size: .8rem; text-transform: uppercase; color: var(--muted); }
+.admin-table .actions { display: flex; gap: .75rem; justify-content: flex-end; }
+.admin-table .actions form { margin: 0; }
+.link-button.danger { color: #c0392b; }
+

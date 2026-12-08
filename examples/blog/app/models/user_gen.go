@@ -19,18 +19,19 @@ type UserTable struct {
 	EmailVerifiedAt orm.TimeColumn
 	Password        orm.StringColumn
 	RememberToken   orm.StringColumn
+	IsAdmin         orm.BoolColumn
 }
 
 var torqueUserTable = orm.NewTable(orm.Schema[User]{
 	Table:         "users",
 	PrimaryKey:    "id",
 	AutoIncrement: true,
-	Columns:       []string{"id", "created_at", "updated_at", "name", "email", "email_verified_at", "password", "remember_token"},
+	Columns:       []string{"id", "created_at", "updated_at", "name", "email", "email_verified_at", "password", "remember_token", "is_admin"},
 	Fields: func(m *User) []any {
-		return []any{&m.Model.ID, &m.Model.CreatedAt, &m.Model.UpdatedAt, &m.Name, &m.Email, &m.EmailVerifiedAt, &m.Password, &m.RememberToken}
+		return []any{&m.Model.ID, &m.Model.CreatedAt, &m.Model.UpdatedAt, &m.Name, &m.Email, &m.EmailVerifiedAt, &m.Password, &m.RememberToken, &m.IsAdmin}
 	},
 	Values: func(m *User) []any {
-		return []any{m.Model.ID, m.Model.CreatedAt, m.Model.UpdatedAt, m.Name, m.Email, m.EmailVerifiedAt, m.Password, m.RememberToken}
+		return []any{m.Model.ID, m.Model.CreatedAt, m.Model.UpdatedAt, m.Name, m.Email, m.EmailVerifiedAt, m.Password, m.RememberToken, m.IsAdmin}
 	},
 })
 
@@ -45,4 +46,5 @@ var Users = UserTable{
 	EmailVerifiedAt: orm.NewTimeColumn("users", "email_verified_at"),
 	Password:        orm.NewStringColumn("users", "password"),
 	RememberToken:   orm.NewStringColumn("users", "remember_token"),
+	IsAdmin:         orm.NewBoolColumn("users", "is_admin"),
 }

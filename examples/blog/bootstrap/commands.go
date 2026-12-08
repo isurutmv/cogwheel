@@ -13,6 +13,7 @@ func Commands() []console.Command {
 		&commands.Inspire{},
 		&commands.CreateToken{},
 		&commands.DailyReport{},
+		&commands.MakeAdmin{},
 		// torque:commands
 	}
 }

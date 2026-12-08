@@ -195,7 +195,7 @@ open http://localhost:8000/boom   # the debug error page
 ```
 
 [examples/blog](examples/blog) is a blog generated with `torque new` and the
-generators: server-rendered pages with accounts, a policy that lets only authors edit their
+generators: server-rendered pages with accounts, an admin area, a policy that lets only authors edit their
 posts, forms, validation, flash messages and English/Spanish translations, a JSON
 API written to with API tokens, a welcome email sent from the queue and a daily
 report sent by the scheduler, tested end to end on all three databases.

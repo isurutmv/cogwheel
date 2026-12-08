@@ -17,6 +17,7 @@ func All() []migrate.Entry {
 		{Name: "2026_12_05_145936_create_comments_table", Migration: CreateCommentsTable{}},
 		{Name: "2026_12_05_145937_create_tags_table", Migration: CreateTagsTable{}},
 		{Name: "2026_12_05_145938_create_post_tag_table", Migration: CreatePostTagTable{}},
+		{Name: "2026_12_08_141957_add_is_admin_to_users_table", Migration: AddIsAdminToUsersTable{}},
 		// torque:migrations
 	}
 }
