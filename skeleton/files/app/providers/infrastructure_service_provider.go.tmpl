@@ -16,8 +16,10 @@ import (
 	"github.com/isurutmv/torque/devtools"
 	"github.com/isurutmv/torque/env"
 	"github.com/isurutmv/torque/foundation"
+	"github.com/isurutmv/torque/health"
 	"github.com/isurutmv/torque/http"
 	"github.com/isurutmv/torque/mail"
+	"github.com/isurutmv/torque/metrics"
 	"github.com/isurutmv/torque/notify"
 	"github.com/isurutmv/torque/openapi"
 	"github.com/isurutmv/torque/queue"
@@ -170,6 +172,24 @@ func (p *InfrastructureServiceProvider) Boot(app *foundation.Application) error 
 		// /_torque/dashboard. See docs/dashboard.md.
 		devtools.Install(app, devtools.Config{Dir: app.StoragePath("framework", "devtools")})
 	}
+
+	// /health answers while the process is up; /ready checks what the app
+	// needs to serve traffic, for load balancers. See docs/observability.md.
+	checks := []health.Check{
+		health.Database(container.MustMake[*database.Manager](app.Container())),
+		health.Cache(p.cache.MustStore("")),
+		health.Queue(p.queue),
+	}
+	if usesRedis() {
+		checks = append(checks, health.Redis(p.redis))
+	}
+	health.Routes(app.Router(), health.Config{Checks: checks})
+
+	if obs := config.Observability(); obs.MetricsEnabled {
+		if err := metrics.Install(app, metrics.Config{Addr: obs.MetricsAddr, Token: obs.MetricsToken}); err != nil {
+			return err
+		}
+	}
 	routes.Channels()
 	ctx, stop := context.WithCancel(context.Background())
 	go broadcast.Default().Run(ctx)
@@ -212,4 +232,15 @@ func validSignature(c *container.Container) http.Middleware {
 			return next(ctx)
 		}
 	}
+}
+
+// usesRedis reports whether a cache, queue, session or broadcasting driver is
+// set to Redis, so /ready checks it.
+func usesRedis() bool {
+	for _, key := range []string{"CACHE_STORE", "QUEUE_CONNECTION", "SESSION_DRIVER", "BROADCAST_CONNECTION"} {
+		if env.String(key, "") == "redis" {
+			return true
+		}
+	}
+	return false
 }

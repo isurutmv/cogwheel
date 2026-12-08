@@ -1,0 +1,23 @@
+package config
+
+import "github.com/isurutmv/torque/env"
+
+// ObservabilityConfig configures metrics and health checks.
+type ObservabilityConfig struct {
+	// MetricsEnabled serves Prometheus metrics (see docs/observability.md).
+	MetricsEnabled bool
+	// MetricsAddr serves them on their own listener, e.g. ":9090", so they
+	// aren't public; empty serves them at /metrics on the app.
+	MetricsAddr string
+	// MetricsToken, when set, must be sent as a bearer token.
+	MetricsToken string
+}
+
+// Observability returns the observability settings.
+func Observability() ObservabilityConfig {
+	return ObservabilityConfig{
+		MetricsEnabled: env.Bool("METRICS_ENABLED", false),
+		MetricsAddr:    env.String("METRICS_ADDR", ""),
+		MetricsToken:   env.String("METRICS_TOKEN", ""),
+	}
+}
